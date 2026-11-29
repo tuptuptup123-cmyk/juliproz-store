@@ -22,9 +22,9 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  const homeRequests=[];page.on('request',r=>{if(/\/images\/home-(boutique|lifestyle)(?:-\d+\.webp|\.jpg)/.test(r.url()))homeRequests.push(r.url())});
  await page.goto(origin+'/catalog?lang=en');await page.locator('html:not([data-server-view])').waitFor();
  assert.equal(homeRequests.length,0,'Hidden homepage photos must not download in the catalogue');
- assert.equal(await page.locator('.bottom-nav a[href][data-tab]').count(),12);
+ assert.equal(await page.locator('.bottom-nav a[href][data-tab]').count(),11);
  assert.equal(await page.locator('.bottom-nav [data-tab=hermes]').getAttribute('href'),'/brands/hermes?lang=en');
- if(width>=900){const popupPromise=context.waitForEvent('page');await page.locator('.bottom-nav [data-tab=outlet]').click({modifiers:['Control']});const popup=await popupPromise;await popup.waitForURL(url=>url.pathname==='/outlet');assert.equal(new URL(popup.url()).pathname,'/outlet');assert.equal(new URL(page.url()).pathname,'/catalog');await popup.close();}
+ if(width>=900){await clickSiteTab(page,'services');const popupPromise=context.waitForEvent('page');await page.locator('#servicesPage .outlet-service-card').click({modifiers:['Control']});const popup=await popupPromise;await popup.waitForURL(url=>url.pathname==='/outlet');assert.equal(new URL(popup.url()).pathname,'/outlet');assert.equal(new URL(page.url()).pathname,'/services');await popup.close();}
  await page.locator('.bottom-nav [data-tab=home]').click();
  await page.locator('.home-buyer-eyebrow').waitFor();
  assert.equal(homeRequests.length,0,'Home navigation does not request the removed photographs');
@@ -52,17 +52,17 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  assert.equal(await page.locator('#homeBuyerContent a[data-contact-event]').getAttribute('href'),'https://t.me/juliproz');
  console.log('PASS homepage layout, FAQ keyboard, RU/EN contacts, reload and layout',width);
  const nav=page.locator('.bottom-nav');
- assert.deepEqual(await nav.locator('[data-tab]:visible').evaluateAll(items=>items.map(x=>x.dataset.tab)),['home','catalog','hermes','chanel','watches','jewellery','outlet','favorites','cart','sell','services','about']);
+ assert.deepEqual(await nav.locator('[data-tab]:visible').evaluateAll(items=>items.map(x=>x.dataset.tab)),['home','catalog','hermes','chanel','watches','jewellery','favorites','cart','sell','services','about']);
  await clickSiteTab(page,'hermes');await page.waitForURL(url=>url.pathname==='/brands/hermes');
  assert.equal(await nav.locator('[aria-current=page]').getAttribute('data-tab'),'hermes');
  assert.deepEqual((await page.locator('#seoCatalogIntro .model-links [data-model]').evaluateAll(links=>links.map(link=>link.dataset.model))).sort(),['hermes-birkin-25','hermes-hac-a-dos','hermes-kelly-25','hermes-kelly-to-go']);
- await clickSiteTab(page,'outlet');await page.waitForURL(url=>url.pathname==='/outlet');
+ await clickSiteTab(page,'services');await page.locator('#servicesPage .outlet-service-card').click();await page.waitForURL(url=>url.pathname==='/outlet');
  assert.equal(await page.locator('#webOutletPage h1').innerText(),'Аутлеты и приватные сейлы');
  assert.equal(await page.locator('#webOutletPage .discovery-breadcrumb, #webOutletPage .discovery-eyebrow').count(),0);
  assert.equal(await page.locator('#grid').isVisible(),false);
  assert.equal(await page.locator('#webOutletPage .discovery-channels a').first().getAttribute('href'),'https://t.me/+lz-ze3-GDEQ0YmFi');
- await page.goBack();await page.waitForURL(url=>url.pathname==='/brands/hermes');assert.equal(await nav.locator('[aria-current=page]').getAttribute('data-tab'),'hermes');
- await page.goForward();await page.waitForURL(url=>url.pathname==='/outlet');await page.reload();await page.locator('html:not([data-server-view])').waitFor();assert.equal(await nav.locator('[aria-current=page]').getAttribute('data-tab'),'outlet');
+ await page.goBack();await page.waitForURL(url=>url.pathname==='/services');assert.equal(await nav.locator('[aria-current=page]').getAttribute('data-tab'),'services');
+ await page.goForward();await page.waitForURL(url=>url.pathname==='/outlet');await page.reload();await page.locator('html:not([data-server-view])').waitFor();assert.equal(await nav.locator('[aria-current=page]').getAttribute('data-tab'),'services');
  await page.locator('.masthead-inner [data-site-language=en]').click();assert.doesNotMatch(await page.locator('#webOutletPage').innerText(),/[А-Яа-яЁё]/);
  assert.match(await page.locator('#webOutletPage .discovery-button').first().getAttribute('href'),/^https:\/\/wa.me\//);
  assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://www.juliproz.com/outlet?lang=en');
@@ -91,10 +91,11 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  await page.locator('.product-open').click();await page.locator('#productContent h1').waitFor();assert.match(await page.locator('a.related-card').first().getAttribute('href'),/product\/99002$/);await page.locator('a.related-card').first().click();assert.match(await page.locator('#productContent h1').innerText(),/Кроссовки/);await page.locator('#backProduct').click();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:out+'/seo-brand-'+width+'.png',fullPage:true});
  for(const route of ['/?lang=en','/catalog?lang=en','/services?lang=en','/sell?lang=en','/product/99001?lang=en']){await page.goto(origin+route);await page.locator('html:not([data-server-view])').waitFor();assert.equal(await page.locator('html').getAttribute('lang'),'en');if(route.startsWith('/product/'))await page.locator('#productContent h1').waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
- await clickSiteTab(page,'outlet');
+ await clickSiteTab(page,'services');await page.locator('#servicesPage .outlet-service-card').click();
  assert.equal(await page.locator('meta[property="og:type"]').getAttribute('content'),'website');
  assert.equal(await page.locator('meta[name="twitter:title"]').getAttribute('content'),await page.title());
  assert.equal(await page.locator('script[type="application/ld+json"]').evaluateAll(items=>items.some(el=>JSON.parse(el.textContent)['@type']==='Product')),false,'Outlet must not keep product structured data');
+ await page.goBack();await page.waitForURL(url=>url.pathname==='/services');
  await page.goBack();await page.locator('#productContent h1').waitFor();
  assert.equal(await page.locator('#productModal').isVisible(),true,'Browser Back restores the product');
  assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'),'https://www.juliproz.com/product/99001?lang=en');
@@ -126,7 +127,7 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
    await page.goBack();await page.locator('#webOutletPage h1').waitFor();assert.equal(new URL(page.url()).pathname,'/outlet');
    await page.goForward();await page.locator('#grid .product').first().waitFor();assert.equal(await page.locator('#grid .product').getAttribute('data-id'),id);
   }
-  await clickSiteTab(page,'outlet');await page.locator('#webOutletPage .outlet-section-heading a').click();await page.locator('#grid .product').first().waitFor();assert.deepEqual((await page.locator('#grid .product').evaluateAll(cards=>cards.map(c=>c.dataset.id))).sort(),['99002','99003','99005']);
+  await clickSiteTab(page,'services');await page.locator('#servicesPage .outlet-service-card').click();await page.locator('#webOutletPage .outlet-section-heading a').click();await page.locator('#grid .product').first().waitFor();assert.deepEqual((await page.locator('#grid .product').evaluateAll(cards=>cards.map(c=>c.dataset.id))).sort(),['99002','99003','99005']);
   await page.locator('#reset').click();assert.equal(await page.locator('#grid .product').count(),products.length);assert.equal(new URL(page.url()).searchParams.has('sale'),false);assert.equal(new URL(page.url()).searchParams.has('collection'),false);
   await page.reload();await page.locator('#grid .product').first().waitFor();assert.equal(await page.locator('#grid .product').count(),products.length);
   await context.close();console.log('PASS Outlet SALE categories, exact discount matching, reload, language, Back/Forward and reset '+width);
