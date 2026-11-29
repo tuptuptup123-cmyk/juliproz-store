@@ -84,6 +84,10 @@
       "destination": "/api/site-page?page=catalog"
     },
     {
+      "source": "/sale",
+      "destination": "/api/site-page?page=sale"
+    },
+    {
       "source": "/outlet",
       "destination": "/api/site-page?page=outlet"
     },
@@ -142,6 +146,17 @@
         }
       ],
       "destination": "https://www.juliproz.com/catalog",
+      "statusCode": 301
+    },
+    {
+      "source": "/sale",
+      "has": [
+        {
+          "type": "host",
+          "value": "juliproz-store.vercel.app"
+        }
+      ],
+      "destination": "https://www.juliproz.com/sale",
       "statusCode": 301
     },
     {
@@ -248,7 +263,7 @@
       "permanent": true
     },
     {
-      "source": "/:page(catalog|watches|jewellery|outlet|services|sell)/",
+      "source": "/:page(catalog|sale|watches|jewellery|outlet|services|sell)/",
       "destination": "/:page",
       "permanent": true
     },

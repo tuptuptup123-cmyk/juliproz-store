@@ -17,6 +17,11 @@ function searchText(v){
  for(const [alias,brand] of Object.entries(searchAliases))value=value.replaceAll(alias,brand);
  return value.replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
 }
- const api={clean,key,category,brand,brandParts,unique,searchText};root.CatalogTaxonomy=api;
+ function catalogFilters(search){
+  const query=new URLSearchParams(search),gender=query.get('gender');
+  return {gender:['women','men'].includes(gender)?gender:null,category:query.get('category')==='bags'?'Сумки':null};
+ }
+ function matchesGender(product,gender){return !gender||product.gender===gender||product.gender==='unisex'||!product.gender}
+ const api={clean,key,category,brand,brandParts,unique,searchText,catalogFilters,matchesGender};root.CatalogTaxonomy=api;
  if(typeof module==='object')module.exports=api;
 })(typeof window==='object'?window:globalThis);
