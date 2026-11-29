@@ -22,8 +22,8 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  const homeRequests=[];page.on('request',r=>{if(/\/images\/home-(boutique|lifestyle)(?:-\d+\.webp|\.jpg)/.test(r.url()))homeRequests.push(r.url())});
  await page.goto(origin+'/catalog?lang=en');await page.locator('html:not([data-server-view])').waitFor();
  assert.equal(homeRequests.length,0,'Hidden homepage photos must not download in the catalogue');
- assert.equal(await page.locator('.bottom-nav a[href][data-tab]').count(),11);
- assert.equal(await page.locator('.bottom-nav [data-tab=hermes]').getAttribute('href'),'/brands/hermes?lang=en');
+ assert.equal(await page.locator('.bottom-nav a[href][data-tab]').count(),7);
+ assert.equal(await page.locator('.catalog-guide-menu [data-web-section=hermes]').getAttribute('href'),'/brands/hermes?lang=en');
  if(width>=900){await clickSiteTab(page,'services');const popupPromise=context.waitForEvent('page');await page.locator('#servicesPage .outlet-service-card').click({modifiers:['Control']});const popup=await popupPromise;await popup.waitForURL(url=>url.pathname==='/outlet');assert.equal(new URL(popup.url()).pathname,'/outlet');assert.equal(new URL(page.url()).pathname,'/services');await popup.close();}
  await page.locator('.bottom-nav [data-tab=home]').click();
  await page.locator('.home-buyer-eyebrow').waitFor();
@@ -52,9 +52,9 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  assert.equal(await page.locator('#homeBuyerContent a[data-contact-event]').getAttribute('href'),'https://t.me/juliproz');
  console.log('PASS homepage layout, FAQ keyboard, RU/EN contacts, reload and layout',width);
  const nav=page.locator('.bottom-nav');
- assert.deepEqual(await nav.locator('[data-tab]:visible').evaluateAll(items=>items.map(x=>x.dataset.tab)),['home','catalog','hermes','chanel','watches','jewellery','favorites','cart','sell','services','about']);
+ assert.deepEqual(await nav.locator('[data-tab]:visible').evaluateAll(items=>items.map(x=>x.dataset.tab)),['home','catalog','services','sell','favorites','cart','about']);
  await clickSiteTab(page,'hermes');await page.waitForURL(url=>url.pathname==='/brands/hermes');
- assert.equal(await nav.locator('[aria-current=page]').getAttribute('data-tab'),'hermes');
+ assert.equal(await nav.locator('[aria-current=page]').getAttribute('data-tab'),'catalog');
  assert.deepEqual((await page.locator('#seoCatalogIntro .model-links [data-model]').evaluateAll(links=>links.map(link=>link.dataset.model))).sort(),['hermes-birkin-25','hermes-hac-a-dos','hermes-kelly-25','hermes-kelly-to-go']);
  await clickSiteTab(page,'services');await page.locator('#servicesPage .outlet-service-card').click();await page.waitForURL(url=>url.pathname==='/outlet');
  assert.equal(await page.locator('#webOutletPage h1').innerText(),'Аутлеты и приватные сейлы');
@@ -69,7 +69,7 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  assert.equal(await page.locator('meta[property="og:locale"]').getAttribute('content'),'en_US');
  assert.equal(await page.locator('link[hreflang=ru]').getAttribute('href'),'https://www.juliproz.com/outlet');
  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:out+'/outlet-en-'+width+'.png',fullPage:true});await page.screenshot({path:out+'/outlet-first-'+width+'.png',fullPage:false});
- for(const tab of ['about','services','sell','cart','favorites','home','catalog','chanel','hermes']){await clickSiteTab(page,tab);assert.equal(await nav.locator('[aria-current=page]').getAttribute('data-tab'),tab);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
+ for(const tab of ['about','services','sell','cart','favorites','home','catalog','chanel','hermes']){await clickSiteTab(page,tab);assert.equal(await nav.locator('[aria-current=page]').getAttribute('data-tab'),['hermes','chanel'].includes(tab)?'catalog':tab);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
  assert.ok(await nav.evaluate(el=>{const r=el.getBoundingClientRect(),a=el.querySelector('[aria-current=page]').getBoundingClientRect();return a.left>=r.left-1&&a.right<=r.right+1}));
  await page.locator('.masthead-inner [data-site-language=ru]').click();
  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:out+'/hermes-ru-'+width+'.png',fullPage:true});await page.screenshot({path:out+'/hermes-first-'+width+'.png',fullPage:false});

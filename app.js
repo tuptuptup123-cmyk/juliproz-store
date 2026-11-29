@@ -245,7 +245,7 @@ function render(){
   window.SiteSEO?.sync(state,lastCatalogLoadedAt||products.length?products:null);
   syncOutletWishlist();
   if(!['catalog','favorites'].includes(state.tab)||products.length)window.SiteSEO?.ready();
-  const activeNavTab=state.tab==='outlet'?'services':state.tab;
+  const activeNavTab=state.tab==='outlet'?'services':isCatalogTab()?'catalog':state.tab;
   document.querySelectorAll('.bottom-nav [data-tab]').forEach(b=>{const active=b.dataset.tab===activeNavTab;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false')});
   document.querySelector(".brand")?.classList.toggle("is-home-page",state.tab==="home");
   const inCart=state.tab==="cart",inSell=state.tab==="sell",inServices=state.tab==="services",inHome=state.tab==="home",inAbout=state.tab==="about",inOutlet=state.tab==="outlet",inSale=state.tab==="sale",inWebPage=inHome||inAbout||inOutlet||inSale;
@@ -623,7 +623,6 @@ function closeProductModal(){
 }
 document.addEventListener('keydown',e=>{
  const modal=document.getElementById('productModal');if(modal.classList.contains('hidden'))return;
- if(document.getElementById('moreNavigationDialog')?.open)return;
  if(!document.getElementById('catalogMenu').classList.contains('hidden'))return;
  if(e.key==='Escape'){e.preventDefault();closeProductModal();return}
  if(e.key==='Tab'){
@@ -687,7 +686,7 @@ document.getElementById('offerItem').onclick=()=>{
   if(openManager(text))window.StoreAnalytics?.track('manager_sell');
 };
 function followInPlace(e){return !e.defaultPrevented&&!(e.button>0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)}
-document.querySelectorAll('[data-web-section]').forEach(b=>b.onclick=e=>{if(!followInPlace(e))return;e.preventDefault();if(b.dataset.webSection==='catalog'&&window.SiteSEO?.page?.kind==='brand')state.brand=null;setTab(b.dataset.webSection)});
+document.querySelectorAll('[data-web-section]').forEach(b=>b.onclick=e=>{if(!followInPlace(e))return;e.preventDefault();if(b.closest?.('#catalogMenu'))setCatalogMenu(false);if(b.dataset.webSection==='catalog'&&window.SiteSEO?.page?.kind==='brand')state.brand=null;setTab(b.dataset.webSection)});
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=e=>{
  if(!followInPlace(e))return;e.preventDefault();
  const tab=b.dataset.tab;if(tab==='catalog'&&(state.department||state.tab==='hermes'||state.tab==='chanel'||state.tab==='watches'||state.tab==='jewellery'||state.tab==='outlet'||window.SiteSEO?.page?.kind==='brand')){state.brand=null;state.sale=false;state.saleCollection=null;state.product_condition=state.department=state.gender=state.fulfillment_status=state.category=state.size=null;state.search='';document.getElementById('search').value=''}
