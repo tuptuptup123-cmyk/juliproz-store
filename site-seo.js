@@ -50,7 +50,7 @@
   if(!serverRendered)return;
   const url=new URL(location.href);url.pathname=data.path;url.hash='';
   for(const key of ['product','tab','page','slug','size'])url.searchParams.delete(key);
-  url.searchParams.delete('category');url.searchParams.delete('gender');
+  url.searchParams.delete('category');url.searchParams.delete('gender');url.searchParams.delete('department');
   if(tab!=='catalog')for(const key of ['sale','collection'])url.searchParams.delete(key);
   if(['favorites','cart','about'].includes(tab))url.searchParams.set('tab',tab);
   const next=url.pathname+url.search,current=location.pathname+location.search+location.hash;
@@ -63,9 +63,10 @@
   const lang=language(),inCatalog=['catalog','hermes','chanel','watches','jewellery'].includes(state.tab);
   if(state.tab==='sale')setHTML(document.getElementById('webSalePage'),lang,content.salePage(lang));
   if(serverRendered&&inCatalog&&data.kind==='catalog'){
-   const url=new URL(location.href);url.searchParams.delete('sale');url.searchParams.delete('collection');url.searchParams.delete('category');url.searchParams.delete('gender');
+   const url=new URL(location.href);url.searchParams.delete('sale');url.searchParams.delete('collection');url.searchParams.delete('category');url.searchParams.delete('gender');url.searchParams.delete('department');
    if(state.tab==='watches')url.searchParams.set('category','watches');
    else if(state.category==='Сумки')url.searchParams.set('category','bags');
+   if(state.department)url.searchParams.set('department',state.department);
    if(['men','women'].includes(state.gender))url.searchParams.set('gender',state.gender);
    if(state.sale){url.searchParams.set('sale','1');if(window.SaleCollections?.groups[state.saleCollection])url.searchParams.set('collection',state.saleCollection)}
    const next=url.pathname+url.search+url.hash;if(next!==location.pathname+location.search+location.hash)history.replaceState(history.state,'',next);
@@ -80,8 +81,10 @@
     const page=['model','brand','watches','jewellery'].includes(data.kind)?data:content.pages.catalog,slug=page.path.split('/')[2],rich=data.kind==='brand'&&discovery?.definitions[slug];
     intro.classList.toggle('discovery-intro',Boolean(rich)||['watches','jewellery'].includes(data.kind));
     intro.classList.toggle('catalog-intro-compact',['catalog','model'].includes(data.kind));
-    const html=data.kind==='jewellery'?discovery.jewellery(lang):data.kind==='watches'?discovery.watches(lang):rich?discovery.brand(slug,lang):`<h1>${escape(page.heading[lang])}</h1>${['catalog','model'].includes(data.kind)?'':`<p>${escape(page.intro[lang])}</p>`}`;
-    setHTML(intro,lang+'|'+page.path,html+(root.CatalogSEO?.modelLinks(['brand','model'].includes(data.kind)?data.brand:['watches'].includes(data.kind)?'Rolex':data.kind==='catalog'?null:'__none__',lang,state.model)||''));
+    const department=data.kind==='catalog'&&root.CatalogTaxonomy?.departmentTitle?.(state,lang);
+    const heading=department||page.heading[lang];
+    const html=data.kind==='jewellery'?discovery.jewellery(lang):data.kind==='watches'?discovery.watches(lang):rich?discovery.brand(slug,lang):`<h1>${escape(heading)}</h1>${['catalog','model'].includes(data.kind)?'':`<p>${escape(page.intro[lang])}</p>`}`;
+    setHTML(intro,lang+'|'+page.path+'|'+heading,html+(!department&&root.CatalogSEO?.modelLinks(['brand','model'].includes(data.kind)?data.brand:['watches'].includes(data.kind)?'Rolex':data.kind==='catalog'?null:'__none__',lang,state.model)||''));
    }
   }
   const outlet=document.getElementById('webOutletPage');if(outlet&&state.tab==='outlet'){
