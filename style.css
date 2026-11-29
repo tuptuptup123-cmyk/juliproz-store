@@ -851,9 +851,8 @@ body.product-modal-open{overflow:hidden}
 #webHomePage .web-page-intro .home-services-summary{margin-top:22px}
 .home-photographs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:18px;min-width:0}
 .home-photographs img{display:block;width:100%;height:auto;aspect-ratio:2/3;object-fit:contain}
-/* The course stays at the top right, separate from the introduction. */
-.brand:not(.is-home-page) .buyer-education-card{display:none}
-.buyer-education-card{position:absolute;z-index:4;top:calc(50% + 22px);right:0;transform:translateY(-50%);display:flex;align-items:center;width:320px;min-height:72px;border:1px solid #111;border-radius:5px;overflow:hidden;background:#fff;color:var(--ink);text-align:left;text-decoration:none}
+/* The course banner sits alongside the information on buying services. */
+.buyer-education-card{display:flex;align-items:center;width:min(100%,440px);margin:0 auto 28px;min-height:72px;border:1px solid #111;border-radius:5px;overflow:hidden;background:#fff;color:var(--ink);text-align:left;text-decoration:none}
 .buyer-education-logo-frame{position:relative;display:block;flex:0 0 96px;width:96px;height:28px;margin:0 12px;overflow:hidden}
 .buyer-education-logo{position:absolute;display:block;width:138px;max-width:none;height:auto;left:-14px;top:-13px}
 .buyer-education-title{align-self:stretch;background:#111;color:#fff;display:flex;flex:1;align-items:center;justify-content:space-between;gap:8px;padding:14px;white-space:nowrap;font:400 14px/1.35 Roboto,Arial,sans-serif;transition:background .2s}
@@ -875,7 +874,7 @@ body.product-modal-open{overflow:hidden}
 @media(max-width:600px){
  .brand.is-home-page .masthead-inner{min-height:220px;padding:108px 0 28px}
  .brand.is-home-page .masthead-inner .brand-paw{top:74px}
- .buyer-education-card{top:10px;transform:none;width:280px;min-height:64px}
+ .buyer-education-card{min-height:68px}
  .buyer-education-logo-frame{flex-basis:76px;width:76px;height:24px;margin:0 10px}
  .buyer-education-logo{width:110px;left:-11px;top:-10px}
  .buyer-education-title{padding:10px 14px;font-size:13px;gap:6px}
@@ -929,10 +928,10 @@ body:has(#catalogAntiScam[open]){overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){.anti-scam-dialog[open]{animation:none}}
 
-/* Mobile home: a centered brand, one shop action, and education below the photos. */
-.home-mobile-shop,.home-mobile-education,.nav-label-short{display:none}
+/* Mobile home: a centered brand and shop action. */
+.home-mobile-shop,.nav-label-short{display:none}
 @media(max-width:899px){
- .brand.is-home-page .buyer-education-card,.brand.is-home-page .home-shop-actions{display:none}
+ .brand.is-home-page .home-shop-actions{display:none}
  .brand.is-home-page .masthead-inner{min-height:140px;padding:28px 0;grid-template-columns:minmax(0,1fr);gap:0}
  .brand.is-home-page .masthead-inner .brand-lockup{grid-column:1;grid-row:1;left:0;width:120px;justify-self:center}
  .brand.is-home-page .masthead-inner .logo{font-size:50px;text-align:left;width:fit-content}
@@ -949,10 +948,6 @@ body:has(#catalogAntiScam[open]){overflow:hidden}
  .home-mobile-shop-actions{display:flex;align-items:center;gap:10px;margin-bottom:22px;max-width:440px}
  .home-mobile-shop-actions .home-mobile-shop{flex:1;min-width:0;width:auto;margin:0;padding:14px 12px;gap:8px}
  .home-mobile-shop .inline-arrow{flex:none}
- .home-mobile-education{position:static;display:flex;grid-column:1;transform:none;width:100%;max-width:440px;justify-self:center;min-height:76px;margin-top:-6px;border-radius:8px}
- .home-mobile-education .buyer-education-logo-frame{flex-basis:96px;width:96px;height:28px;margin:0 12px}
- .home-mobile-education .buyer-education-logo{width:138px;left:-14px;top:-13px}
- .home-mobile-education .buyer-education-title{min-width:0;padding:14px 16px;font-size:14px;white-space:normal}
  /* Every destination stays visible; Telegram retains its five-item navigation. */
  .bottom-nav.is-website-navigation{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));width:calc(100% - 24px);max-width:672px;overflow:visible;justify-content:normal}
  .bottom-nav.is-website-navigation :is(button,a)[data-tab]{width:100%;min-width:0;flex:initial}
@@ -964,7 +959,6 @@ body:has(#catalogAntiScam[open]){overflow:hidden}
 }
 @media(max-width:360px){
  .bottom-nav.is-website-navigation small{font-size:9px}
- .home-mobile-education .buyer-education-title{padding:12px;font-size:13px}
 }
 
 /* Website language controls share the quiet black, white and blush palette. */
@@ -1007,7 +1001,6 @@ html[lang=en] .home-shop-link{width:210px}
 @media(min-width:900px) and (max-width:1199px){
  .brand.is-home-page .masthead-inner{min-height:260px;padding:32px 0 112px}
  .brand.is-home-page .home-shop-actions{position:absolute;top:auto;bottom:20px;left:0}
- .brand.is-home-page .buyer-education-card{top:auto;bottom:8px;transform:none}
 }
 
 [data-manager-platform][hidden]{display:none!important}

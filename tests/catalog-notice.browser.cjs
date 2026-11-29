@@ -19,23 +19,21 @@ let browser;
   await page.goto(origin);await page.waitForTimeout(600);assert.equal(await page.locator('#catalogAntiScam').isVisible(),false,'Home stays unobstructed');
   await page.evaluate(()=>document.fonts.ready);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Home fits without sideways scrolling');
+  assert.equal(await page.locator('a[href="https://msfi.education"]:visible').count(),0);
   if(width<900){
-   assert.equal(await page.locator('.brand .buyer-education-card').isVisible(),false);
    assert.equal(await page.locator('.home-shop-link').isVisible(),false);
    assert.ok(await page.evaluate(()=>{
-    const title=document.getElementById('webHomeTitle').getBoundingClientRect(),shop=document.querySelector('.home-mobile-shop').getBoundingClientRect(),social=document.querySelector('.home-mobile-shop-actions .home-social-links').getBoundingClientRect(),intro=document.querySelector('#webHomePage .web-page-intro').getBoundingClientRect(),course=document.querySelector('.home-mobile-education').getBoundingClientRect();
-    return shop.top>=title.bottom&&social.left>=shop.right&&Math.abs(social.top+social.height/2-shop.top-shop.height/2)<2&&course.top>=intro.bottom&&document.querySelector('.brand').getBoundingClientRect().height<=160;
-   }),'Mobile home keeps the logo compact, shop and socials below title and education below the introduction');
+    const title=document.getElementById('webHomeTitle').getBoundingClientRect(),shop=document.querySelector('.home-mobile-shop').getBoundingClientRect(),social=document.querySelector('.home-mobile-shop-actions .home-social-links').getBoundingClientRect();
+    return shop.top>=title.bottom&&social.left>=shop.right&&Math.abs(social.top+social.height/2-shop.top-shop.height/2)<2&&document.querySelector('.brand').getBoundingClientRect().height<=160;
+   }),'Mobile home keeps the logo compact, shop and socials below title');
    assert.ok(await page.locator('.bottom-nav').evaluate(nav=>{
     const bounds=nav.getBoundingClientRect(),buttons=[...nav.querySelectorAll('[data-tab],#moreNavigation')].filter(b=>b.getBoundingClientRect().width>0);
     const visible=nav.scrollWidth>nav.clientWidth?buttons.filter(b=>b.getAttribute('aria-current')==='page'):buttons;
     return buttons.length===12&&bounds.left>=0&&bounds.right<=innerWidth+1&&buttons.every(b=>{const label=b.querySelector('small');return label.scrollWidth<=label.clientWidth+1;})&&visible.length>0&&visible.every(b=>{const r=b.getBoundingClientRect();return r.left>=bounds.left-1&&r.right<=bounds.right+1;});
    }),'Navigation labels fit and the active section stays visible');
   }else{
-   assert.equal(await page.locator('.brand .buyer-education-card').isVisible(),true);
    assert.equal(await page.locator('.home-shop-link').isVisible(),true);
    assert.equal(await page.locator('.home-mobile-shop').isVisible(),false);
-   assert.equal(await page.locator('.home-mobile-education').isVisible(),false);
   }
   await page.screenshot({path:out+'/home-mobile-layout-'+width+'.png',fullPage:true});
   await page.locator(width<900?'.home-mobile-shop':'.bottom-nav [data-tab=catalog]').click();await page.locator('#catalogAntiScam').waitFor();
