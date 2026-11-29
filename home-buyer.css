@@ -34,7 +34,56 @@ html[data-storefront="website"] #webHomePage {
 .home-buyer-button:focus-visible,.home-buyer-questions summary:focus-visible{outline:2px solid #80566d;outline-offset:5px}
 @media(hover:hover){.home-buyer-button:hover{background:#e0bed3}.home-buyer-button-dark:hover{background:#333}.home-buyer-questions summary:hover{color:#80566d}}
 #homeBuyerContent{grid-column:1/-1;min-width:0;margin-top:20px}
-.home-buyer-categories{display:flex;justify-content:center;flex-wrap:wrap;gap:16px 42px;margin:0;padding:24px 12px;list-style:none;border-block:1px solid #e6e0e3;font:400 21px/1.4 "Playfair Display",Georgia,serif}
+.home-buyer-categories {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0 0 clamp(28px, 4vw, 56px);
+}
+.home-category-card {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 25 / 8;
+  border-radius: 3px;
+  background: #a59b92;
+  text-decoration: none;
+}
+.home-category-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.home-category-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(35deg, rgba(24,20,17,.53), transparent 54%);
+  pointer-events: none;
+}
+.home-category-card span {
+  position: absolute;
+  z-index: 1;
+  left: clamp(12px, 2vw, 24px);
+  bottom: clamp(10px, 1.7vw, 20px);
+  color: white;
+  font: 500 clamp(16px, 1.55vw, 22px)/1.18 Roboto, Arial, sans-serif;
+}
+.home-category-card:focus-visible { outline: 2px solid #80566d; outline-offset: 3px; }
+@media(hover:hover) { .home-category-card:hover span { text-decoration: underline; text-underline-offset: .18em; } }
+@media(max-width:720px) { .home-buyer-categories { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+a.home-sale-banner,.seo-landing a.home-sale-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;min-height:72px;padding:18px clamp(14px,3vw,32px);margin-bottom:12px;border-radius:3px;background:#1c191b;color:#fff;text-decoration:none}
+.home-sale-name{font:400 clamp(22px,3.7vw,42px)/1.12 "Playfair Display",Georgia,serif;letter-spacing:-.025em;text-wrap:balance}
+.home-sale-action{flex:none;font:500 clamp(12px,1.2vw,15px)/1.4 Roboto,Arial,sans-serif;border-bottom:1px solid #bfb4bb}
+.home-sale-banner:focus-visible{outline:2px solid #80566d;outline-offset:4px}
+@media(hover:hover){a.home-sale-banner:hover{background:#332e31}.home-sale-banner:hover .home-sale-action{border-color:currentColor}}
+#webSalePage{max-width:none}
+.sale-page-intro{display:grid;justify-items:center;align-content:center;min-height:clamp(270px,42vh,460px);padding:36px 20px;box-sizing:border-box;border-radius:3px;background:#1c191b;color:#fff;text-align:center}
+.sale-page-event{font:500 clamp(14px,1.5vw,18px)/1.4 Roboto,Arial,sans-serif}
+#webSalePage .sale-page-intro h1,.seo-landing .sale-page-intro h1{margin:8px 0 24px;font:400 clamp(64px,11vw,116px)/.98 "Playfair Display",Georgia,serif;letter-spacing:-.045em;color:#fff}
+#webSalePage .sale-page-intro p,.seo-landing .sale-page-intro p{margin:0;font:400 16px/1.5 Roboto,Arial,sans-serif;color:#e6dfe4}
 .home-buyer-request h2,.home-buyer-faq h2{font:400 clamp(27px,3vw,40px)/1.2 "Playfair Display",Georgia,serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
 .home-buyer-request p,.home-buyer-faq p{font:300 15px/1.65 Roboto,Arial,sans-serif;color:#686268;margin:0}
 .home-buyer-request{display:flex;align-items:center;justify-content:space-between;gap:28px;padding:30px 32px;background:#f1e0e9}
@@ -61,7 +110,6 @@ html[data-storefront="website"] #webHomePage {
 @media(max-width:600px){
  #webHomePage h1,html[lang=en] #webHomePage h1{font-size:clamp(25px,6.5vw,32px);line-height:1.18;margin-bottom:18px}
  #webHomePage .web-page-intro>p{font-size:14px}
- .home-buyer-categories{gap:14px 22px;font-size:18px;padding:22px 4px}
  .home-buyer-request p,.home-buyer-faq p{font-size:14px}
  .home-buyer-request{padding:24px 20px;flex-direction:column;align-items:stretch;gap:20px}
  .home-buyer-request h2{text-wrap:pretty;font-size:29px}.home-buyer-request>.home-buyer-button{align-self:flex-start}

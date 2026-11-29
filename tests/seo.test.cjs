@@ -83,3 +83,27 @@ test('SALE selection includes discounted subcategories and aliases, excluding fu
  assert.deepEqual(sale.fromSearch('?collection=clothing'),{sale:false,saleCollection:null});
  assert.equal(sale.url('en','shoes'),'/catalog?sale=1&collection=shoes&lang=en');
 });
+
+test('Black Monday opens a dedicated bilingual campaign with no feed or product links',async()=>{
+ const promotion=require('../home-buyer.js');
+ const discounted={...rows[0],price:400,original_price:500};
+ const rewrite=require('../vercel.json').rewrites.find(route=>route.source==='/sale');
+ assert.equal(rewrite.destination,'/api/site-page?page=sale');
+ for(const lang of ['ru','en']){
+  const text=lang==='en'?'Black Monday':'Чёрный понедельник';
+  assert.ok(promotion.render(lang).includes('href="/sale'+(lang==='en'?'?lang=en':'')+'"'));
+  const handler=site.createHandler({request:()=>assert.fail('Sale must not read the catalogue'),readTemplate:async()=>template});
+  const res=response();await handler({method:'GET',url:rewrite.destination+'&lang='+lang+'&sale=1'},res);
+  assert.equal(res.statusCode,200);
+  const html=site.render(template,'sale',null,lang,[discounted],{sale:true});
+  for(const output of [html,res.body]){
+   const article=output.match(/<article id="serverLanding"[\s\S]*?<\/article>/)[0];
+   assert.ok(article.includes(text));
+   assert.match(article,/<h1>SALE<\/h1>/);
+   assert.ok(article.includes(lang==='en'?'Sale pieces will appear here.':'Товары появятся здесь.'));
+   assert.doesNotMatch(article,/href="[^"]*\/product\/|seo-product-list/);
+   assert.ok(head(output).includes('<link rel="canonical" href="'+seo.url('/sale',lang)+'">'));
+   assert.doesNotMatch(head(output),/"@type":"ItemList"/);
+  }
+ }
+});

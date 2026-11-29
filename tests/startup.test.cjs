@@ -1,9 +1,10 @@
 const assert=require('node:assert/strict'),test=require('node:test'),fs=require('node:fs'),vm=require('node:vm');
-function setup(cache,query='?tab=catalog'){
+function setup(cache,query='?tab=catalog',page=null){
  const nodes=new Map(),listeners=new Map(),saved=new Map();if(cache!=null)saved.set('jpCatalogueV2',cache);
  const get=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',value:'',classList:{add(){},remove(){},toggle(){},contains(){return false}},addEventListener(){},setAttribute(){},focus(){}});return nodes.get(id)};
  let resolve;const pending=new Promise(r=>resolve=r);
  const window={STORE_CONFIG:{url:'https://test.invalid',key:'public'},addEventListener(){}};
+ if(page)window.SiteSEO={page,ready(){},sync(){},navigate(){}};
  const context=vm.createContext({window,ProductSizes:require('../product-sizes.js'),safeProductImage:()=>false,publicProductImage:v=>v,document:{getElementById:get,querySelectorAll:()=>[],querySelector:()=>null,addEventListener:(name,fn)=>{listeners.set(name,[...(listeners.get(name)||[]),fn])}},sessionStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},localStorage:{getItem:()=>null,setItem(){}},location:{search:query},URLSearchParams,AbortSignal,setTimeout,fetch:()=>pending});
  vm.runInContext(fs.readFileSync(__dirname+'/../catalog-reader.js','utf8'),context);context.CatalogReader=context.window.CatalogReader;
  vm.runInContext(fs.readFileSync(__dirname+'/../product-pricing.js','utf8'),context);
@@ -50,4 +51,17 @@ test('late Telegram launch switches untouched Home to the catalogue and honours 
  assert.equal(app.run('state.tab'),'home');
  app.window.Telegram={WebApp:{platform:'tdesktop',initData:'synthetic-launch',ready(){},expand(){},initDataUnsafe:{start_param:'p_10'}}};
  app.run('initializeTelegram()');assert.equal(app.run('state.tab'),'catalog');assert.equal(app.run('selectedProduct.id'),10);
+});
+
+
+test('Black Monday keeps the campaign empty even with discounted products in cache',async()=>{
+ const app=setup(JSON.stringify({savedAt:Date.now(),products:[product]}),'',{kind:'sale'});
+ assert.equal(app.run('state.tab'),'sale');
+ app.run('refreshCatalogOnReturn()');
+ assert.equal(app.run('catalogLoading'),false);
+ assert.equal(app.get('grid').innerHTML,'');
+ app.run("setTab('catalog')");
+ assert.equal(app.run('catalogLoading'),true);
+ assert.match(app.get('grid').innerHTML,/Cached product/);
+ app.finish([product]);await new Promise(setImmediate);
 });
