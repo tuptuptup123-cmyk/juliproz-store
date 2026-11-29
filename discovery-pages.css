@@ -280,3 +280,17 @@
 .purchase-extra-photo svg{width:14px;height:14px}
 .purchase-extra-photo:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 @media(hover:hover){.discovery-page .purchase-case .discovery-button:hover{background:#e8d4e0;text-decoration:none}.discovery-page .purchase-photo .purchase-extra-photo:hover{background:#f4eaf0;text-decoration:none}}
+
+.bottom-nav.is-website-navigation [data-tab="home"]::before { display: none; }
+.bottom-nav .nav-home-monogram {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: #f2dce7;
+  color: #202020;
+  font: 400 19px/1 "Playfair Display", serif;
+}

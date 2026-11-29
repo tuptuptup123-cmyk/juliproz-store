@@ -62,6 +62,30 @@
    <div class="home-service-details">${options.map(({name,key,title,body,href,action})=>`<div class="home-service-panel" id="${key}-panel" data-panel="${name}"><h2>${title}</h2><p>${body}</p><a href="${href}">${action}</a></div>`).join('')}</div>
   </fieldset>`;
  }
+ const bagFamilies=[
+  ['Birkin','Hermès',/\bbirkin\b/i],
+  ['Classic Flap','Chanel',/\bclassic(?: double)? flap\b/i],
+  ['Kelly','Hermès',/\bkelly\b/i],
+  ['Chanel 25','Chanel',/\b25\b/],
+  ['Constance','Hermès',/\bconstance\b/i],
+  ['Andiamo','Bottega Veneta',/\bandiamo\b/i],
+  ['Margaux','The Row',/\bmargaux\b/i],
+  ['Saddle','Dior',/\bsaddle\b/i],
+  ['Saïgon','Goyard',/\bsa[iï]gon\b/i]
+ ];
+ function collectionSection(kind,en,id){
+  const bags=kind==='bags',title=bags?(en?'Investment bags':'Сумки-инвестиции'):(en?'JULI’s picks':'Выбор JULI');
+  const key=id+'home-'+kind;
+  const subtitle=en?'Signature bag designs from our catalogue. Choose a model to explore colours and finishes.':'Знаковые сумки из нашего каталога. Выберите модель, чтобы посмотреть цвета и варианты исполнения.';
+  return `<section class="home-collection" data-home-collection="${kind}" aria-labelledby="${key}-title" hidden>
+   <div class="home-collection-head"><h2 id="${key}-title">${title}</h2>
+    <div class="home-rail-controls">${[-1,1].map(step=>`<button type="button" data-rail-step="${step}" aria-controls="${key}-rail" aria-label="${step<0?(en?'Previous items':'Предыдущие товары'):(en?'Next items':'Следующие товары')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="${step<0?'m14 6-6 6 6 6':'m10 6 6 6-6 6'}"/></svg></button>`).join('')}</div>
+   </div>
+   ${bags?`<p class="home-collection-intro">${subtitle}</p><div class="home-bag-filters" role="group" aria-label="${en?'Bag models':'Модели сумок'}"></div>`:''}
+   <div class="home-product-rail" id="${key}-rail" role="list" aria-label="${title}"></div>
+   ${bags?`<a class="home-collection-link" href="/catalog?category=bags${en?'&amp;lang=en':''}">${en?'Shop all bags':'Смотреть все сумки'}</a>`:''}
+  </section>`;
+ }
  function render(language='ru',prefix=''){
   const en=language==='en',c=copy[en?'en':'ru'],id=escape(prefix),contact=en?'https://wa.me/message/LX6SBE3QCQXKG1':'https://t.me/juliproz';
   const promotion=`<a class="home-sale-banner" href="/sale${en?'?lang=en':''}" data-no-translate><span class="home-sale-name">${en?'Black Monday':'Чёрный понедельник'}</span><span class="home-sale-word">SALE</span><span class="home-sale-action">${en?'View sale':'Открыть'}</span></a>`;
@@ -69,15 +93,22 @@
    const url=en?href+(href.includes('?')?'&':'?')+'lang=en':href;
    return `<a class="home-category-card" href="${escape(url)}"><img src="/images/home-categories/${image}.webp" width="1200" height="384" alt="" loading="${index===0?'eager':'lazy'}" decoding="async"><span>${c.categories[index]}</span></a>`;
   }).join('')}</nav>
+   ${collectionSection('picks',en,id)}
+   ${collectionSection('bags',en,id)}
    ${serviceGuide(c,en,id)}
    <aside class="home-buyer-request" aria-labelledby="${id}homeRequestTitle"><div><h2 id="${id}homeRequestTitle">${c.findTitle}</h2><p>${c.findCopy}</p></div><a class="home-buyer-button home-buyer-button-dark" data-contact-event="manager_general" href="${contact}" target="_blank" rel="noopener">${c.findAction}${arrow}</a></aside>
    <section class="home-buyer-faq" aria-labelledby="${id}homeQuestionsTitle"><div><h2 id="${id}homeQuestionsTitle">${c.faqTitle}</h2><p>${c.faqCopy}</p></div><div class="home-buyer-questions">${c.questions.map(([question,answer],i)=>`<details${i===0?' open':''}><summary>${question}<span class="home-faq-symbol" aria-hidden="true"></span></summary><p>${answer}</p></details>`).join('')}</div></section>`;
  }
- const api={render};
+ const api={render,bagFamilies};
+ root.HomeBuyer=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(typeof document==='undefined')return;
  if(document.documentElement.dataset.storefront==='telegram')return;
- function update(){const el=document.getElementById('homeBuyerContent');if(el)el.innerHTML=render(root.SiteLanguage?.language||document.documentElement.lang)}
+ function update(){
+  const el=document.getElementById('homeBuyerContent');if(!el)return;
+  el.innerHTML=render(root.SiteLanguage?.language||document.documentElement.lang);
+  el.dispatchEvent(new Event('home-content-updated'));
+ }
  update();document.addEventListener('site-language-change',update);
  root.addEventListener('storage',event=>{if(event.key==='jpWebsiteLanguageV1')update()});
 })(typeof window==='object'?window:globalThis);
