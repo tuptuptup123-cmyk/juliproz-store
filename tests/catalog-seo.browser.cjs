@@ -23,7 +23,7 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
   await page.locator('head link[rel=stylesheet]').nth(7).waitFor({state:'attached'});
   assert.equal(await page.locator('head link[rel=stylesheet]').count(),8);
   assert.equal(await page.locator('link[data-storefront-deferred],link[media=print],script[src="/storefront-styles.js"]').count(),0);
-  assert.equal(await page.locator('link[as=image][rel=preload]').count(),2);
+  assert.equal(await page.locator('link[as=image][rel=preload][href*="/images/home-"]').count(),0);
   releaseStyles();await page.locator('#webHomePage').waitFor();
   assert.equal(await page.locator('#serverLanding').count(),0);
   assert.deepEqual(await page.evaluate(()=>window.__cssResourceErrors),[],'no stylesheet ResourceError during native homepage loading');
