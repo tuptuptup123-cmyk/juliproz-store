@@ -17,13 +17,13 @@ const server=http.createServer((req,res)=>{let file=path.join(root,decodeURIComp
   await page.route('**/api/catalog',route=>route.fulfill({json:live}));
   await page.route('**/rest/v1/products?**',route=>{const q=new URL(route.request().url()).searchParams,id=q.get('id');let rows=live;if(id?.startsWith('eq.'))rows=rows.filter(p=>String(p.id)===id.slice(3));else if(id?.startsWith('in.(')){const ids=id.slice(4,-1).split(',');rows=rows.filter(p=>ids.includes(String(p.id)))}const offset=Number(q.get('offset')||0),limit=Number(q.get('limit')||rows.length);return route.fulfill({json:rows.slice(offset,offset+limit)})});
   await page.addInitScript(()=>localStorage.setItem('jpAnalyticsConsent','declined'));await page.addInitScript(()=>localStorage.setItem('jpAntiScamSeenV1','1'));await page.goto('http://127.0.0.1:8765/?tab=catalog',{waitUntil:'domcontentloaded'});await page.locator('.product').first().waitFor();await page.evaluate(()=>document.fonts.ready);
-  assert.deepEqual(await page.locator('.bottom-nav [data-tab]:visible').evaluateAll(bs=>bs.map(b=>b.dataset.tab)),['home','catalog','hermes','chanel','watches','jewellery','favorites','cart','sell','services','about']);
+  assert.deepEqual(await page.locator('.bottom-nav [data-tab]:visible').evaluateAll(bs=>bs.map(b=>b.dataset.tab)),['home','catalog','services','sell','favorites','cart','about']);
   await require('./site-action-helper.cjs').clickSiteTab(page,'home');assert.equal(await page.locator('#webHomePage').isVisible(),true);assert.equal(await page.locator('#grid').isHidden(),true);await page.screenshot({path:out+'/'+name+'-website-home.png',fullPage:false});
   await require('./site-action-helper.cjs').clickSiteTab(page,'about');assert.equal(await page.locator('#webAboutPage').isVisible(),true);assert.equal(await page.locator('#webHomePage').isHidden(),true);assert.equal(await page.locator('.catalog-head').isHidden(),true);
   await page.screenshot({path:out+'/'+name+'-information.png',fullPage:true});
   await page.locator('.bottom-nav [data-tab=catalog]').click();assert.equal(await page.locator('#webAboutPage').isHidden(),true);assert.equal(await page.locator('#grid').isVisible(),true);
   await page.evaluate(()=>{window.__webSdk=window.Telegram;window.Telegram={WebApp:{platform:'tdesktop',initData:'synthetic-launch',ready(){},expand(){}}};initializeTelegram()});
-  assert.deepEqual(await page.locator('.bottom-nav [data-tab]:visible').evaluateAll(bs=>bs.map(b=>b.dataset.tab)),['catalog','favorites','cart','sell','services']);
+  assert.deepEqual(await page.locator('.bottom-nav [data-tab]:visible').evaluateAll(bs=>bs.map(b=>b.dataset.tab)),['catalog','services','sell','favorites','cart']);
   await page.evaluate(()=>setTab('home'));assert.equal(await page.locator('#webHomePage').isHidden(),true);
   await page.evaluate(()=>{window.Telegram=window.__webSdk;initializeTelegram()});assert.equal(await page.locator('.bottom-nav [data-tab=home]').isVisible(),true);
   await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded'});await page.locator('#webHomePage').waitFor();

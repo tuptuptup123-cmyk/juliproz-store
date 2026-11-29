@@ -1103,3 +1103,8 @@ html[data-storefront="website"] :is(.jewellery-services > div, .buyer-education-
 .outlet-service-card span { font: 500 15px/1.4 Roboto,Arial,sans-serif; text-decoration: underline; text-underline-offset: 4px; }
 .outlet-service-card:focus-visible { outline: 2px solid #80566d; outline-offset: 4px; }
 @media(hover:hover) { .outlet-service-card:hover { background: #efe9e5; } }
+
+.catalog-guide-menu { margin: 12px 0; border-block: 1px solid var(--line); }
+.catalog-guide-menu summary { padding: 14px 0; font: 500 14px/1.4 Roboto,Arial,sans-serif; cursor: pointer; }
+.catalog-guide-menu > div { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 14px; }
+.catalog-guide-menu a { padding: 9px 13px; border: 1px solid var(--line); border-radius: var(--jp-chip-radius,999px); font-size: 14px; color: inherit; text-decoration: none; }
