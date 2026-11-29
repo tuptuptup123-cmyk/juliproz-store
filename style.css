@@ -1055,3 +1055,34 @@ body:has(#catalogAntiScam[open]) #analyticsConsent{visibility:hidden;pointer-eve
  .catalog-head>.catalog-sort{margin:0;justify-self:start}
  .catalog-head>.reset{justify-self:end}
 }
+
+/* Public storefront surfaces share three corner sizes across desktop and mobile. */
+html[data-storefront="website"] {
+  --jp-panel-radius: clamp(16px, 2vw, 24px);
+  --jp-control-radius: 14px;
+  --jp-chip-radius: 999px;
+}
+html[data-storefront="website"] :is(
+  .product .photo, .hero, .related-photo, .cart-photo, .product-sourcing, .cart-summary,
+  .sell-intro, .sell-method, .service-card, .buyer-education-card,
+  .information-notice, .information-link, .information-contact, .information-education,
+  .discovery-hero-photo, .discovery-model-photo, .discovery-model, .discovery-request,
+  .outlet-find, .outlet-find-photo, .jewellery-services > div, .discovery-outlet-categories > a > div,
+  .outlet-sale-categories > a, .discovery-channels > a, .discovery-outlet-photo img,
+  .analytics-consent, .manager-contact-dialog, .product-share-dialog, .anti-scam-dialog
+) { border-radius: var(--jp-panel-radius); }
+html[data-storefront="website"] :is(
+  .primary, .secondary, .buy, .sell-offer, .service-contact, .sourcing-link, .web-page-action,
+  .home-social-card, .catalogue-more, .seo-contact, .discovery-button,
+  .anti-scam-acknowledge, .manager-contact-dialog > a, .manager-contact-dialog > [data-contact-copy],
+  .product-share-dialog [data-share-action], .more-navigation-dialog > [data-more-tab],
+  .photo-picker button, .color-option, .options button, .analytics-consent button
+) { border-radius: var(--jp-control-radius); }
+html[data-storefront="website"] :is(
+  .product .card-sale-badge, .discount-badge, .product .card-meta .condition-badge,
+  .commission-badge, .team-pick-badge, .product-eyebrow span, .sale-category, .sale-chip,
+  .outlet-find-saving, .filters button, .hot-brand-options button, .size-options button, .model-links a
+) { border-radius: var(--jp-chip-radius); }
+html[data-storefront="website"] :is(.jewellery-services > div, .buyer-education-card, .cart-photo, .related-photo, .outlet-find-photo) {
+  overflow: hidden;
+}
