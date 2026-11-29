@@ -1086,3 +1086,20 @@ html[data-storefront="website"] :is(
 html[data-storefront="website"] :is(.jewellery-services > div, .buyer-education-card, .cart-photo, .related-photo, .outlet-find-photo) {
   overflow: hidden;
 }
+
+.outlet-service-card {
+  display: block;
+  margin: 0 0 24px;
+  padding: clamp(20px,3vw,32px);
+  border: 1px solid #e4dddd;
+  border-radius: var(--jp-panel-radius,18px);
+  background: #f6f3f0;
+  color: #171717;
+  text-decoration: none;
+}
+.seo-landing a.outlet-service-card { text-decoration: none; }
+.outlet-service-card h2 { margin: 0 0 10px; font: 400 clamp(25px,3vw,36px)/1.2 "Playfair Display",Georgia,serif; }
+.outlet-service-card p { max-width: 55ch; margin: 0 0 16px; font: 400 16px/1.55 Roboto,Arial,sans-serif; color: #514d4b; }
+.outlet-service-card span { font: 500 15px/1.4 Roboto,Arial,sans-serif; text-decoration: underline; text-underline-offset: 4px; }
+.outlet-service-card:focus-visible { outline: 2px solid #80566d; outline-offset: 4px; }
+@media(hover:hover) { .outlet-service-card:hover { background: #efe9e5; } }

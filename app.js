@@ -245,7 +245,8 @@ function render(){
   window.SiteSEO?.sync(state,lastCatalogLoadedAt||products.length?products:null);
   syncOutletWishlist();
   if(!['catalog','favorites'].includes(state.tab)||products.length)window.SiteSEO?.ready();
-  document.querySelectorAll('.bottom-nav [data-tab]').forEach(b=>{const active=b.dataset.tab===state.tab;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false')});
+  const activeNavTab=state.tab==='outlet'?'services':state.tab;
+  document.querySelectorAll('.bottom-nav [data-tab]').forEach(b=>{const active=b.dataset.tab===activeNavTab;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false')});
   document.querySelector(".brand")?.classList.toggle("is-home-page",state.tab==="home");
   const inCart=state.tab==="cart",inSell=state.tab==="sell",inServices=state.tab==="services",inHome=state.tab==="home",inAbout=state.tab==="about",inOutlet=state.tab==="outlet",inSale=state.tab==="sale",inWebPage=inHome||inAbout||inOutlet||inSale;
   document.getElementById("webHomePage").classList.toggle("hidden",!inHome);
