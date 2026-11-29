@@ -25,12 +25,12 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  assert.equal(await page.locator('.bottom-nav a[href][data-tab]').count(),12);
  assert.equal(await page.locator('.bottom-nav [data-tab=hermes]').getAttribute('href'),'/brands/hermes?lang=en');
  if(width>=900){const popupPromise=context.waitForEvent('page');await page.locator('.bottom-nav [data-tab=outlet]').click({modifiers:['Control']});const popup=await popupPromise;await popup.waitForURL(url=>url.pathname==='/outlet');assert.equal(new URL(popup.url()).pathname,'/outlet');assert.equal(new URL(page.url()).pathname,'/catalog');await popup.close();}
- await page.locator('.bottom-nav [data-tab=home]').click();await page.waitForFunction(()=>[...document.querySelectorAll('.home-photographs img')].every(img=>img.complete&&img.naturalWidth>0));
- assert.equal(new Set(homeRequests).size,2,'SPA home navigation must load both photographs');
- assert.ok(await page.locator('.home-photographs img').evaluateAll(images=>images.every(img=>/\/home-(boutique|lifestyle)-\d+\.webp$/.test(img.currentSrc))),'Home photographs must use responsive WebP sources');
+ await page.locator('.bottom-nav [data-tab=home]').click();
+ await page.locator('.home-buyer-eyebrow').waitFor();
+ assert.equal(homeRequests.length,0,'Home navigation does not request the removed photographs');
 
  await page.goto(origin+'/');await page.locator('html:not([data-server-view])').waitFor();await page.evaluate(()=>document.fonts.ready);
- assert.match(await page.locator('#webHomeTitle').innerText(),/Buyer service/);
+ assert.equal(await page.locator('#webHomeTitle').innerText(),'Поиск и выкуп люксовых вещей по миру');
  assert.equal(await page.locator('#homeBuyerContent .home-buyer-steps>li').count(),3);
  assert.equal(await page.locator('#webHomePage a[data-manager-link]').getAttribute('href'),'https://t.me/juliproz');
  assert.equal(await page.locator('#homeBuyerContent a[data-contact-event]').getAttribute('href'),'https://t.me/juliproz');
@@ -41,7 +41,7 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  await checkHomeAccessibility('ru');
  await page.screenshot({path:out+'/home-buyer-ru-'+width+'.png',fullPage:true});
  await page.locator('.masthead-inner [data-site-language=en]').click();
- assert.match(await page.locator('#webHomeTitle').innerText(),/Buyer service/);
+ assert.equal(await page.locator('#webHomeTitle').innerText(),'Worldwide sourcing and purchasing of luxury goods');
  assert.doesNotMatch(await page.locator('#homeBuyerContent').innerText(),/[А-Яа-яЁё]/);
  assert.match(await page.locator('#webHomePage a[data-manager-link]').getAttribute('href'),/^https:\/\/wa.me\//);
  assert.match(await page.locator('#homeBuyerContent a[data-contact-event]').getAttribute('href'),/^https:\/\/wa.me\//);
