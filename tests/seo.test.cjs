@@ -9,7 +9,7 @@ test('homepage service content is indexable in both languages with matching cont
   const html=site.render(template,'home',null,lang),body=html.match(/<article id="serverLanding"[\s\S]*?<\/article>/)[0];
   assert.ok(body.includes(seo.page('home').heading[lang]));
   assert.equal((body.match(/<details/g)||[]).length,3);
-  assert.equal((body.match(/class="home-step-number"/g)||[]).length,3);
+  assert.doesNotMatch(body,/homeHowItWorks|home-buyer-steps|msfi\.education/);
   assert.ok(body.includes(require('../home-buyer.js').render(lang,'server-')));
   assert.match(body,lang==='en'?/https:\/\/wa.me\/message\//:/https:\/\/t.me\/juliproz/);
   if(lang==='en')assert.doesNotMatch(body,/[А-Яа-яЁё]/);

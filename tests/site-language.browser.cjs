@@ -38,10 +38,9 @@ let browser;
   await fits(page,'RU home '+width);await page.screenshot({path:out+`/design-ru-home-${width}.png`,fullPage:true});
   await page.locator('.masthead-inner [data-site-language=en]').click();assert.equal(await page.locator('html').getAttribute('lang'),'en');await english(page);await fits(page,'EN home '+width);
   const box=await page.locator('.masthead-inner .language-switch').boundingBox(),logo=await page.locator('.brand-lockup').boundingBox();assert.ok(box.y+box.height<=logo.y+1||box.x>=logo.x+logo.width||box.x+box.width<=logo.x,'Language control does not cover the logo');
-  if(width>=900){const shop=await page.locator('.home-shop-link').boundingBox(),course=await page.locator('.brand .buyer-education-card').boundingBox();assert.ok(Math.abs(shop.y+shop.height/2-course.y-course.height/2)<2,'Shop and course align on desktop: '+JSON.stringify({width,shop,course}))}
   const actions=page.locator(width>=900?'.home-shop-actions':'.home-mobile-shop-actions'),shopAction=await actions.locator('[data-web-section=catalog]').boundingBox(),socials=actions.locator('.home-social-card');
   assert.equal(await page.locator('.home-social-card:visible').count(),3);
-  if(width>=900){const group=await actions.boundingBox(),mark=await page.locator('.brand-lockup').boundingBox(),course=await page.locator('.brand .buyer-education-card').boundingBox();const separate=(a,b)=>a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y;assert.ok(separate(group,mark)&&separate(group,course),'Homepage actions do not overlap the logo or course at '+width)}
+  if(width>=900){const group=await actions.boundingBox(),mark=await page.locator('.brand-lockup').boundingBox();const separate=(a,b)=>a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y;assert.ok(separate(group,mark),'Homepage actions do not overlap the logo at '+width)}
   assert.equal(await socials.nth(0).getAttribute('href'),'https://www.instagram.com/juli.proz/');assert.equal(await socials.nth(1).getAttribute('href'),'https://t.me/+9q95XTJFt9kxYTQ0');assert.equal(await socials.nth(2).getAttribute('href'),'https://wa.me/message/LX6SBE3QCQXKG1');
   for(const social of await socials.all()){assert.equal(await social.locator('svg').evaluate(e=>getComputedStyle(e).color),'rgb(0, 0, 0)','Social icons contrast with the white header');const box=await social.boundingBox();assert.ok(box.x>=shopAction.x+shopAction.width&&box.width>=44&&box.height>=44&&Math.abs(box.y+box.height/2-shopAction.y-shopAction.height/2)<2,'Social buttons sit beside the shop action at '+width)}
   await page.screenshot({path:out+`/design-en-home-${width}.png`,fullPage:true});
@@ -51,6 +50,7 @@ let browser;
     for(const button of await page.locator(tab==='sell'?'#offerItem':'[data-service]').all()){await button.click();const link=new URL(await page.evaluate(()=>window.auditOpenedLinks.at(-1)));assert.equal(link.origin+link.pathname,'https://wa.me/971585394347');assert.match(link.searchParams.get('text'),/^Hello!/);assert.doesNotMatch(link.searchParams.get('text'),/[А-Яа-яЁё]/)}
     await page.evaluate(()=>{window.auditOpenedLinks=[]});
    }
+   if(tab==='services')assert.equal(await page.getByRole('link',{name:'Luxury buying course — MS Fashion Institute'}).getAttribute('href'),'https://msfi.education');
    if(tab==='about'){assert.equal(await page.locator('.information-contact').getAttribute('href'),'https://wa.me/message/LX6SBE3QCQXKG1');assert.equal(await page.locator('[data-manager-handle]').innerText(),'WhatsApp');assert.equal(await page.locator('[data-manager-platform=whatsapp]').isVisible(),true)}
    await english(page);await fits(page,`EN ${tab} ${width}`);await page.screenshot({path:out+`/design-en-${tab}-${width}.png`,fullPage:true});
   }
