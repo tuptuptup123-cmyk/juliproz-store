@@ -238,6 +238,74 @@ function renderCatalogueRows(rows,empty){
   catalogueObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))appendCatalogueRows()},{rootMargin:'800px'});
   catalogueObserver.observe(catalogueMore);
 }
+let homeBagModel='',homeBagGroups=new Map(),homeRenderedRows,homeRenderedPicks;
+function homeProductCard(p){
+  const en=window.SiteLanguage?.language==='en',id=esc(p.id),brand=esc(brandsOf(p).join(' × ')),name=esc(displayName(p));
+  const price=money(p)?priceMarkup(p):(en?'Price on request':'Цена по запросу');
+  return `<article class="home-product" role="listitem">
+    <a class="home-product-link" data-home-product="${id}" href="${esc(productLink(p))}">
+      <span class="home-product-photo"><img src="${esc(imageOf(p))}" alt="" loading="lazy" decoding="async"></span>
+      <strong>${brand}</strong><span class="home-product-name">${name}</span><span class="home-product-price">${price}</span>
+    </a>
+    <button type="button" class="home-product-heart" data-home-heart="${id}" aria-label="${en?'Wishlist':'Виш-лист'}: ${brand} ${name}" aria-pressed="${isWishlisted(p)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button>
+  </article>`;
+}
+function syncHomeRail(rail){
+  const buttons=rail.closest('.home-collection').querySelectorAll('[data-rail-step]');
+  const end=rail.scrollWidth-rail.clientWidth;
+  buttons[0].disabled=rail.scrollLeft<2;
+  buttons[1].disabled=rail.scrollLeft>=end-2;
+  buttons[0].parentElement.hidden=end<2;
+}
+const homeRailObserver=typeof ResizeObserver==='function'?new ResizeObserver(entries=>entries.forEach(({target})=>syncHomeRail(target))):null;
+function fillHomeRail(section,rows){
+  section.hidden=!rows.length;
+  const rail=section.querySelector('.home-product-rail');
+  rail.innerHTML=rows.map(homeProductCard).join('');
+  rail.scrollLeft=0;
+  rail.onscroll=()=>syncHomeRail(rail);
+  homeRailObserver?.observe(rail);
+  syncHomeRail(rail);
+}
+function selectHomeBag(section,model){
+  homeBagModel=model;
+  section.querySelectorAll('[data-bag-model]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.bagModel===model)));
+  fillHomeRail(section,(homeBagGroups.get(model)||[]).slice(0,12));
+}
+function renderHomeCollections(){
+  if(!window.HomeBuyer)return;
+  const home=document.getElementById('homeBuyerContent');
+  const picks=home?.querySelector('[data-home-collection="picks"]');
+  if(!picks||(homeRenderedRows===products&&homeRenderedPicks===picks))return;
+  if(homeRenderedPicks!==picks)homeRailObserver?.disconnect();
+  homeRenderedRows=products;homeRenderedPicks=picks;
+  const bags=home.querySelector('[data-home-collection="bags"]');
+  const rows=catalogueProducts().filter(p=>p.available===true&&!p.reserved&&(p.team_pick||hasCategory(p,'Сумки'))&&(onOrder(p)||ProductSizes.stockUnits(p)>0)&&imageOf(p));
+  fillHomeRail(picks,rows.filter(p=>p.team_pick===true));
+  const bagRows=rows.filter(p=>hasCategory(p,'Сумки'));
+  homeBagGroups=new Map();
+  for(const [name,brand,pattern] of window.HomeBuyer.bagFamilies){
+    const matches=bagRows.filter(p=>hasBrand(p,brand)&&pattern.test(p.name));
+    if(matches.length)homeBagGroups.set(name,matches);
+  }
+  bags.querySelector('.home-bag-filters').innerHTML=Array.from(homeBagGroups.keys(),name=>`<button type="button" data-bag-model="${esc(name)}">${esc(name)}</button>`).join('');
+  selectHomeBag(bags,homeBagGroups.has(homeBagModel)?homeBagModel:homeBagGroups.keys().next().value);
+}
+document.getElementById('homeBuyerContent')?.addEventListener('home-content-updated',()=>{if(state.tab==='home')renderHomeCollections()});
+document.getElementById('homeBuyerContent')?.addEventListener('click',event=>{
+  const button=event.target.closest('button'),section=event.target.closest('[data-home-collection]');
+  if(!section)return;
+  if(button?.hasAttribute('data-home-heart')){toggleWishlist(button.dataset.homeHeart);return}
+  if(button?.hasAttribute('data-bag-model')){selectHomeBag(section,button.dataset.bagModel);return}
+  if(button?.hasAttribute('data-rail-step')){
+    const rail=section.querySelector('.home-product-rail'),cards=rail.children;
+    const step=cards.length>1?cards[1].offsetLeft-cards[0].offsetLeft:rail.clientWidth;
+    rail.scrollBy({left:Number(button.dataset.railStep)*step,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+    return;
+  }
+  const link=event.target.closest('[data-home-product]');
+  if(link&&followInPlace(event)){event.preventDefault();openProduct(link.dataset.homeProduct)}
+});
 function isCatalogTab(){return ['catalog','hermes','chanel','watches','jewellery'].includes(state.tab)}
 function render(){
   if((state.tab==='watches'&&state.category!=='Часы')||(state.tab==='jewellery'&&state.category!=='Украшения'))state.tab='catalog';
@@ -265,6 +333,7 @@ function render(){
   document.querySelector(".catalog-head")?.classList.toggle("hidden",inCart||inSell||inServices||inWebPage);
   document.getElementById("filterSummary").classList.toggle("hidden",!isCatalogTab()||Boolean(editorial)||!document.getElementById("filterSummary").textContent);
   window.StoreAnalytics?.view?.(['chanel','watches','jewellery'].includes(state.tab)?'catalog':state.tab,isCatalogTab()?state.category:null);
+  if(inHome)renderHomeCollections();
   if(inSell||inServices||inWebPage)return;
   renderCart();
   if(inCart)return;
@@ -510,6 +579,10 @@ function toggleWishlist(id,fromCard=false){
   window.StoreAnalytics?.track(state.favorites.has(id)?'wishlist_add':'wishlist_remove',id);
   try{localStorage.setItem('jpFav',JSON.stringify([...state.favorites]))}catch{}
   syncOutletWishlist();
+  for(const button of document.querySelectorAll('[data-home-heart]')){
+    const p=presentationProduct(button.dataset.homeHeart);
+    if(p)button.setAttribute('aria-pressed',String(isWishlisted(p)));
+  }
   if(state.tab==='favorites')render();
   else for(const button of grid.querySelectorAll?.('[data-heart]')||[]){
     const p=catalogueRows.find(p=>String(p.id)===button.dataset.heart)||presentationProduct(button.dataset.heart);
