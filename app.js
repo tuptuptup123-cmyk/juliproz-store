@@ -193,7 +193,12 @@ function sortProducts(rows){
     return (Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0);
   });
 }
+function campaignBadge(p){
+  return window.SaleCollections?.campaignItem(p)&&window.SeoContent?.saleSchedule.phase()!=='ended'
+    ? '<span class="campaign-sale-badge">SALE</span>' : '';
+}
 function filtered(){
+  if(state.tab==='sale')return sortProducts(catalogueProducts().filter(p=>window.SaleCollections.campaignItem(p)));
   if(state.tab==="favorites")return sortProducts(catalogueProducts().filter(p=>isWishlisted(p)));
   const normalize=taxonomy.searchText||((v)=>String(v??'').toLowerCase().trim());
   const terms=normalize(state.search).split(' ').filter(Boolean);
@@ -219,7 +224,7 @@ function emptyCollection(kind){
 // Keep the full data set for filtering; mount cards only as the reader approaches them.
 const CATALOG_BATCH_SIZE=24;
 let catalogueRows=[],catalogueRendered=0,catalogueMore=null,catalogueObserver=null;
-function catalogueCard(p,index=0){return `<article class="product" data-id="${esc(p.id)}"><div class="photo">${teamPickBadge(p)}${imageOf(p)?`<img src="${esc(imageOf(p))}" alt="${esc(displayName(p))}" loading="${index<4?'eager':'lazy'}" ${index===0?'fetchpriority="high"':''} decoding="async">`:"JP"}<button class="heart ${isWishlisted(p)?"is-favorite":""}" aria-label="Виш-лист: ${esc(brandsOf(p).join(' × '))} ${esc(displayName(p))}" aria-pressed="${isWishlisted(p)}" data-heart="${esc(p.id)}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button></div><h3><a href="${esc(productLink(p))}" class="product-open" aria-label="Открыть ${esc(brandsOf(p).join(' × '))} ${esc(displayName(p))}">${esc(brandsOf(p).join(' × '))}</a>${window.ProductPricing.discount(p)?'<span class="card-sale-badge">SALE</span>':''}</h3><div class="card-name-row"><p>${esc(displayName(p))}${p.color_member_ids?` · ${p.color_member_ids.length} ${pluralRu(p.color_member_ids.length,'цвет','цвета','цветов')}`:""}</p></div><div class="card-size">${sizesOf(p).length?`${ProductSizes.variantLabel(p,sizesOf(p).length>1)}: ${esc(sizesOf(p).join(" · "))}`:"Размер уточняйте"}</div><div class="price">${priceMarkup(p)}</div><div class="card-footer"><div class="card-meta">${conditionBadge(p,true)}</div>${availabilityLabel(p)!=='В наличии'?'<div class="catalog-status '+(p.reserved?'is-reserved':onOrder(p)?'on-order':'')+'">'+availabilityLabel(p)+'</div>':''}<div class="card-delivery">Доставка ${deliveryLabel(p)}</div></div></article>`}
+function catalogueCard(p,index=0){return `<article class="product" data-id="${esc(p.id)}"><div class="photo">${teamPickBadge(p)}${imageOf(p)?`<img src="${esc(imageOf(p))}" alt="${esc(displayName(p))}" loading="${index<4?'eager':'lazy'}" ${index===0?'fetchpriority="high"':''} decoding="async">`:"JP"}<button class="heart ${isWishlisted(p)?"is-favorite":""}" aria-label="Виш-лист: ${esc(brandsOf(p).join(' × '))} ${esc(displayName(p))}" aria-pressed="${isWishlisted(p)}" data-heart="${esc(p.id)}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button></div><h3><a href="${esc(productLink(p))}" class="product-open" aria-label="Открыть ${esc(brandsOf(p).join(' × '))} ${esc(displayName(p))}">${esc(brandsOf(p).join(' × '))}</a>${campaignBadge(p)||(window.ProductPricing.discount(p)?'<span class="card-sale-badge">SALE</span>':'')}</h3><div class="card-name-row"><p>${esc(displayName(p))}${p.color_member_ids?` · ${p.color_member_ids.length} ${pluralRu(p.color_member_ids.length,'цвет','цвета','цветов')}`:""}</p></div><div class="card-size">${sizesOf(p).length?`${ProductSizes.variantLabel(p,sizesOf(p).length>1)}: ${esc(sizesOf(p).join(" · "))}`:"Размер уточняйте"}</div><div class="price">${priceMarkup(p)}</div><div class="card-footer"><div class="card-meta">${conditionBadge(p,true)}</div>${availabilityLabel(p)!=='В наличии'?'<div class="catalog-status '+(p.reserved?'is-reserved':onOrder(p)?'on-order':'')+'">'+availabilityLabel(p)+'</div>':''}<div class="card-delivery">Доставка ${deliveryLabel(p)}</div></div></article>`}
 function appendCatalogueRows(){
   if(catalogueRendered>=catalogueRows.length)return;
   const end=Math.min(catalogueRendered+CATALOG_BATCH_SIZE,catalogueRows.length);
@@ -245,7 +250,7 @@ function homeProductCard(p){
   return `<article class="home-product" role="listitem">
     <a class="home-product-link" data-home-product="${id}" href="${esc(productLink(p))}">
       <span class="home-product-photo"><img src="${esc(imageOf(p))}" alt="" loading="lazy" decoding="async"></span>
-      <strong>${brand}</strong><span class="home-product-name">${name}</span><span class="home-product-price">${price}</span>
+      <strong>${brand} ${campaignBadge(p)}</strong><span class="home-product-name">${name}</span><span class="home-product-price">${price}</span>
     </a>
     <button type="button" class="home-product-heart" data-home-heart="${id}" aria-label="${en?'Wishlist':'Виш-лист'}: ${brand} ${name}" aria-pressed="${isWishlisted(p)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button>
   </article>`;
@@ -312,7 +317,7 @@ function render(){
   if((state.tab==='hermes'&&state.brand!=='Hermès')||(state.tab==='chanel'&&state.brand!=='Chanel'))state.tab='catalog';
   window.SiteSEO?.sync(state,lastCatalogLoadedAt||products.length?products:null);
   syncOutletWishlist();
-  if(!['catalog','favorites'].includes(state.tab)||products.length)window.SiteSEO?.ready();
+  if(!['catalog','favorites','sale'].includes(state.tab)||products.length)window.SiteSEO?.ready();
   const activeNavTab=state.tab==='outlet'?'services':isCatalogTab()?'catalog':state.tab;
   document.querySelectorAll('.bottom-nav [data-tab]').forEach(b=>{const active=b.dataset.tab===activeNavTab;b.classList.toggle('active',active);b.setAttribute('aria-current',active?'page':'false')});
   document.querySelector(".brand")?.classList.toggle("is-home-page",state.tab==="home");
@@ -328,12 +333,17 @@ function render(){
   document.getElementById("servicesPage").classList.toggle("hidden",!inServices);
   document.getElementById("sellPage").classList.toggle("hidden",!inSell);
   document.getElementById("cartPage").classList.toggle("hidden",!inCart);
-  grid.classList.toggle("hidden",inCart||inSell||inServices||inWebPage);
+  const showSaleGrid=inSale&&window.SeoContent?.saleSchedule.phase()!=='ended';
+  grid.classList.toggle("hidden",inCart||inSell||inServices||(inWebPage&&!showSaleGrid));
   document.querySelector(".catalog-toolbar")?.classList.toggle("hidden",!isCatalogTab()||Boolean(editorial));
   document.querySelector(".catalog-head")?.classList.toggle("hidden",inCart||inSell||inServices||inWebPage);
   document.getElementById("filterSummary").classList.toggle("hidden",!isCatalogTab()||Boolean(editorial)||!document.getElementById("filterSummary").textContent);
   window.StoreAnalytics?.view?.(['chanel','watches','jewellery'].includes(state.tab)?'catalog':state.tab,isCatalogTab()?state.category:null);
   if(inHome)renderHomeCollections();
+  if(showSaleGrid){
+    renderCatalogueRows(filtered(),'');
+    return;
+  }
   if(inSell||inServices||inWebPage)return;
   renderCart();
   if(inCart)return;
@@ -485,7 +495,7 @@ async function fetchCatalogue(){
 }
 let catalogLoading=false,firstLoad=true,lastCatalogLoadedAt=0;
 async function loadProducts(quiet=false){
-  if(state.tab==='sale'||catalogLoading)return;catalogLoading=true;const requestedNavigation=navigationRevision;
+  if(catalogLoading)return;catalogLoading=true;const requestedNavigation=navigationRevision;
   if(!quiet){
   count.textContent="Загружаем наличие…";
   grid.innerHTML='<div class="empty">Загружаем товары…</div>';
@@ -547,7 +557,6 @@ function liveCartProduct(row){const p=products.find(p=>String(p.id)===row.id);re
 function cartSnapshot(p){const snapshot=Object.fromEntries(['id','brand','name','category','price','currency','image_url','photos','size','fulfillment_status','reserved','stock_quantities','original_price'].map(k=>[k,['price','original_price'].includes(k)?window.ProductPricing.amount(p[k],p.currency):p[k]]));snapshot.price_basis=p.price_basis||{price:p.price,original_price:p.original_price};return snapshot}
 function saveCart(){cartRevision++;try{localStorage.setItem('jpCart',JSON.stringify(cart))}catch{document.getElementById('cartStatus').textContent='Корзина доступна в этом сеансе. Браузер не разрешил сохранить её.'}}
 function setTab(tab,options={}){
-  const leavingSale=state.tab==='sale'&&tab!=='sale';
   if(options.history!==false&&tab!=='catalog')state.department=null;
   if(options.history!==false&&!options.keepModel){const model=window.CatalogSEO?.models.find(m=>m.slug===options.model);if(state.model||model){state.model=model?.slug||null;state.brand=model?.brand||null;state.sale=false;state.saleCollection=null;state.product_condition=state.department=state.gender=state.fulfillment_status=state.category=state.size=null;state.search='';document.getElementById('search').value=''}}
   if(options.history!==false&&['watches','jewellery'].includes(state.tab)&&tab!==state.tab){state.category=null;state.size=null}
@@ -561,7 +570,6 @@ function setTab(tab,options={}){
   navigationRevision++;
   state.tab=tab;selectedProduct=null;selectedSize=null;hideProductModal();productReturnFocus=null;
   document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false')});render();
-  if(leavingSale&&firstLoad)loadProducts(Boolean(products.length));
 }
 const wishlistClicks=new Map();
 function syncOutletWishlist(){
@@ -665,7 +673,7 @@ function relatedProducts(p){
 }
 function relatedMarkup(p){
   const similar=relatedProducts(p);if(!similar.length)return '';
-  return `<section class="related-products" aria-labelledby="relatedTitle"><h2 id="relatedTitle">Похожие товары</h2><div class="related-grid">${similar.map(x=>`<a href="${esc(productLink(x))}" class="related-card" data-related="${esc(x.id)}"><span class="related-photo">${imageOf(x)?`<img src="${esc(imageOf(x))}" alt="${esc(displayName(x))}" loading="lazy">`:'J.P'}</span><span class="related-brand">${esc(x.brand)}</span><span class="related-name">${esc(displayName(x))}</span><span class="related-size">${sizesOf(x).length?`${ProductSizes.variantLabel(x,sizesOf(x).length>1)}: ${esc(sizesOf(x).join(' · '))}`:'Размер уточняйте'}</span><strong>${priceMarkup(x)||'Цена по запросу'}</strong></a>`).join('')}</div></section>`;
+  return `<section class="related-products" aria-labelledby="relatedTitle"><h2 id="relatedTitle">Похожие товары</h2><div class="related-grid">${similar.map(x=>`<a href="${esc(productLink(x))}" class="related-card" data-related="${esc(x.id)}"><span class="related-photo">${imageOf(x)?`<img src="${esc(imageOf(x))}" alt="${esc(displayName(x))}" loading="lazy">`:'J.P'}</span><span class="related-brand">${esc(x.brand)} ${campaignBadge(x)}</span><span class="related-name">${esc(displayName(x))}</span><span class="related-size">${sizesOf(x).length?`${ProductSizes.variantLabel(x,sizesOf(x).length>1)}: ${esc(sizesOf(x).join(' · '))}`:'Размер уточняйте'}</span><strong>${priceMarkup(x)||'Цена по запросу'}</strong></a>`).join('')}</div></section>`;
 }
 let productReturnFocus=null;
 let productHistoryBackPending=false;
@@ -739,7 +747,7 @@ function openProduct(id,linked=false){
   const urlSize=linked?new URLSearchParams(location.search).get('size'):null;
   if(urlSize&&sizes.includes(urlSize)&&(!p.variant_ids||String(p.variant_ids[urlSize])===String(raw.id)))selectedSize=urlSize;
   syncProductAddress();
-  document.getElementById("productContent").innerHTML=`<div class="product-layout"><div class="product-gallery"><div class="hero">${imageOf(p)?`<img src="${esc(imageOf(p))}" alt="${esc(displayName(p))}">`:"JP"}</div>${photosOf(p).length>1?`<div class="photo-picker" aria-label="Фотографии товара">${photosOf(p).map((url,i)=>`<button type="button" data-photo="${esc(url)}" aria-label="Фото ${i+1}"><img src="${esc(url)}" alt=""></button>`).join("")}</div>`:""}</div><div class="detail"><div class="product-eyebrow">${esc(categoryOf(p))}${availabilityLabel(p)!=='В наличии'?` <span class="${p.reserved?"is-reserved":onOrder(p)?"on-order":""}">${availabilityLabel(p)}</span>`:''}</div>${teamPickBadge(p)||conditionBadge(p)?`<div class="product-badges">${teamPickBadge(p)}${conditionBadge(p)}</div>`:""}<div class="brandname">${esc(brandsOf(p).join(' × '))}</div><h1>${esc(displayName(p))}</h1><div class="detail-price">${priceMarkup(p)}</div>${colorSelectorMarkup(p)}${sizes.length>1?`<fieldset class="size-selector"><legend>Выберите ${variantLabel(p)}</legend><div class="size-options">${sizes.map(size=>`<button type="button" data-size="${esc(size)}" aria-pressed="${selectedSize===size}">${esc(size)}</button>`).join("")}</div><p class="size-hint" id="sizeHint" role="status">${selectedSize?`Выбран ${variantLabel(p)} ${esc(selectedSize)}`:`Выберите ${variantLabel(p)} перед покупкой`}</p></fieldset>`:sizes.length===1?`<p class="detail-size">${ProductSizes.variantLabel(p)}: <strong>${esc(sizes[0])}</strong></p>`:""}<p class="stock-label detail-stock" id="detailStock" role="status">${stockLabel(p,selectedSize)}</p>${descriptionText(p)?`<p class="product-description">${esc(descriptionText(p))}</p>`:""}<div class="detail-actions"><button type="button" class="primary cart-add purchase-action" data-action="add-cart" aria-label="${purchaseLabel}" title="${purchaseLabel}" ${p.reserved||soldOut?'disabled':''}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h3l3 12h10l3-9H6"/><path d="M8 15l-1 3h12"/><circle cx="9" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg><span>${purchaseLabel}</span><span class="detail-cart-count" aria-hidden="true">${cartCount()}</span></button><button type="button" class="secondary detail-wishlist icon-action" data-action="wishlist" aria-label="Виш-лист" title="Виш-лист" aria-pressed="${isWishlisted(p)}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button><button type="button" class="secondary icon-action detail-share" data-action="share" aria-label="Поделиться вещью" title="Поделиться вещью"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 11v9h14v-9"/></svg></button></div><div class="product-service"><div class="product-delivery"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h11v12H3zM14 9h4l3 4v4h-7"/><path d="M3 17h2m4 0h6m4 0h2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><div><p class="purchase-note">Срок доставки: ${deliveryLabel(p)}</p><p class="purchase-note">Доставка по всему миру включена в цену товара.</p></div></div><a class="purchase-terms-link" data-language-link href="/terms.html" target="_blank" rel="noopener"><span>Оплата, доставка и возвраты</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a></div><p id="shareStatus" role="status"></p>${window.CatalogSEO?.factsHTML(p,window.SiteLanguage?.language||'ru',s=>window.SiteLanguage?.english(s)||s)||''}${window.CatalogSEO?.linksHTML(p,window.SiteLanguage?.language||'ru')||''}<aside class="sourcing-note product-sourcing" aria-label="Поиск, выкуп и комиссия"><div><h2>Поиск и продажа вещей</h2><p><strong>Не нашли нужный размер или ищете другую вещь?</strong> Отправьте нам фото или название — поможем найти нужную модель и организовать выкуп.</p><p><strong>Хотите продать свою вещь?</strong> Рассмотрим её выкуп или поможем продать через наш магазин на комиссии. Отправьте фото, описание состояния и желаемую цену — условия согласуем заранее.</p></div><button type="button" class="sourcing-link" data-action="sourcing">Написать менеджеру <span aria-hidden="true"><svg class="inline-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></span></button></aside></div>${relatedMarkup(p)}</div>`;
+  document.getElementById("productContent").innerHTML=`<div class="product-layout"><div class="product-gallery"><div class="hero">${imageOf(p)?`<img src="${esc(imageOf(p))}" alt="${esc(displayName(p))}">`:"JP"}</div>${photosOf(p).length>1?`<div class="photo-picker" aria-label="Фотографии товара">${photosOf(p).map((url,i)=>`<button type="button" data-photo="${esc(url)}" aria-label="Фото ${i+1}"><img src="${esc(url)}" alt=""></button>`).join("")}</div>`:""}</div><div class="detail"><div class="product-eyebrow">${esc(categoryOf(p))}${availabilityLabel(p)!=='В наличии'?` <span class="${p.reserved?"is-reserved":onOrder(p)?"on-order":""}">${availabilityLabel(p)}</span>`:''}</div>${campaignBadge(p)||teamPickBadge(p)||conditionBadge(p)?`<div class="product-badges">${campaignBadge(p)}${teamPickBadge(p)}${conditionBadge(p)}</div>`:""}<div class="brandname">${esc(brandsOf(p).join(' × '))}</div><h1>${esc(displayName(p))}</h1><div class="detail-price">${priceMarkup(p)}</div>${colorSelectorMarkup(p)}${sizes.length>1?`<fieldset class="size-selector"><legend>Выберите ${variantLabel(p)}</legend><div class="size-options">${sizes.map(size=>`<button type="button" data-size="${esc(size)}" aria-pressed="${selectedSize===size}">${esc(size)}</button>`).join("")}</div><p class="size-hint" id="sizeHint" role="status">${selectedSize?`Выбран ${variantLabel(p)} ${esc(selectedSize)}`:`Выберите ${variantLabel(p)} перед покупкой`}</p></fieldset>`:sizes.length===1?`<p class="detail-size">${ProductSizes.variantLabel(p)}: <strong>${esc(sizes[0])}</strong></p>`:""}<p class="stock-label detail-stock" id="detailStock" role="status">${stockLabel(p,selectedSize)}</p>${descriptionText(p)?`<p class="product-description">${esc(descriptionText(p))}</p>`:""}<div class="detail-actions"><button type="button" class="primary cart-add purchase-action" data-action="add-cart" aria-label="${purchaseLabel}" title="${purchaseLabel}" ${p.reserved||soldOut?'disabled':''}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h3l3 12h10l3-9H6"/><path d="M8 15l-1 3h12"/><circle cx="9" cy="21" r="1"/><circle cx="18" cy="21" r="1"/></svg><span>${purchaseLabel}</span><span class="detail-cart-count" aria-hidden="true">${cartCount()}</span></button><button type="button" class="secondary detail-wishlist icon-action" data-action="wishlist" aria-label="Виш-лист" title="Виш-лист" aria-pressed="${isWishlisted(p)}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button><button type="button" class="secondary icon-action detail-share" data-action="share" aria-label="Поделиться вещью" title="Поделиться вещью"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M5 11v9h14v-9"/></svg></button></div><div class="product-service"><div class="product-delivery"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h11v12H3zM14 9h4l3 4v4h-7"/><path d="M3 17h2m4 0h6m4 0h2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><div><p class="purchase-note">Срок доставки: ${deliveryLabel(p)}</p><p class="purchase-note">Доставка по всему миру включена в цену товара.</p></div></div><a class="purchase-terms-link" data-language-link href="/terms.html" target="_blank" rel="noopener"><span>Оплата, доставка и возвраты</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></a></div><p id="shareStatus" role="status"></p>${window.CatalogSEO?.factsHTML(p,window.SiteLanguage?.language||'ru',s=>window.SiteLanguage?.english(s)||s)||''}${window.CatalogSEO?.linksHTML(p,window.SiteLanguage?.language||'ru')||''}<aside class="sourcing-note product-sourcing" aria-label="Поиск, выкуп и комиссия"><div><h2>Поиск и продажа вещей</h2><p><strong>Не нашли нужный размер или ищете другую вещь?</strong> Отправьте нам фото или название — поможем найти нужную модель и организовать выкуп.</p><p><strong>Хотите продать свою вещь?</strong> Рассмотрим её выкуп или поможем продать через наш магазин на комиссии. Отправьте фото, описание состояния и желаемую цену — условия согласуем заранее.</p></div><button type="button" class="sourcing-link" data-action="sourcing">Написать менеджеру <span aria-hidden="true"><svg class="inline-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></span></button></aside></div>${relatedMarkup(p)}</div>`;
 
   showProductModal();
   document.getElementById("productContent").scrollTop=0;
@@ -824,6 +832,10 @@ function initializeTelegram(){
 }
 document.addEventListener('load',e=>{if(e.target.id==='telegramSdk')initializeTelegram()},true);
 initializeTelegram();
+document.addEventListener('sale-phase-change',()=>{
+  render();
+  if(window.SeoContent?.saleSchedule.phase()==='ended')loadProducts(true);
+});
 const cachedCatalogue=readCatalogueCache();
 if(cachedCatalogue)products=cachedCatalogue;
 render();

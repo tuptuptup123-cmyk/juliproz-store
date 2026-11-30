@@ -1,0 +1,149 @@
+/* Public storefront palette. Product photos and colour variants keep their original colours. */
+html[data-storefront="website"] {
+  --ink: #171717;
+  --muted: #5e5e5e;
+  --bg: #fff;
+  --card: #f5f5f5;
+  --line: #dedede;
+  --action: #111;
+  --panel: #f4f4f4;
+  --wishlist: #aa487a;
+  --brand-blue: #333;
+  --brand-pink: #e8e8e8;
+}
+html[data-storefront="website"] :is(.primary,.sell-offer,.product-sourcing .sourcing-link,
+  .services-page .service-contact,.seo-contact,.home-buyer-button,.anti-scam-acknowledge) {
+  background: var(--action);
+  border-color: var(--action);
+  color: #fff;
+  box-shadow: none;
+}
+html[data-storefront="website"] :is(.primary,.sell-offer,.product-sourcing .sourcing-link,
+  .services-page .service-contact,.home-buyer-button,.anti-scam-acknowledge):enabled:hover,
+html[data-storefront="website"] :is(a.home-buyer-button,a.sell-offer,a.seo-contact):hover {
+  background: #333;
+  border-color: #333;
+  color: #fff;
+}
+html[data-storefront="website"] .primary:disabled {
+  background: #e5e5e5;
+  border-color: #d5d5d5;
+  color: #5b5b5b;
+}
+html[data-storefront="website"] :is(.discovery-request,.discovery-channels,.home-buyer-request,
+  .information-notice,.information-contact,.information-education,.outlet-service-card,
+  .anti-scam-dialog,.jewellery-services > div,.outlet-sale-categories > a),
+#sellPage .sell-methods > .sell-method {
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--ink);
+}
+#sellPage .sell-methods > .sell-method :is(h2,p),
+html[data-storefront="website"] :is(.brand .logo,.menu-logo,.discovery-model-title) { color: var(--ink); }
+@media (min-width: 721px) {
+  .home-service-guide { background: var(--panel); }
+}
+html[data-storefront="website"] :is(.home-bag-filters button:not([aria-pressed="true"]),
+  .home-product-photo,.discovery-hero-photo,.discovery-model-photo,.language-switch button[aria-pressed="true"],
+  .information-contact .information-icon,.information-contact .information-arrow,.anti-scam-symbol,
+  .team-pick-badge,.color-option[aria-pressed="true"],.hot-brand-options button[aria-pressed="true"],
+  .more-navigation-dialog > [aria-current="page"]) {
+  background: #efefef;
+  border-color: #cacaca;
+  color: var(--ink);
+  box-shadow: none;
+}
+html[data-storefront="website"] .discovery-button {
+  background: var(--action);
+  color: #fff !important;
+  border-color: var(--action);
+}
+html[data-storefront="website"] :is(.discovery-button-secondary,.purchase-case .discovery-button) {
+  background: #fff;
+  color: var(--ink) !important;
+  border-color: #999;
+}
+html[data-storefront="website"] .product-share-dialog [data-share-action] {
+  background: #fff;
+  color: var(--ink);
+  border-color: var(--line);
+}
+html[data-storefront="website"] :is(.product .card-sale-badge,.discount-badge) {
+  background: #eee;
+  color: #333;
+  border-color: transparent;
+  box-shadow: none;
+}
+.campaign-sale-badge {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  vertical-align: middle;
+  border-radius: 999px;
+  padding: 4px 9px;
+  background: #111;
+  color: white;
+  font: 600 11px/1.2 Roboto,Arial,sans-serif;
+  letter-spacing: .06em;
+}
+#webSalePage:not(.hidden) { padding-bottom: 0; margin-bottom: 20px; }
+html[data-storefront="website"] :is(a.home-sale-banner,.sale-page-intro) { background: #111; }
+html[data-storefront="website"] .bottom-nav.is-website-navigation [data-tab].active::before { background: #eaeaea; }
+html[data-storefront="website"] :is(.heart.is-favorite,.detail-wishlist[aria-pressed="true"],
+  .home-product-heart[aria-pressed="true"],.outlet-find-heart[aria-pressed="true"]) { color: var(--wishlist); }
+html[data-storefront="website"] .home-product-heart[aria-pressed="true"] { background: #fff; }
+html[data-storefront="website"] :focus-visible { outline-color: #444; }
+.quick-chat {
+  position: fixed;
+  z-index: 11;
+  left: max(16px,env(safe-area-inset-left));
+  bottom: calc(92px + var(--nav-safe-bottom,env(safe-area-inset-bottom,0px)) + var(--consent-overlap,0px));
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: #0b0b0b;
+  color: #fff;
+  box-shadow: 0 3px 12px #0002;
+  text-decoration: none;
+  font: 500 34px/1 "Playfair Display",Georgia,serif;
+}
+.quick-chat span { transform: translateY(-1px); }
+.quick-chat:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
+@media (hover: hover) { .quick-chat:hover { background: #303030; } }
+html[data-storefront="telegram"] .quick-chat,
+body:has(dialog[open]) .quick-chat { display: none; }
+.quick-chat[hidden] { display: none; }
+.quick-chat { cursor: pointer; padding: 0; }
+.quick-chat-dialog {
+  position: fixed;
+  inset: auto auto max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  margin: 0;
+  width: min(370px,calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: clamp(18px,4vw,26px);
+  border: 1px solid #d8d8d8;
+  border-radius: 20px;
+  color: #171717;
+  background: white;
+  box-shadow: 0 12px 42px #0002;
+  text-align: left;
+}
+.quick-chat-dialog::backdrop { background: #0004; }
+.quick-chat-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.quick-chat-heading h2 { margin: 0; font: 500 26px/1.2 "Playfair Display",Georgia,serif; }
+.quick-chat-heading button { width: 44px; height: 44px; background: none; border: 0; cursor: pointer; font-size: 26px; }
+.quick-chat-dialog label { display: block; margin: 14px 0 7px; font: 500 14px/1.4 Roboto,Arial,sans-serif; }
+.quick-chat-dialog :is(input,textarea) { width: 100%; border: 1px solid #bbb; border-radius: 10px; padding: 10px 12px; color: #171717; background: #fff; font: 400 16px/1.4 Roboto,Arial,sans-serif; }
+.quick-chat-dialog textarea { resize: vertical; }
+.quick-chat-submit { width: 100%; min-height: 48px; margin-top: 18px; border: 0; border-radius: 12px; background: #111; color: #fff; cursor: pointer; font: 500 16px/1.4 Roboto,Arial,sans-serif; }
+.quick-chat-submit:disabled { background: #666; cursor: wait; }
+.quick-chat-dialog [role=status] { margin: 12px 0 0; font-size: 14px; line-height: 1.45; }
+.quick-chat-dialog [role=status]:empty { margin: 0; }
+@media (min-height: 650px) {
+  .quick-chat-dialog { bottom: calc(92px + var(--nav-safe-bottom,0px)); max-height: calc(100dvh - 124px - var(--nav-safe-bottom,0px)); }
+}

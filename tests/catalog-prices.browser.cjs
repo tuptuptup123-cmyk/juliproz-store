@@ -52,8 +52,8 @@ const fixtures=[
   assert.equal(await page.locator('.product .discount-badge').count(),0,'Public prices retain SALE and former price without percentage badges');
   assert.equal(await page.locator('.card-name-row .card-sale-badge').count(),0);
   const saleColors=await page.locator('.card-sale-badge').evaluateAll(es=>es.map(e=>({background:getComputedStyle(e).backgroundColor,color:getComputedStyle(e).color})));
-  assert.match(await page.locator('.card-sale-badge').first().evaluate(e=>getComputedStyle(e).boxShadow),/rgb\(120, 148, 182\)/,'SALE has a brand-blue outline');
-  assert.ok(saleColors.every(c=>c.background==='rgb(228, 202, 221)'&&c.color==='rgb(37, 57, 79)'),'SALE is powder pink with dark readable text');
+  assert.equal(await page.locator('.card-sale-badge').first().evaluate(e=>getComputedStyle(e).boxShadow),'none');
+  assert.ok(saleColors.every(c=>c.background==='rgb(238, 238, 238)'&&c.color==='rgb(51, 51, 51)'),'Ordinary discounts use a neutral badge');
   assert.equal(await page.locator('.product .price-original').count(),5,'Former prices remain visible');
   assert.equal(await page.locator('.product .catalog-status').filter({hasText:'В наличии'}).count(),0);assert.equal(await page.locator('.product .stock-label').count(),0);assert.equal(await page.locator('[data-id="900006"] .stock-label').count(),0);assert.equal(await page.locator('[data-id="900008"] .stock-label').count(),0);
   assert.equal(await page.locator('.product .catalog-status.is-reserved').count(),1);
@@ -108,9 +108,9 @@ const fixtures=[
   assert.equal(await page.locator('.detail .discount-badge').count(),0,'Detail hides percentage badges too');
   assert.equal(await page.locator('.detail .price-original').count(),1,'Detail retains former price');
   const detailBadge=await page.locator('.detail .condition-badge').first().evaluate(e=>({bg:getComputedStyle(e).backgroundColor,weight:getComputedStyle(e).fontWeight}));assert.deepEqual(detailBadge,{bg:'rgb(246, 246, 246)',weight:'500'});
-  assert.equal(await page.locator('.purchase-action').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(228, 202, 221)');
+  assert.equal(await page.locator('.purchase-action').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(17, 17, 17)');
   const managerCta=await page.locator('.product-sourcing .sourcing-link').evaluate(e=>({background:getComputedStyle(e).backgroundColor,color:getComputedStyle(e).color,height:e.getBoundingClientRect().height}));
-  assert.equal(managerCta.background,'rgb(228, 202, 221)');assert.equal(managerCta.color,'rgb(37, 57, 79)');assert.ok(managerCta.height>=48);
+  assert.equal(managerCta.background,'rgb(17, 17, 17)');assert.equal(managerCta.color,'rgb(255, 255, 255)');assert.ok(managerCta.height>=48);
   if(width===390){await page.locator('.product-sourcing .sourcing-link').scrollIntoViewIfNeeded();await page.screenshot({path:out+'/manager-contact-390.png'});}
   await page.locator('#backProduct').click();assert.equal(await page.locator('.product').count(),1);
   const headerBaseline=await page.locator('.brand .logo').evaluate(e=>e.getBoundingClientRect().bottom+window.scrollY);
@@ -137,7 +137,7 @@ const fixtures=[
    assert.ok(floating.left>=8&&floating.right<=width-8,'Floating panel keeps side insets with the scrollable nine-tab navigation');
    assert.equal(await page.locator('.bottom-nav :is([data-tab],#moreNavigation).active:visible').count(),1,'Exactly one visible destination marker');
    const oval=await page.locator('.bottom-nav :is([data-tab],#moreNavigation).active:visible').evaluate(e=>({width:getComputedStyle(e,'::before').width,height:getComputedStyle(e,'::before').height,background:getComputedStyle(e,'::before').backgroundColor}));
-   assert.equal(oval.height,'29px');assert.equal(oval.background,'rgb(242, 220, 231)');
+   assert.equal(oval.height,'29px');assert.equal(oval.background,'rgb(234, 234, 234)');
    if(width<900){assert.ok(parseFloat(oval.width)>=32&&parseFloat(oval.width)<=nav[0].width,'Mobile selection marker fits its navigation column');}
    else assert.equal(oval.width,'48px');
    assert.ok(nav.every(n=>Math.abs(n.width-nav[0].width)<1),'Navigation columns are equal: '+JSON.stringify({width,nav}));
@@ -148,7 +148,7 @@ const fixtures=[
   assert.equal(await page.locator('#sellPrepare').evaluate(e=>getComputedStyle(e).textAlign),'center');
   assert.equal(await page.locator('#sellTitle').evaluate(e=>getComputedStyle(e).textAlign),'center');
   const sellModes=await page.locator('#sellPage > .sell-methods > .sell-method').evaluateAll(es=>es.map(e=>({bg:getComputedStyle(e).backgroundColor,color:getComputedStyle(e.querySelector('p')).color})));
-  assert.equal(sellModes.length,2);assert.ok(sellModes.every(e=>e.bg==='rgb(228, 202, 221)'&&e.color==='rgb(37, 57, 79)'),'Both Sell methods use powder pink with dark text');
+  assert.equal(sellModes.length,2);assert.ok(sellModes.every(e=>e.bg==='rgb(244, 244, 244)'&&e.color==='rgb(23, 23, 23)'),'Both Sell methods use neutral panels');
   assert.doesNotMatch(await page.locator('#sellPage').textContent(),/JULI\.PROZ/);
   assert.equal(await page.locator('.services-page .sell-intro p').innerText(),'Поможем выкупить нужную вещь, проверить её подлинность, подобрать ателье и организовать профессиональный уход. Работаем с вашими вещами по всему миру.');
   assert.equal(await page.locator('.services-page .sell-intro p').evaluate(e=>getComputedStyle(e).textAlign),'center');
@@ -156,7 +156,7 @@ const fixtures=[
   assert.ok(services.length>=2&&services.every(s=>s.align==='left'&&s.hyphens==='none'),'Service details stay left-aligned without automatic hyphens');
   await page.mouse.move(0,0); // Check the resting colour; the More menu can leave the pointer over a service CTA.
   const serviceButtons=await page.locator('.services-page .service-contact').evaluateAll(es=>es.map(e=>({bg:getComputedStyle(e).backgroundColor,color:getComputedStyle(e).color,size:getComputedStyle(e).fontSize,weight:getComputedStyle(e).fontWeight,height:e.getBoundingClientRect().height,svg:!!e.querySelector('svg')})));
-  assert.equal(serviceButtons.length,2);assert.ok(serviceButtons.every(b=>b.bg==='rgb(228, 202, 221)'&&b.color==='rgb(37, 57, 79)'&&b.size==='16px'&&b.weight==='500'&&b.height>=48&&b.svg),'Services buttons use gentle brand colours and vector arrows: '+JSON.stringify(serviceButtons));
+  assert.equal(serviceButtons.length,2);assert.ok(serviceButtons.every(b=>b.bg==='rgb(17, 17, 17)'&&b.color==='rgb(255, 255, 255)'&&b.size==='16px'&&b.weight==='500'&&b.height>=48&&b.svg),'Services buttons use gentle brand colours and vector arrows: '+JSON.stringify(serviceButtons));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Services fit narrow screens');
   if(width===390||width===529||width===1280)await page.screenshot({path:out+'/services-'+width+'.png',fullPage:true});
   if(width===320||width===390){

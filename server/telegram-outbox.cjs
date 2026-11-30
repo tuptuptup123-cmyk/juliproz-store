@@ -8,8 +8,8 @@ function createOutbox(env=process.env,request=fetch){
   const r=await request(config.url+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:config.key,'Content-Type':'application/json'},body:JSON.stringify({p_secret:secret,...body}),redirect:'error',signal:AbortSignal.timeout(5000)});
   if(!r.ok)throw Error('Delivery unavailable');return r.json();
  }
- async function enqueue(updateId,reply,kind,callbackId){
-  const hash=createHmac('sha256',token).update(`juliproz:chat-limit:v1:${reply.chat_id}`).digest('hex');
+ async function enqueue(updateId,reply,kind,callbackId,admissionKey=reply.chat_id){
+  const hash=createHmac('sha256',token).update(`juliproz:chat-limit:v1:${admissionKey}`).digest('hex');
   const payload=box.seal({reply,callback_id:callbackId||null},token,PURPOSE);
   return rpc('store_bot_enqueue',{p_update_id:updateId,p_chat_hash:hash,p_kind:kind,p_payload:payload});
  }
@@ -45,7 +45,7 @@ function createCronHandler(env=process.env,outbox=createOutbox(env)){
  return async(req,res)=>{
   res.setHeader('Cache-Control','no-store');const value=req.headers.authorization,expected='Bearer '+env.CRON_SECRET;
   if(req.method!=='GET'||env.VERCEL_ENV!=='production'||!env.CRON_SECRET||typeof value!=='string'||Buffer.byteLength(value)!==Buffer.byteLength(expected)||!timingSafeEqual(Buffer.from(value),Buffer.from(expected))){res.statusCode=401;return res.end()}
-  try{const result=await outbox.drain();res.statusCode=200;return res.end(JSON.stringify(result))}catch{res.statusCode=503;return res.end('{"error":"delivery_unavailable"}')}
+  try{const result=await outbox.drain();await require('./storefront-inbox.cjs').transfer(env,fetch,outbox).catch(()=>{});res.statusCode=200;return res.end(JSON.stringify(result))}catch{res.statusCode=503;return res.end('{"error":"delivery_unavailable"}')}
  };
 }
 module.exports={createOutbox,createCronHandler};

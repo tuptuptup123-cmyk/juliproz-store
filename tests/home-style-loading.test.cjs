@@ -5,7 +5,7 @@ for(const lang of ['ru','en'])test('homepage uses native stylesheet loading and 
  const html=site.render(template,'home',null,lang,[]),head=html.split('</head>')[0];
  assert.doesNotMatch(head,/data-storefront-deferred|media="print"|src="\/storefront-styles.js"|id="homeCriticalStyles"/);
  const styles=head.match(/<link\b[^>]*rel="stylesheet"[^>]*>/g)||[];
- assert.equal(styles.length,8);
+ assert.equal(styles.length,9);
  for(const tag of styles)assert.doesNotMatch(tag,/\bmedia=|\bonload=/);
  assert.doesNotMatch(html,/\/images\/home-(?:boutique|lifestyle)/);
  assert.equal((head.match(/rel="preload" as="font"/g)||[]).length,2);
@@ -14,5 +14,5 @@ for(const lang of ['ru','en'])test('homepage uses native stylesheet loading and 
 test('catalog retains its native stylesheet loading',()=>{
  const html=site.render(template,'catalog',null,'ru',[]);
  assert.doesNotMatch(html,/data-storefront-deferred|src="\/storefront-styles.js"/);
- assert.equal((html.split('</head>')[0].match(/<link\b[^>]*rel="stylesheet"[^>]*>/g)||[]).length,8);
+ assert.equal((html.split('</head>')[0].match(/<link\b[^>]*rel="stylesheet"[^>]*>/g)||[]).length,9);
 });

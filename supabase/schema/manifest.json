@@ -16,7 +16,8 @@
     "supabase/migrations/20261020081749_monthly_net_profit.sql",
     "supabase/migrations/20261020082305_monthly_single_profit_target.sql",
     "supabase/migrations/20261020091411_private_partner_workspace.sql",
-    "supabase/migrations/20261110042810_track_public_product_seo_updates.sql"
+    "supabase/migrations/20261110042810_track_public_product_seo_updates.sql",
+    "supabase/migrations/20261130043000_storefront_inbox.sql"
   ],
   "postDeployment": [
     "supabase/rollout/private-product-photos.sql"
