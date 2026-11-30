@@ -40,8 +40,8 @@
   }
   const fixedBrands={
     chanel:{label:'Chanel',rate:10},
-    hermes:{label:'Hermès',rate:15},
-    'chrome hearts':{label:'Chrome Hearts',rate:15},
+    hermes:{label:'Hermès',rate:10},
+    'chrome hearts':{label:'Chrome Hearts',rate:10},
     'louis vuitton':{label:'Louis Vuitton',rate:15},
     brioni:{label:'Brioni',rate:30},
     moncler:{label:'Moncler',rate:30},
@@ -54,7 +54,8 @@
     dior:{label:'Dior',rate:30}
   };
   function fixedDeal(p){
-    const brands=String(p?.brand||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/\s*×\s*/).map(b=>b.trim());
+    const brands=String(p?.brand||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/\s*×\s*|\s+x\s+/).map(b=>b.trim());
+    if(brands.includes('dior')&&brands.includes('stone island'))return {label:'Dior × Stone Island',rate:20};
     if(brands.includes('salomon')&&brands.includes('maison margiela'))return {label:'Salomon × Maison Margiela',rate:30};
     if(brands.includes('kith')&&brands.includes('bmw'))return {label:'Kith × BMW',rate:30};
     if(String(p?.id)==='542'&&brands.includes('dior'))return {label:'Dior Advent Calendar',rate:10};
