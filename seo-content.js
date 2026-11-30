@@ -42,7 +42,9 @@
   return `<span class="sale-countdown" role="timer" aria-label="${lang==='en'?'Time remaining':'До конца распродажи'}" hidden></span>`;
  }
  function salePage(lang,phase=saleSchedule.phase()){
-  const details=phase==='ended'?`<p>${lang==='en'?'The sale has ended.':'Распродажа завершена.'}</p>`:saleTimer(lang)+`<p class="sale-terms">${lang==='en'?'30% off one sale item, 40% off two or more, or 50% off with a verified @juli.proz Story mention. Fixed discounts apply to Dior (30%), Hermès and Chrome Hearts (15%).':'Одна вещь из SALE — скидка 30%, две и больше — 40%. За отметку @juli.proz в сторис — 50% после проверки менеджером. На Dior скидка всегда 30%, на Hermès и Chrome Hearts — 15%.'}</p>`;
+  const details=phase==='ended'
+   ? `<p>${lang==='en'?'The sale has ended.':'Распродажа завершена.'}</p>`
+   : `<p class="sale-range">${lang==='en'?'30% to 50% off':'От 30 до 50%'}</p>${saleTimer(lang)}`;
   return `<div class="sale-page-intro"><h1>SALE</h1>${details}</div>`;
  }
  const api={origin,brands,pages,page,language,url,salePage,saleTimer,saleSchedule};root.SeoContent=api;if(typeof module==='object')module.exports=api;
