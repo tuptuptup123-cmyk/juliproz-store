@@ -61,6 +61,38 @@
   const phase=content.saleSchedule.phase(),lang=language();
   setHTML(document.getElementById('webSalePage'),lang+'|'+phase,content.salePage(lang,phase));
  }
+ // Native details supports touch and keyboard, including before the app starts.
+ let hoverTerms=null;
+ document.addEventListener('pointerover',event=>{
+  if(event.pointerType!=='mouse')return;
+  const box=event.target.closest?.('.sale-conditions');
+  if(!box||box.open||box.contains(event.relatedTarget))return;
+  box.open=true;hoverTerms=box;
+ });
+ document.addEventListener('pointerout',event=>{
+  const box=hoverTerms;
+  if(!box||!box.contains(event.target)||box.contains(event.relatedTarget))return;
+  if(!box.contains(document.activeElement))box.open=false;
+  hoverTerms=null;
+ });
+ document.addEventListener('click',event=>{
+  const box=event.target.closest?.('.sale-conditions');
+  if(box&&box===hoverTerms&&event.target.closest('summary')){
+   event.preventDefault();hoverTerms=null;
+  }
+  for(const open of document.querySelectorAll('.sale-conditions[open]')){
+   if(open!==box){open.open=false;if(open===hoverTerms)hoverTerms=null}
+  }
+ });
+ document.addEventListener('keydown',event=>{
+  if(event.key!=='Escape')return;
+  const box=document.querySelector('.sale-conditions[open]');
+  if(box){box.open=false;hoverTerms=null;if(box.contains(document.activeElement))box.querySelector('summary').focus()}
+ });
+ document.addEventListener('focusout',event=>{
+  const box=event.target.closest?.('.sale-conditions[open]');
+  if(box&&event.relatedTarget&&!box.contains(event.relatedTarget)){box.open=false;hoverTerms=null}
+ });
  document.addEventListener('sale-phase-change',()=>{if(data.kind==='sale')updateSalePage()});
  let outletRows=null;
  function sync(state,rows=null){

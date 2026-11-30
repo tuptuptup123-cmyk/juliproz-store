@@ -41,10 +41,22 @@
  function saleTimer(lang){
   return `<span class="sale-countdown" role="timer" aria-label="${lang==='en'?'Time remaining':'До конца распродажи'}" hidden></span>`;
  }
+ function saleConditions(lang){
+  const en=lang==='en';
+  const story=en?'Post a screenshot of our website in your Story, announce the sale and add a link to':'Опубликуйте в сторис скриншот нашего сайта, напишите о распродаже и добавьте ссылку на';
+  const proof=en?'Send the Story link or a screenshot to our team to confirm your discount.':'Для подтверждения пришлите менеджеру ссылку на сторис или её скриншот.';
+  return `<details class="sale-conditions"><summary>${en?'Get a bigger discount':'Получить скидку больше'}</summary>
+   <div class="sale-conditions-surface"><div class="sale-conditions-box"><h2>${en?'Sale terms':'Условия распродажи'}</h2>
+    <dl><div><dt>−30%</dt><dd>${en?'1 or 2 sale items':'1–2 вещи из SALE'}</dd></div>
+    <div><dt>−40%</dt><dd>${en?'3 or more sale items in your cart':'От 3 вещей из SALE в корзине'}</dd></div>
+    <div><dt>−50%</dt><dd>${en?'For a Story about the sale':'За сторис о распродаже'}<span>${story} <a href="${origin}/">juliproz.com</a>. ${proof}</span></dd></div></dl>
+    <footer>${en?'Dior, including Dior × Stone Island, stays at 30% off. Hermès and Chrome Hearts stay at 15% off.':'У Dior, включая Dior × Stone Island, фиксированная скидка 30%. У Hermès и Chrome Hearts — 15%.'}</footer>
+   </div></div></details>`;
+ }
  function salePage(lang,phase=saleSchedule.phase()){
   const details=phase==='ended'
    ? `<p>${lang==='en'?'The sale has ended.':'Распродажа завершена.'}</p>`
-   : `<p class="sale-range">${lang==='en'?'30% to 50% off':'От 30 до 50%'}</p>${saleTimer(lang)}`;
+   : `<p class="sale-range">${lang==='en'?'30% to 50% off':'От 30 до 50%'}</p>${saleConditions(lang)}${saleTimer(lang)}`;
   return `<div class="sale-page-intro"><h1>SALE</h1>${details}</div>`;
  }
  const api={origin,brands,pages,page,language,url,salePage,saleTimer,saleSchedule};root.SeoContent=api;if(typeof module==='object')module.exports=api;
