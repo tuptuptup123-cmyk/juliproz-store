@@ -53,7 +53,7 @@
     <footer><strong>${en?'Fixed discounts':'Фиксированные скидки'}</strong>
      <div><b>10%</b> · ${en?'Chanel and the Dior Advent Calendar':'Chanel и адвент-календарь Dior'}</div>
      <div><b>15%</b> · Hermès, Chrome Hearts, Louis Vuitton</div>
-     <div><b>30%</b> · Brioni, Dior, Kith × BMW, Moncler, Nike, On, Palm Angels, Prada, RIMOWA</div>
+     <div><b>30%</b> · Brioni, Dior, Kith × BMW, Moncler, Nike, On, Palm Angels, Prada, RIMOWA, Salomon × Maison Margiela, Zilli</div>
      <div>${en?'The 30% rate includes Dior × Stone Island and On collaborations.':'Скидка 30% также действует на Dior × Stone Island и коллаборации On.'}</div></footer>
    </div></div></details>`;
  }
