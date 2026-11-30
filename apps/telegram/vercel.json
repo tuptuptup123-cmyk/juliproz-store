@@ -35,6 +35,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/catalog-cover",
+      "destination": "https://www.juliproz.com/api/catalog-cover"
+    },
+    {
       "source": "/api/catalog",
       "destination": "https://www.juliproz.com/api/catalog"
     }

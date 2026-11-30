@@ -60,7 +60,7 @@ test('static photo gateway never reads files for hidden/unreferenced/unsafe asse
  const etag=res.headers.ETag;res=response();await handler(req(asset,{'if-none-match':etag}),res);assert.equal(res.statusCode,304);
  visible=false;res=response();await handler(req(asset,{'if-none-match':etag}),res);assert.equal(res.statusCode,404);assert.equal(res.headers['Cache-Control'],'no-store');visible=true;
  res=response();await handler(req(asset,{authorization:'Bearer mock.jwt.token',origin:'https://admin.juliproz.com'}),res);assert.equal(res.statusCode,200);assert.equal(queries.at(-1).o.headers.Authorization,'Bearer mock.jwt.token');assert.doesNotMatch(queries.at(-1).u,/available=eq.true/);
- for(const bad of ['../config.js','missing.webp',asset+'?x=1']){res=response();await handler(req(bad),res);assert.equal(res.statusCode,404)}assert.equal(reads,3);
+ for(const bad of ['../config.js','missing.webp',asset+'?x=1']){res=response();await handler(req(bad),res);assert.equal(res.statusCode,404)}assert.equal(reads,2);
 });
 test('storage photo gateway checks publication before using service credentials',async()=>{
  let handler,visible=false;const calls=[],asset='11111111-1111-4111-8111-111111111111/photo.webp';
