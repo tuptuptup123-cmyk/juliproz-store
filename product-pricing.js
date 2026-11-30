@@ -9,8 +9,8 @@
   }
   function unitAmount(p){return amount(p?.price,p?.currency)}
  const saleSchedule={
-  startsAt:Date.parse('2026-11-30T16:00:00+08:00'),
-  endsAt:Date.parse('2026-12-01T16:00:00+08:00'),
+  startsAt:Date.parse('2026-11-30T20:00:00+08:00'),
+  endsAt:Date.parse('2026-12-01T20:00:00+08:00'),
   phase(now=Date.now()){
    if(now<this.startsAt)return 'upcoming';
    return now<this.endsAt?'live':'ended';
