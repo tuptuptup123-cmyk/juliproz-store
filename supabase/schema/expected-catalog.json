@@ -361,6 +361,56 @@
   },
   {
     "kind": "column_grant",
+    "name": "public.products.campaign_sale.anon.SELECT",
+    "definition": "NO"
+  },
+  {
+    "kind": "column_grant",
+    "name": "public.products.campaign_sale.authenticated.SELECT",
+    "definition": "NO"
+  },
+  {
+    "kind": "column_grant",
+    "name": "public.products.campaign_sale.postgres.INSERT",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "public.products.campaign_sale.postgres.REFERENCES",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "public.products.campaign_sale.postgres.SELECT",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "public.products.campaign_sale.postgres.UPDATE",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "public.products.campaign_sale.service_role.INSERT",
+    "definition": "NO"
+  },
+  {
+    "kind": "column_grant",
+    "name": "public.products.campaign_sale.service_role.REFERENCES",
+    "definition": "NO"
+  },
+  {
+    "kind": "column_grant",
+    "name": "public.products.campaign_sale.service_role.SELECT",
+    "definition": "NO"
+  },
+  {
+    "kind": "column_grant",
+    "name": "public.products.campaign_sale.service_role.UPDATE",
+    "definition": "NO"
+  },
+  {
+    "kind": "column_grant",
     "name": "public.products.category.anon.SELECT",
     "definition": "NO"
   },
@@ -6971,6 +7021,11 @@
   },
   {
     "kind": "constraint",
+    "name": "public.products.products_campaign_sale_not_null",
+    "definition": "NOT NULL campaign_sale"
+  },
+  {
+    "kind": "constraint",
     "name": "public.products.products_condition_valid",
     "definition": "CHECK ((product_condition = ANY (ARRAY['new'::text, 'pre_owned'::text, 'vintage'::text])))"
   },
@@ -11797,7 +11852,7 @@
   {
     "kind": "table",
     "name": "public.products",
-    "definition": "{\"rls\": true, \"columns\": [{\"name\": \"id\", \"type\": \"bigint\", \"default\": null, \"notnull\": true, \"identity\": \"d\", \"generated\": \"\"}, {\"name\": \"created_at\", \"type\": \"timestamp with time zone\", \"default\": \"now()\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"brand\", \"type\": \"text\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"name\", \"type\": \"text\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"category\", \"type\": \"text\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"size\", \"type\": \"text\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"price\", \"type\": \"numeric\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"currency\", \"type\": \"text\", \"default\": \"'EUR'::text\", \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"image_url\", \"type\": \"text\", \"default\": null, \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"available\", \"type\": \"boolean\", \"default\": \"true\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"description\", \"type\": \"text\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"photos\", \"type\": \"jsonb\", \"default\": \"'[]'::jsonb\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"revision\", \"type\": \"bigint\", \"default\": \"1\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"creation_key\", \"type\": \"uuid\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"fulfillment_status\", \"type\": \"text\", \"default\": \"'in_stock'::text\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"gender\", \"type\": \"text\", \"default\": \"'unisex'::text\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"reserved\", \"type\": \"boolean\", \"default\": \"false\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"product_condition\", \"type\": \"text\", \"default\": \"'new'::text\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"stock_quantities\", \"type\": \"jsonb\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"on_commission\", \"type\": \"boolean\", \"default\": \"false\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"original_price\", \"type\": \"numeric\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"wear_condition\", \"type\": \"text\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"archive_status\", \"type\": \"text\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"team_pick\", \"type\": \"boolean\", \"default\": \"false\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"name_en\", \"type\": \"text\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"description_en\", \"type\": \"text\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"seo_updated_at\", \"type\": \"timestamp with time zone\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}], \"force_rls\": false}"
+    "definition": "{\"rls\": true, \"columns\": [{\"name\": \"id\", \"type\": \"bigint\", \"default\": null, \"notnull\": true, \"identity\": \"d\", \"generated\": \"\"}, {\"name\": \"created_at\", \"type\": \"timestamp with time zone\", \"default\": \"now()\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"brand\", \"type\": \"text\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"name\", \"type\": \"text\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"category\", \"type\": \"text\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"size\", \"type\": \"text\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"price\", \"type\": \"numeric\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"currency\", \"type\": \"text\", \"default\": \"'EUR'::text\", \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"image_url\", \"type\": \"text\", \"default\": null, \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"available\", \"type\": \"boolean\", \"default\": \"true\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"description\", \"type\": \"text\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"photos\", \"type\": \"jsonb\", \"default\": \"'[]'::jsonb\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"revision\", \"type\": \"bigint\", \"default\": \"1\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"creation_key\", \"type\": \"uuid\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"fulfillment_status\", \"type\": \"text\", \"default\": \"'in_stock'::text\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"gender\", \"type\": \"text\", \"default\": \"'unisex'::text\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"reserved\", \"type\": \"boolean\", \"default\": \"false\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"product_condition\", \"type\": \"text\", \"default\": \"'new'::text\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"stock_quantities\", \"type\": \"jsonb\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"on_commission\", \"type\": \"boolean\", \"default\": \"false\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"original_price\", \"type\": \"numeric\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"wear_condition\", \"type\": \"text\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"archive_status\", \"type\": \"text\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"team_pick\", \"type\": \"boolean\", \"default\": \"false\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"name_en\", \"type\": \"text\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"description_en\", \"type\": \"text\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"seo_updated_at\", \"type\": \"timestamp with time zone\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"campaign_sale\", \"type\": \"boolean\", \"default\": \"false\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}], \"force_rls\": false}"
   },
   {
     "kind": "table",

@@ -1,13 +1,21 @@
 (function(root){
   // Round EUR unit amounts for display and totals; retain raw prices for percentage math.
-  function amount(value,currency='EUR'){
+  function amount(value,currency='EUR',preserveCents=false){
     if(value==null||value==='')return null;
     const number=Number(value);
     if(!Number.isFinite(number)||number<0)return null;
-    return ['EUR','€'].includes(currency||'EUR')?Math.round(number):number;
+    if(!['EUR','€'].includes(currency||'EUR'))return number;
+    return preserveCents?Math.round(number*100)/100:Math.round(number);
+  }
+  // A campaign can halve an odd whole-euro price. Retain the cents everyone pays.
+  function unitAmount(p){return amount(p?.price,p?.currency,p?.campaign_sale===true)}
+  function euros(value,locale='ru-RU'){
+    if(value==null)return '';
+    const decimals=Number.isInteger(value)?0:2;
+    return '€ '+new Intl.NumberFormat(locale,{minimumFractionDigits:decimals,maximumFractionDigits:decimals}).format(value);
   }
   function discount(p){
-    const original=amount(p?.original_price,p?.currency),current=amount(p?.price,p?.currency);
+    const original=amount(p?.original_price,p?.currency),current=unitAmount(p);
     if(original==null||current==null||original<=current)return null;
     const basis=p?.price_basis;
     const matchesBasis=basis&&amount(basis.price,p.currency)===current&&amount(basis.original_price,p.currency)===original;
@@ -22,7 +30,7 @@
     return {original,current,percent,label:percent>0?'−'+percent+'%':'Скидка'};
   }
   function markup(p,format,escape,{showPercentage=true}={}){
-    const sale=discount(p),current=escape(format({...p,price:amount(p.price,p.currency)}));
+    const sale=discount(p),current=escape(format({...p,price:unitAmount(p)}));
     if(!sale)return current;
     return `<span class="sale-price"><span class="price-current">${current}</span><del class="price-original" aria-label="Цена до скидки">${escape(format({...p,price:sale.original}))}</del>${showPercentage?`<span class="discount-badge">${sale.label}</span>`:''}</span>`;
   }
@@ -30,6 +38,6 @@
     if(original==null)return;
     if(current==null||!Number.isFinite(original)||!Number.isFinite(current)||current<0||original<=current||amount(original,currency)<=amount(current,currency))throw Error('Цена до скидки должна быть выше текущей цены после округления. Укажите обе цены или очистите поле «Цена до скидки».');
   }
-  root.ProductPricing={amount,discount,markup,validate};
+  root.ProductPricing={amount,unitAmount,euros,discount,markup,validate};
   if(typeof module==='object')module.exports=root.ProductPricing;
 })(typeof window==='object'?window:globalThis);

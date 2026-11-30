@@ -87,7 +87,7 @@ test('SALE selection includes discounted subcategories and aliases, excluding fu
 test('Balenciaga campaign lists public offers in both languages until the deadline',async()=>{
  const promotion=require('../home-buyer.js');
  const {salePage,saleSchedule}=require('../seo-content.js');
- const discounted={...rows[0],brand:'Balenciaga × Adidas',price:440,original_price:500};
+ const discounted={...rows[0],brand:'Balenciaga × Adidas',price:250,original_price:500,campaign_sale:true};
  const rewrite=require('../vercel.json').rewrites.find(route=>route.source==='/sale');
  assert.equal(rewrite.destination,'/api/site-page?page=sale');
  for(const lang of ['ru','en']){
@@ -106,7 +106,7 @@ test('Balenciaga campaign lists public offers in both languages until the deadli
   assert.ok(promotion.render(lang,'',saleSchedule.startsAt-1).includes(link));
   assert.ok(promotion.render(lang,'',saleSchedule.endsAt-1).includes(link));
   assert.ok(!promotion.render(lang,'',saleSchedule.endsAt).includes(link));
-  const data=[discounted,{...rows[1],price:140,original_price:200},{...rows[1],id:44,brand:'Prada',price:140,original_price:200}];
+  const data=[discounted,{...rows[1],price:100,original_price:200,campaign_sale:true},{...rows[1],id:44,brand:'Prada',price:140,original_price:200}];
   const handler=site.createHandler({request:async()=>Response.json(data),readTemplate:async()=>template});
   const res=response();await handler({method:'GET',url:rewrite.destination+'&lang='+lang},res);
   assert.equal(res.statusCode,200);

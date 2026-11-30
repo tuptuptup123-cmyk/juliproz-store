@@ -54,3 +54,13 @@ test('public markup can omit percentages without losing sale prices or discount 
  assert.equal(pricing.discount(p).percent,49);
  assert.match(pricing.markup(p,format,escape),/discount-badge/,'Admin markup keeps its existing percentage information');
 });
+
+test('a half-price campaign keeps cents in the visible price, cart and percentage',()=>{
+ const item={price:62.5,original_price:125,campaign_sale:true,currency:'EUR'};
+ assert.equal(pricing.unitAmount(item),62.5);
+ assert.equal(pricing.discount(item).percent,50);
+ const html=pricing.markup(item,p=>pricing.euros(pricing.unitAmount(p)),s=>s);
+ assert.match(html,/€ 62,50/);assert.match(html,/€ 125/);
+ assert.equal(pricing.euros(3*pricing.unitAmount(item),'en-GB'),'€ 187.50');
+ assert.equal(pricing.unitAmount({...item,campaign_sale:false}),63);
+});

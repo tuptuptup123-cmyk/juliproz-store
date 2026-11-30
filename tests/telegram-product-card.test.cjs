@@ -20,11 +20,12 @@ test('resolves only a public product and constructs a photo card without client 
  assert.equal(card.caption,'Hermès — Haccess\nЦена: € 14\u00a0500\nАртикул: 501\nhttps://t.me/JuliProzBot/shop?startapp=p_501');
  assert.equal(card.reply_markup.inline_keyboard[0][0].url,'https://t.me/JuliProzBot/shop?startapp=p_501');
  assert.doesNotMatch(JSON.stringify(card),/PRIVATE|purchase_price|evil/);assert.ok(call.url.includes('available=eq.true'));assert.equal(call.options.redirect,'error');assert.equal(call.options.headers.Authorization,undefined);
- assert.equal(new URL(call.url).searchParams.get('select'),'id,brand,name,image_url,available,price,currency');
+ assert.equal(new URL(call.url).searchParams.get('select'),'id,brand,name,image_url,available,price,currency,campaign_sale');
 });
 test('card uses the current public euro price with storefront rounding and price-on-request fallback',async()=>{
  for(const [change,expected] of [
   [{price:299.6,original_price:450,purchase_price:150,actual_sale_price:200},'Цена: € 300'],
+  [{price:62.5,campaign_sale:true},'Цена: € 62,50'],
   [{price:'1250',currency:'€'},'Цена: € 1\u00a0250'],
   [{price:1250,currency:null},'Цена: € 1\u00a0250'],
   [{price:null},'Цена по запросу'],[{price:''},'Цена по запросу'],
