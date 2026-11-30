@@ -1,10 +1,14 @@
 'use strict';
 const fs=require('node:fs/promises'),path=require('node:path'),seo=require('./seo.cjs'),config=require('../config.js'),reader=require('../catalog-reader.js'),taxonomy=require('../catalog-taxonomy.js'),pricing=require('../product-pricing.js');
 const fields='id,created_at,available,brand,name,name_en,gender,category,size,price,currency,fulfillment_status,reserved,product_condition,stock_quantities,original_price,on_commission,campaign_sale';
+const coverFields=fields+',team_pick,wear_condition,image_url,first_photo:photos->>0';
 const outletFields=fields+',image_url,photos,description,description_en';
 const {escape:e}=seo;
 const catalogSEO=require('../catalog-seo.js');
 const homeBuyer=require('../home-buyer.js'),discovery=require('../discovery-pages.js'),saleCollections=require('../sale-collections.js');
+function openingCatalog(kind,selection){
+ return kind==='catalog'&&!selection.sale&&!selection.department&&!selection.gender&&!selection.category;
+}
 function render(template,kind,slug,lang,rows=[],selection={},now=Date.now()){
  const page={...seo.page(kind,slug),kind},en=lang==='en',filtered=kind==='sale'?(seo.saleSchedule.phase(now)==='ended'?[]:rows.filter(saleCollections.campaignItem)):kind==='model'?rows.filter(p=>p.available===true&&catalogSEO.matches(catalogSEO.models.find(m=>m.slug===slug),p)):kind==='outlet'?[]:kind==='jewellery'?rows.filter(p=>taxonomy.category(p.category)==='Украшения'):kind==='watches'?rows.filter(p=>taxonomy.category(p.category)==='Часы'):kind==='brand'?rows.filter(p=>taxonomy.brandParts(p.brand).includes(page.brand)):kind==='catalog'?rows.filter(p=>(!selection.sale||saleCollections.matches(p,selection.saleCollection,now))&&taxonomy.matchesDepartment(p,selection.department)&&taxonomy.matchesGender(p,selection.gender)&&(!selection.category||taxonomy.category(p.category)===selection.category)):rows;
  if(kind==='outlet')page.outletFind=discovery.outletFind(rows,require('./product-page.cjs').photo);
@@ -12,6 +16,13 @@ function render(template,kind,slug,lang,rows=[],selection={},now=Date.now()){
  if(kind==='home')schemas.push({'@context':'https://schema.org','@type':'WebSite','@id':seo.origin+'/#website',name:'JULI.PROZ',url:seo.origin+'/',inLanguage:['ru','en'],publisher:{'@id':seo.origin+'/#organization'}});
  if(kind!=='home')schemas.push({'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'JULI.PROZ',item:seo.url('/',lang)},{'@type':'ListItem',position:2,name:page.heading[lang],item:seo.url(page.path,lang)}]});
  if(filtered.length)schemas.push({'@context':'https://schema.org','@type':'ItemList',itemListElement:filtered.map((p,i)=>({'@type':'ListItem',position:i+1,url:seo.url('/product/'+p.id,lang)}))});
+ const preview=openingCatalog(kind,selection)&&filtered.length>0;
+ let featured=[];
+ if(preview){
+  const pair=require('../product-sizes.js').brioniSizeGroup(rows);
+  const choices=pair?filtered.filter(p=>String(p.id)!=='301').map(p=>String(p.id)==='302'?pair:p):filtered;
+  featured=choices.slice().sort(reader.recommended).slice(0,4);
+ }
  const cards=filtered.map(p=>{
   const title=[p.brand,seo.productCopy(p,'name',lang)].filter(Boolean).join(' — ');
   const campaignPrice=pricing.campaignMarkup(p,item=>pricing.unitAmount(item)+' €',e,{now,lang});
@@ -22,16 +33,22 @@ function render(template,kind,slug,lang,rows=[],selection={},now=Date.now()){
  const extra=kind==='home'?homeBuyer.render(lang,'server-',now):'';
  const editorial=['services','sell'].includes(kind)?discovery.commercial(kind,lang):kind==='jewellery'?discovery.jewellery(lang,'server-'):kind==='watches'?discovery.watches(lang,'server-'):kind==='outlet'?discovery.outlet(lang,'server-',page.outletFind):kind==='brand'?discovery.brand(slug,lang,'server-'):'';
  const intro=kind==='sale'?seo.salePage(lang,seo.saleSchedule.phase(now)):kind==='model'?`<h1 class="seo-catalog-heading">${e(page.heading[lang])}</h1>`:kind==='catalog'?(selection.sale?'':`<h1 class="seo-catalog-heading">${e(taxonomy.departmentTitle(selection,lang)||page.heading[lang])}</h1>`):editorial||`<h1>${e(page.heading[lang])}</h1><p>${e(page.intro[lang])}</p>`;
- const body=`<article id="serverLanding" class="seo-landing" data-no-translate>${seo.nav(lang)}<nav class="seo-languages" aria-label="${en?'Language':'Язык'}"><a href="${seo.url(page.path,'ru')}" lang="ru">RU</a><a href="${seo.url(page.path,'en')}" lang="en">EN</a></nav>${intro}${['catalog','brand','model','watches'].includes(kind)&&!(kind==='catalog'&&taxonomy.departmentTitle(selection,lang))?catalogSEO.modelLinks(['brand','model'].includes(kind)?page.brand:kind==='watches'?'Rolex':null,lang,slug):''}${extra}${cards?`<ul class="seo-product-list">${cards}</ul>`:''}<a class="seo-contact" href="${en?'https://wa.me/message/LX6SBE3QCQXKG1':'https://t.me/juliproz'}">${en?'Contact our team':'Связаться с менеджером'}</a>${seo.brandLinks(lang)}</article>`;
- return seo.decorate(template,page,lang,schemas).replace(/<body[^>]*>/i,m=>m+body);
+ const firstScreen=preview?require('./catalog-first-screen.cjs').render(featured,lang,now):'';
+ const top=firstScreen?`<header class="catalog-start-header"><a href="${seo.url('/',lang)}">J.P</a><span>JULI.PROZ</span></header>${intro}${firstScreen}`:'';
+ const body=`<article id="serverLanding" class="seo-landing" data-no-translate>${top}${seo.nav(lang)}<nav class="seo-languages" aria-label="${en?'Language':'Язык'}"><a href="${seo.url(page.path,'ru')}" lang="ru">RU</a><a href="${seo.url(page.path,'en')}" lang="en">EN</a></nav>${top?'':intro}${['catalog','brand','model','watches'].includes(kind)&&!(kind==='catalog'&&taxonomy.departmentTitle(selection,lang))?catalogSEO.modelLinks(['brand','model'].includes(kind)?page.brand:kind==='watches'?'Rolex':null,lang,slug):''}${extra}${cards?`<ul class="seo-product-list">${cards}</ul>`:''}<a class="seo-contact" href="${en?'https://wa.me/message/LX6SBE3QCQXKG1':'https://t.me/juliproz'}">${en?'Contact our team':'Связаться с менеджером'}</a>${seo.brandLinks(lang)}</article>`;
+ return seo.decorate(template,page,lang,schemas,{catalogPreview:preview}).replace(/<body[^>]*>/i,m=>m+body);
 }
 function createHandler({request=fetch,readTemplate=()=>fs.readFile(path.join(__dirname,'../index.html'),'utf8')}={}){
  // The same anonymous listing read can serve simultaneous pages. Never reuse a settled
  // read: a subsequent navigation must see products that were just hidden.
- let pendingListing=null;
- function readListing(){
-  if(!pendingListing)pendingListing=reader.read({url:config.url,key:config.key,fields,fetch:request,signal:AbortSignal.timeout(12000)}).finally(()=>{pendingListing=null});
-  return pendingListing;
+ const pendingListings=new Map();
+ function readListing(columns){
+  if(!pendingListings.has(columns)){
+   const pending=reader.read({url:config.url,key:config.key,fields:columns,fetch:request,signal:AbortSignal.timeout(12000)})
+    .finally(()=>pendingListings.delete(columns));
+   pendingListings.set(columns,pending);
+  }
+  return pendingListings.get(columns);
  }
  return async(req,res)=>{
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Content-Type','text/html; charset=utf-8');
@@ -40,14 +57,15 @@ function createHandler({request=fetch,readTemplate=()=>fs.readFile(path.join(__d
  if(!seo.page(kind,slug)||['page','slug','lang'].some(key=>input.searchParams.getAll(key).length>1)){res.statusCode=404;res.setHeader('X-Robots-Tag','noindex');return res.end('Not found')}
  try{
   const now=Date.now();
-  let rows=(kind==='sale'&&seo.saleSchedule.phase(now)!=='ended')||['brand','model','catalog','watches','jewellery'].includes(kind)?await readListing():[];
+  const selection={...saleCollections.fromSearch(input.search),...taxonomy.catalogFilters(input.search)};
+  let rows=(kind==='sale'&&seo.saleSchedule.phase(now)!=='ended')||['brand','model','catalog','watches','jewellery'].includes(kind)?await readListing(openingCatalog(kind,selection)?coverFields:fields):[];
   if(kind==='outlet'){
    // One public item is enough for the editorial example; do not fetch the full catalogue here.
    // If it cannot be verified, keep the service page available without a stale offer.
    try{const r=await request(config.url+'/rest/v1/products?select='+outletFields+'&id=eq.'+discovery.outletReference.id+'&available=eq.true&limit=1',{headers:{apikey:config.key},redirect:'error',signal:AbortSignal.timeout(5000)});if(r.ok){const data=await r.json();if(Array.isArray(data))rows=data}}catch{}
   }
   const template=await readTemplate();
-  const html=render(template,kind,slug,lang,rows,{...saleCollections.fromSearch(input.search),...taxonomy.catalogFilters(input.search)},now);
+  const html=render(template,kind,slug,lang,rows,selection,now);
   const nextChange=['home','sale'].includes(kind)?seo.saleSchedule.nextChange(now):null;
   return require('./public-response.cjs')(req,res,html,{staticPage:['home','services','sell'].includes(kind),expiresAt:nextChange})
  }catch{res.statusCode=503;res.setHeader('Retry-After','30');res.end('Catalogue temporarily unavailable')}

@@ -61,6 +61,13 @@
     const label=variantLabel(p,values.length>1),english={Размер:'Size',Размеры:'Sizes',Цвет:'Colour',Цвета:'Colours'};
     return ' · '+(language==='en'?english[label]:label)+': '+translate(values.join(' / '));
   }
-  root.ProductSizes={seoSuffix,variantLabel,parse:parseSizes,serialize:serializeSizes,compare:compare,normalize:normalize,stockFor,stockUnits,cartLimit,normalizeLegacyCart};
+function brioniSizeGroup(rows){
+  const xl=rows.find(p=>String(p.id)==='302'),xxl=rows.find(p=>String(p.id)==='301');
+  if(!xl||!xxl||[xl,xxl].some(p=>p.available===false||p.reserved)||xl.brand!=='Brioni'||xxl.brand!=='Brioni'||xl.size!=='XL'||xxl.size!=='XXL')return null;
+  const same=['brand','name','category','price','currency','original_price','product_condition','wear_condition','gender','fulfillment_status','on_commission'];
+  if(same.some(key=>String(xl[key]??'')!==String(xxl[key]??'')))return null;
+  return {...xl,team_pick:xl.team_pick===true||xxl.team_pick===true,size:'XL; XXL',stock_quantities:{XL:stockFor(xl,'XL'),XXL:stockFor(xxl,'XXL')},variant_ids:{XL:'302',XXL:'301'}};
+}
+  root.ProductSizes={brioniSizeGroup,seoSuffix,variantLabel,parse:parseSizes,serialize:serializeSizes,compare:compare,normalize:normalize,stockFor,stockUnits,cartLimit,normalizeLegacyCart};
   if(typeof module==='object')module.exports=root.ProductSizes;
 })(typeof window==='object'?window:globalThis);

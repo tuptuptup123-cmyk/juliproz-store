@@ -25,13 +25,7 @@ let navigationRevision=0;
 const sizesOf=p=>p?.color_catalog_sizes||ProductSizes.parse(p?.size).filter(size=>onOrder(p)||ProductSizes.stockFor(p,size)>0);
 // A presentation-only group approved for these two physical Brioni sizes.
 // Never replace the raw catalogue rows: cart, stock and order links use their IDs.
-function brioniSizeGroup(rows=products){
-  const xl=rows.find(p=>String(p.id)==='302'),xxl=rows.find(p=>String(p.id)==='301');
-  if(!xl||!xxl||[xl,xxl].some(p=>p.available===false||p.reserved)||xl.brand!=='Brioni'||xxl.brand!=='Brioni'||xl.size!=='XL'||xxl.size!=='XXL')return null;
-  const same=['brand','name','category','price','currency','original_price','product_condition','wear_condition','gender','fulfillment_status','on_commission'];
-  if(same.some(key=>String(xl[key]??'')!==String(xxl[key]??'')))return null;
-  return {...xl,team_pick:xl.team_pick===true||xxl.team_pick===true,size:'XL; XXL',stock_quantities:{XL:ProductSizes.stockFor(xl,'XL'),XXL:ProductSizes.stockFor(xxl,'XXL')},variant_ids:{XL:'302',XXL:'301'}};
-}
+function brioniSizeGroup(rows=products){return ProductSizes.brioniSizeGroup(rows)}
 // Owner-confirmed colour variants. The three other Loro cap models stay separate.
 // Every colour keeps its original row, photo, size, stock and checkout destination.
 function loroColorDefinitions(){return [
@@ -188,19 +182,10 @@ function priceForSort(p){
   const pricing=window.ProductPricing;
   return pricing.unitAmount(pricing.offer(p));
 }
-function brandSortKey(brand){
-  return String(brand||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-}
-const brandCollator=new Intl.Collator('en',{sensitivity:'base'});
-function compareBrands(a,b){
-  const x=brandSortKey(a.brand),y=brandSortKey(b.brand);
-  const priority=key=>key==='chrome hearts'?0:key==='hermes'?1:key?2:3;
-  return priority(x)-priority(y)||brandCollator.compare(x,y);
-}
 function sortProducts(rows){
   return rows.slice().sort((a,b)=>{
-    if(state.sort==='recommended'){const choice=Number(b.team_pick===true)-Number(a.team_pick===true);if(choice)return choice}
-    if(state.sort==='recommended'||state.sort==='brand'){const order=compareBrands(a,b);if(order)return order}
+    if(state.sort==='recommended')return CatalogReader.recommended(a,b);
+    if(state.sort==='brand'){const order=CatalogReader.compareBrands(a,b);if(order)return order}
     if(state.sort==='price_asc'||state.sort==='price_desc'){const x=priceForSort(a),y=priceForSort(b);if(x===null||y===null)return x===y?0:x===null?1:-1;return state.sort==='price_asc'?x-y:y-x}
     if(state.sort==='discount'){const x=window.ProductPricing.discount(window.ProductPricing.offer(a)),y=window.ProductPricing.discount(window.ProductPricing.offer(b));return (y?(y.original-y.current)/y.original:0)-(x?(x.original-x.current)/x.original:0)}
     return (Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0);
@@ -238,7 +223,10 @@ function emptyCollection(kind){
 // Keep the full data set for filtering; mount cards only as the reader approaches them.
 const CATALOG_BATCH_SIZE=24;
 let catalogueRows=[],catalogueRendered=0,catalogueMore=null,catalogueObserver=null;
-function catalogueCard(p,index=0){return `<article class="product" data-id="${esc(p.id)}"><div class="photo">${teamPickBadge(p)}${imageOf(p)?`<img src="${esc(imageOf(p))}" alt="${esc(displayName(p))}" loading="${index<4?'eager':'lazy'}" ${index===0?'fetchpriority="high"':''} decoding="async">`:"JP"}<button class="heart ${isWishlisted(p)?"is-favorite":""}" aria-label="Виш-лист: ${esc(brandsOf(p).join(' × '))} ${esc(displayName(p))}" aria-pressed="${isWishlisted(p)}" data-heart="${esc(p.id)}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button></div><h3><a href="${esc(productLink(p))}" class="product-open" aria-label="Открыть ${esc(brandsOf(p).join(' × '))} ${esc(displayName(p))}">${esc(brandsOf(p).join(' × '))}</a>${campaignBadge(p)||(window.ProductPricing.discount(p)?'<span class="card-sale-badge">SALE</span>':'')}</h3><div class="card-name-row"><p>${esc(displayName(p))}${p.color_member_ids?` · ${p.color_member_ids.length} ${pluralRu(p.color_member_ids.length,'цвет','цвета','цветов')}`:""}</p></div><div class="card-size">${sizesOf(p).length?`${ProductSizes.variantLabel(p,sizesOf(p).length>1)}: ${esc(sizesOf(p).join(" · "))}`:"Размер уточняйте"}</div><div class="price">${priceMarkup(p)}</div><div class="card-footer"><div class="card-meta">${conditionBadge(p,true)}</div>${availabilityLabel(p)!=='В наличии'?'<div class="catalog-status '+(p.reserved?'is-reserved':onOrder(p)?'on-order':'')+'">'+availabilityLabel(p)+'</div>':''}<div class="card-delivery">Доставка ${deliveryLabel(p)}</div></div></article>`}
+function catalogueCard(p,index=0){
+ const full=imageOf(p);
+ const cover=index<4&&typeof catalogCoverURL==='function'?catalogCoverURL(full,SUPABASE_URL):full;
+ return `<article class="product" data-id="${esc(p.id)}"><div class="photo">${teamPickBadge(p)}${cover?`<img src="${esc(cover)}"${cover!==full?' data-full-cover="'+esc(full)+'"':''} alt="${esc(displayName(p))}" loading="${index<4?'eager':'lazy'}" ${index===0?'fetchpriority="high"':''} decoding="async">`:"JP"}<button class="heart ${isWishlisted(p)?"is-favorite":""}" aria-label="Виш-лист: ${esc(brandsOf(p).join(' × '))} ${esc(displayName(p))}" aria-pressed="${isWishlisted(p)}" data-heart="${esc(p.id)}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button></div><h3><a href="${esc(productLink(p))}" class="product-open" aria-label="Открыть ${esc(brandsOf(p).join(' × '))} ${esc(displayName(p))}">${esc(brandsOf(p).join(' × '))}</a>${campaignBadge(p)||(window.ProductPricing.discount(p)?'<span class="card-sale-badge">SALE</span>':'')}</h3><div class="card-name-row"><p>${esc(displayName(p))}${p.color_member_ids?` · ${p.color_member_ids.length} ${pluralRu(p.color_member_ids.length,'цвет','цвета','цветов')}`:""}</p></div><div class="card-size">${sizesOf(p).length?`${ProductSizes.variantLabel(p,sizesOf(p).length>1)}: ${esc(sizesOf(p).join(" · "))}`:"Размер уточняйте"}</div><div class="price">${priceMarkup(p)}</div><div class="card-footer"><div class="card-meta">${conditionBadge(p,true)}</div>${availabilityLabel(p)!=='В наличии'?'<div class="catalog-status '+(p.reserved?'is-reserved':onOrder(p)?'on-order':'')+'">'+availabilityLabel(p)+'</div>':''}<div class="card-delivery">Доставка ${deliveryLabel(p)}</div></div></article>`}
 function appendCatalogueRows(){
   if(catalogueRendered>=catalogueRows.length)return;
   const end=Math.min(catalogueRendered+CATALOG_BATCH_SIZE,catalogueRows.length);
@@ -923,6 +911,10 @@ const productImageAreas='.photo,.hero,.related-photo,.photo-picker,.cart-photo,.
 function handleProductImageError(e){
  const img=e.target;if(img.tagName!=='IMG'||!img.closest(productImageAreas))return;
  const parent=img.parentElement,src=img.getAttribute('src'),previous=productImageAttempts.get(img);
+ const original=img.getAttribute('data-full-cover');
+ if(original&&src!==original&&src?.startsWith('/api/catalog-cover?')&&safeProductImage(original)){
+  img.src=original;return;
+ }
  const base=previous?.retry===src?previous.original:src;
  if(safeProductImage(base)&&previous?.retry!==src){
   const url=new URL(base,location.href||'https://juliproz-store.vercel.app');url.searchParams.set('jp_retry',Date.now().toString());
