@@ -2,7 +2,8 @@
 (function(root){
  'use strict';
  const origin='https://www.juliproz.com';
- const saleSchedule=(typeof module==='object'?require('./product-pricing.js'):root.ProductPricing).saleSchedule;
+ // Legal pages use the shared URLs and metadata without loading the shop's pricing code.
+ function getSaleSchedule(){return (typeof module==='object'?require('./product-pricing.js'):root.ProductPricing).saleSchedule}
  const brands=[
   ['hermes','Hermès','Сумки, обувь и аксессуары Hermès','Hermès bags, shoes and accessories'],
   ['chanel','Chanel','Сумки, обувь и аксессуары Chanel','Chanel bags, shoes and accessories'],
@@ -55,7 +56,7 @@
     <div><dt>−50%</dt><dd>${en?'Share the sale in your Story, even for one item':'За сторис о распродаже — от одной вещи'}<span>${story} <a href="${origin}/">juliproz.com</a>. ${proof}</span></dd></div></dl>
    </div></div></details>`;
  }
- function salePage(lang,phase=saleSchedule.phase()){
+ function salePage(lang,phase=getSaleSchedule().phase()){
   const clock=phase==='upcoming'
    ? `<span class="sale-countdown sale-countdown-paused" role="timer" aria-label="${lang==='en'?'Sale duration':'Длительность распродажи'}">${lang==='en'?'24 hours':'24 часа'}</span>`
    : saleTimer(lang);
@@ -64,5 +65,5 @@
    : `<p class="sale-range">${lang==='en'?'30% to 50% off':'От 30 до 50%'}</p>${saleConditions(lang)}${clock}`;
   return `<div class="sale-page-intro"><h1>SALE</h1>${details}</div>`;
  }
- const api={origin,brands,pages,page,language,url,salePage,saleTimer,saleSchedule};root.SeoContent=api;if(typeof module==='object')module.exports=api;
+ const api={origin,brands,pages,page,language,url,salePage,saleTimer,get saleSchedule(){return getSaleSchedule()}};root.SeoContent=api;if(typeof module==='object')module.exports=api;
 })(typeof window==='object'?window:globalThis);

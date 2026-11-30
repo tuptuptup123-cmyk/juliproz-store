@@ -11391,6 +11391,16 @@
   },
   {
     "kind": "index",
+    "name": "public.products_image_url_idx",
+    "definition": "CREATE INDEX products_image_url_idx ON public.products USING btree (image_url)"
+  },
+  {
+    "kind": "index",
+    "name": "public.products_photos_containment_idx",
+    "definition": "CREATE INDEX products_photos_containment_idx ON public.products USING gin (photos jsonb_path_ops)"
+  },
+  {
+    "kind": "index",
     "name": "public.products_pkey",
     "definition": "CREATE UNIQUE INDEX products_pkey ON public.products USING btree (id)"
   },

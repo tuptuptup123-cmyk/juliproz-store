@@ -28,6 +28,7 @@ const server=http.createServer((req,res)=>{
   });
   await page.route('https://juliproz-store.vercel.app/images/**',r=>r.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==','base64')}));
   await page.goto(`http://127.0.0.1:${server.address().port}/admin.html`);
+  await page.evaluate(()=>adminSessionReady);
   await page.evaluate(()=>{
    sessionClock.start();session={cookie_session:true,session_id:'synthetic-session',aal:'aal2',amr:[{method:'totp',timestamp:Math.floor(Date.now()/1000)}],expires_at:Date.now()/1000+3600,user:{id:'synthetic'}};
    adminSecurity.owner=false;$('authArea').classList.add('hidden');$('workspace').classList.remove('hidden');edit(null);

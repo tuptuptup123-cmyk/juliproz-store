@@ -211,6 +211,8 @@ const fixtures=[
  }
  for(const width of [390,529]){
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
+  // These price-rounding fixtures use ordinary markdowns after the timed SALE.
+  await page.clock.setFixedTime(new Date('2026-12-02T12:00:00Z'));
   await page.route('**/rest/v1/products?**',r=>r.fulfill({json:fixtures.map(p=>({...p,image_url:'https://juliproz-store.vercel.app/images/brand-paw.webp'}))}));
   await page.addInitScript(()=>localStorage.setItem('jpAnalyticsConsent','declined'));
   await page.route('https://juliproz-store.vercel.app/images/**',r=>{

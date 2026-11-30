@@ -149,11 +149,11 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  await page.reload();await page.locator('#grid .product').first().waitFor();assert.equal(await page.locator('#productModal').isVisible(),false,'Reload after closing a direct product link stays in the catalog');
  assert.deepEqual(errors,[]);await context.close();console.log('PASS SEO hydration, links, brand filter, RU/EN switch, reload and mobile layout',width);
  }
- products[1].original_price=900;
+ Object.assign(products[1],{original_price:900,campaign_sale:true,fulfillment_status:'in_stock'});
  products.push(
-  {id:99003,brand:'Gucci',name:'Куртка',category:'Куртки',size:'M',price:500,original_price:1500,currency:'EUR',available:true},
+  {id:99003,brand:'Gucci',name:'Куртка',category:'Куртки',size:'M',price:500,original_price:1500,campaign_sale:true,fulfillment_status:'in_stock',currency:'EUR',available:true},
   {id:99004,brand:'Gucci',name:'Куртка без скидки',category:'Куртки',size:'M',price:500,currency:'EUR',available:true},
-  {id:99005,brand:'Loro Piana',name:'Кепка',category:'Кепки',size:'M',price:100,original_price:200,currency:'EUR',available:true}
+  {id:99005,brand:'Loro Piana',name:'Кепка',category:'Кепки',size:'M',price:100,original_price:200,campaign_sale:true,fulfillment_status:'in_stock',currency:'EUR',available:true}
  );
  for(const width of [390,1280]){
   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});

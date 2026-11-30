@@ -10,6 +10,13 @@ function alternatives(route){return ['ru','en','x-default'].map(lang=>`<link rel
 function decorate(template,page,lang,schemas=[]){
  const canonical=content.url(page.path,lang),title=page.title[lang],description=page.description[lang];
  const metadata=`<title>${escape(title)}</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${canonical}">${alternatives(page.path)}<meta property="og:type" content="${page.kind==='product'?'product':'website'}"><meta property="og:locale" content="${lang==='en'?'en_US':'ru_RU'}"><meta property="og:locale:alternate" content="${lang==='en'?'ru_RU':'en_US'}"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${escape(page.image||content.origin+'/images/brand-paw.webp')}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${escape(page.image||content.origin+'/images/brand-paw.webp')}"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}">${schemas.map(schema=>`<script type="application/ld+json">${json(schema)}</script>`).join('')}<script id="seoPageData" type="application/json">${json(page)}</script>`;
+ if(page.kind!=='legal'){
+  template=template.replace('</head>','<link rel="preload" as="fetch" href="/api/catalog" crossorigin="anonymous"></head>');
+  const release=process.env.VERCEL_GIT_COMMIT_SHA;
+  if(/^[a-f0-9]{40}$/.test(release||'')){
+   template=require('./storefront-css.cjs').combineLinks(template,release);
+  }
+ }
  if(page.kind==='home'){
   const fonts=['roboto-300','playfair-display-500'].map(name=>'<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/'+name+'.woff2">').join('');
   template=template.replace('</head>',fonts+'</head>');
