@@ -16,6 +16,15 @@
    if(losingFocus)(showSale?sale:about).focus({preventScroll:true});
    if(previousPhase!==undefined&&phase!==previousPhase)document.dispatchEvent(new Event('sale-phase-change'));
    previousPhase=phase;
+   if(phase==='live'&&!document.hidden){
+    const digits=schedule.remaining(now);
+    for(const clock of document.querySelectorAll('.sale-countdown')){
+     if(clock.textContent!==digits)clock.textContent=digits;
+     clock.hidden=false;
+    }
+    timer=setTimeout(syncSale,(schedule.endsAt-now)%1000||1000);
+    return;
+   }
    const next=schedule.nextChange(now);
    if(next!==null)timer=setTimeout(syncSale,Math.min(next-now,2147483647));
   }
