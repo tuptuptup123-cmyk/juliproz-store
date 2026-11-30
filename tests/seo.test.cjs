@@ -91,12 +91,18 @@ test('Black Monday opens a dedicated bilingual campaign with no feed or product 
  const rewrite=require('../vercel.json').rewrites.find(route=>route.source==='/sale');
  assert.equal(rewrite.destination,'/api/site-page?page=sale');
  for(const lang of ['ru','en']){
-  const text=lang==='en'?'Black Monday':'Чёрный понедельник';
   const link='href="/sale'+(lang==='en'?'?lang=en':'')+'"';
   assert.equal(saleSchedule.endsAt-saleSchedule.startsAt,86400000);
   assert.equal(saleSchedule.phase(saleSchedule.startsAt-1),'upcoming');
   assert.equal(saleSchedule.phase(saleSchedule.startsAt),'live');
   assert.equal(saleSchedule.phase(saleSchedule.endsAt),'ended');
+  assert.equal(saleSchedule.remaining(saleSchedule.startsAt),'24:00:00');
+  assert.equal(saleSchedule.remaining(saleSchedule.startsAt+1000),'23:59:59');
+  assert.equal(saleSchedule.remaining(saleSchedule.endsAt-1),'00:00:01');
+  assert.equal(saleSchedule.remaining(saleSchedule.endsAt),'00:00:00');
+  for(const phase of ['upcoming','live','ended']){
+   assert.doesNotMatch(salePage(lang,phase),/16:00|шэньчж|shenzhen|24\s*(?:час|hours)|30 ноября|1 декабря|November|December/i);
+  }
   assert.ok(promotion.render(lang,'',saleSchedule.startsAt-1).includes(link));
   assert.ok(promotion.render(lang,'',saleSchedule.endsAt-1).includes(link));
   assert.ok(!promotion.render(lang,'',saleSchedule.endsAt).includes(link));
@@ -106,7 +112,7 @@ test('Black Monday opens a dedicated bilingual campaign with no feed or product 
   const html=site.render(template,'sale',null,lang,[discounted],{sale:true});
   for(const output of [html,res.body]){
    const article=output.match(/<article id="serverLanding"[\s\S]*?<\/article>/)[0];
-   assert.ok(article.includes(text));
+   assert.doesNotMatch(head(output),/16:00|шэньчж|shenzhen|24 (?:час|hours)/i);
    assert.match(article,/<h1>SALE<\/h1>/);
    assert.ok(article.includes(salePage(lang)));
    assert.doesNotMatch(article,/href="[^"]*\/product\/|seo-product-list/);

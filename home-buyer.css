@@ -77,8 +77,7 @@ html[data-storefront="website"] #webHomePage {
 a.home-sale-banner, .seo-landing a.home-sale-banner {
   display: grid;
   grid-template-columns: minmax(0,1fr) auto;
-  grid-template-rows: auto auto;
-  align-content: space-between;
+  align-content: center;
   gap: 12px 8px;
   box-sizing: border-box;
   min-height: clamp(148px,20vw,248px);
@@ -89,17 +88,6 @@ a.home-sale-banner, .seo-landing a.home-sale-banner {
   color: white;
   text-decoration: none;
 }
-.home-sale-name {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  grid-column: 1 / -1;
-  color: #f1e5eb;
-  font: 500 clamp(12px,1.3vw,16px)/1.3 Roboto,Arial,sans-serif;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-}
-.home-sale-name::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,.26); }
 .home-sale-word { align-self: end; font: 500 clamp(64px,10vw,128px)/.9 "Playfair Display",Georgia,serif; letter-spacing: -.055em; }
 .home-sale-action {
   align-self: end;
@@ -112,9 +100,17 @@ a.home-sale-banner, .seo-landing a.home-sale-banner {
 @media(hover:hover) { .home-sale-banner:hover .home-sale-action { background: #fff; color: #20181d; } }
 #webSalePage{max-width:none}
 .sale-page-intro{display:grid;justify-items:center;align-content:center;min-height:clamp(270px,42vh,460px);padding:36px 20px;box-sizing:border-box;border-radius:var(--jp-panel-radius,18px);background:#1c191b;color:#fff;text-align:center}
-.sale-page-event{font:500 clamp(14px,1.5vw,18px)/1.4 Roboto,Arial,sans-serif}
-#webSalePage .sale-page-intro h1,.seo-landing .sale-page-intro h1{margin:8px 0 24px;font:400 clamp(64px,11vw,116px)/.98 "Playfair Display",Georgia,serif;letter-spacing:-.045em;color:#fff}
-#webSalePage .sale-page-intro p,.seo-landing .sale-page-intro p{margin:0;font:400 16px/1.5 Roboto,Arial,sans-serif;color:#e6dfe4}
+.sale-countdown {
+  color: #fff;
+  font: 500 clamp(22px,4vw,42px)/1.2 Roboto,Arial,sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .06em;
+}
+.sale-countdown[hidden] { display: none !important; }
+.home-sale-banner .sale-countdown { grid-column: 1 / -1; }
+.sale-page-intro > :is(.sale-countdown,p) { margin-top: 18px; }
+#webSalePage .sale-page-intro h1,.seo-landing .sale-page-intro h1{margin:0;font:400 clamp(64px,11vw,116px)/.98 "Playfair Display",Georgia,serif;letter-spacing:-.045em;color:#fff}
+#webSalePage .sale-page-intro p,.seo-landing .sale-page-intro p{margin:18px 0 0;font:400 16px/1.5 Roboto,Arial,sans-serif;color:#e6dfe4}
 .home-buyer-request h2,.home-buyer-faq h2{font:400 clamp(27px,3vw,40px)/1.2 "Playfair Display",Georgia,serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
 .home-buyer-request p,.home-buyer-faq p{font:300 15px/1.65 Roboto,Arial,sans-serif;color:#686268;margin:0}
 .home-buyer-request{border-radius:var(--jp-panel-radius,18px);display:flex;align-items:center;justify-content:space-between;gap:28px;padding:30px 32px;background:#f1e0e9}

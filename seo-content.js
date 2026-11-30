@@ -9,6 +9,11 @@
    if(now<this.startsAt)return 'upcoming';
    return now<this.endsAt?'live':'ended';
   },
+  remaining(now){
+   const seconds=Math.max(0,Math.ceil((this.endsAt-now)/1000));
+   return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60]
+    .map(value=>String(value).padStart(2,'0')).join(':');
+  },
   nextChange(now=Date.now()){
    if(now<this.startsAt)return this.startsAt;
    return now<this.endsAt?this.endsAt:null;
@@ -34,7 +39,7 @@
   services:{path:'/services',title:{ru:'Аутентификация, SPA сумок и сервис часов | JULI.PROZ',en:'Luxury Authentication, Bag Care & Watch Services | JULI.PROZ'},description:{ru:'Проверка подлинности люксовых вещей через партнёров, ателье, SPA и уход для сумок, полировка и обслуживание часов. Обсудите ваш запрос с JULI.PROZ.',en:'Luxury authentication through trusted partners, tailoring, handbag spa and care, watch polishing and servicing. Send photos to discuss your request with JULI.PROZ.'},heading:{ru:'Услуги',en:'Services'},intro:{ru:'Поможем выкупить нужную вещь, проверить её подлинность, подобрать ателье и организовать профессиональный уход. Работаем с вашими вещами по всему миру.',en:'We help you source the right piece, verify its authenticity and arrange tailoring and professional care. Our service is available worldwide.'}},
   sell:{path:'/sell',title:{ru:'Продать люксовую вещь — выкуп и комиссия | JULI.PROZ',en:'Sell Your Luxury Pieces — Resale & Consignment | JULI.PROZ'},description:{ru:'Предложите люксовую вещь для выкупа или продажи на комиссии. Пришлите фотографии, бренд, модель, размер и состояние — обсудим условия.',en:'Offer your luxury piece for resale or consignment. Share photos, the brand, model, size and condition to discuss the terms with JULI.PROZ.'},heading:{ru:'Дайте вашей вещи новую историю',en:'Give your piece a new story'},intro:{ru:'Хотите продать одежду, обувь, сумку или аксессуар? Предложите их нам — рассмотрим выкуп или продажу через наш магазин.',en:'Ready to sell clothing, shoes, a bag or an accessory? Send us the details. We can consider buying it outright or selling it through our store.'}}
  };
- pages.sale={path:'/sale',title:{ru:'Чёрный понедельник — SALE | JULI.PROZ',en:'Black Monday Sale | JULI.PROZ'},description:{ru:'Чёрный понедельник в JULI.PROZ. С 30 ноября, 16:00, до 1 декабря, 16:00 по Шэньчжэню.',en:'Black Monday at JULI.PROZ. From 30 November at 16:00 until 1 December at 16:00, Shenzhen time.'},heading:{ru:'SALE',en:'SALE'},intro:{ru:'Чёрный понедельник',en:'Black Monday'}};
+ pages.sale={path:'/sale',title:{ru:'SALE | JULI.PROZ',en:'SALE | JULI.PROZ'},description:{ru:'Распродажа JULI.PROZ.',en:'The JULI.PROZ sale.'},heading:{ru:'SALE',en:'SALE'},intro:{ru:'Распродажа',en:'Sale'}};
  pages.jewellery={path:'/jewellery',title:{ru:'Брендовые украшения и изделия от ювелира | JULI.PROZ',en:'Designer & Bespoke Jewellery | JULI.PROZ'},description:{ru:'Брендовые украшения, индивидуальные изделия от ювелира и подбор бриллиантов. Обручальные кольца, серьги и ожерелья. Скидки в бутиках на отдельные бренды.',en:'Designer jewellery, bespoke pieces made by a jeweller and diamond sourcing. Custom wedding rings, earrings and necklaces, plus boutique offers on selected brands.'},heading:{ru:'Украшения',en:'Jewellery'},intro:{ru:'Находим брендовые украшения по всему миру и помогаем создать индивидуальные изделия у ювелира. Подбираем бриллианты и проверяем скидки в бутиках на отдельные бренды.',en:'Worldwide designer jewellery sourcing and bespoke pieces made by a jeweller. We help source diamonds and check boutique offers on selected jewellery brands.'}};
  pages.watches={path:'/watches',title:{ru:'Люксовые часы — каталог и поиск под заказ | JULI.PROZ',en:'Luxury Watches & Watch Sourcing | JULI.PROZ'},description:{ru:'Часы Rolex, Cartier, Patek Philippe и других брендов: каталог и поиск под заказ. Подбор по модели и референсу, согласование состояния, комплекта и доставки.',en:'Explore luxury watches or request Rolex, Cartier and Patek Philippe sourcing. Find a specific model or reference, with condition, accessories and delivery agreed before purchase.'},heading:{ru:'Люксовые часы',en:'Luxury watches'},intro:{ru:'Находим часы под ваш запрос по всему миру. От повседневной модели до редкого референса — обсудим исполнение, состояние, бюджет и доставку.',en:'Worldwide watch sourcing, from an everyday timepiece to a rare reference. We discuss the model, condition, budget and delivery to your country.'}};
  pages.outlet={path:'/outlet',title:{ru:'Аутлеты Европы и приватные сейлы — выкуп | JULI.PROZ',en:'Designer Outlets & Private Sales — Personal Shopper | JULI.PROZ'},description:{ru:'Выкуп из аутлетов Италии, Франции и других стран Европы, приватные сейлы и скидки в бутиках. Одежда, обувь и аксессуары в SALE и поиск под заказ с JULI.PROZ.',en:'Personal shopping from designer outlets in Italy, France and across Europe. Private sales, discounted luxury clothing, shoes and accessories, and worldwide sourcing.'},heading:{ru:'Outlet — аутлеты и приватные сейлы',en:'Outlet and private sales'},intro:{ru:'Наша команда работает по всей Европе и по всему миру, чтобы находить для вас самые выгодные предложения. Смотрите вещи со скидкой в каталоге или отправьте запрос на поиск.',en:'Our team works across Europe and worldwide to find the best offers for you. Explore discounted pieces in our collection or send a sourcing request.'}};
@@ -49,14 +54,12 @@
  function language(value){return value==='en'?'en':'ru'}
  function url(path='/',lang='ru'){return origin+path+(lang==='en'?'?lang=en':'')}
  function page(kind='home',slug){if(kind==='model'){const catalog=typeof module==='object'?require('./catalog-seo.js'):root.CatalogSEO,model=catalog?.models.find(m=>m.slug===slug);return model?{path:'/models/'+slug,modelSlug:slug,brand:model.brand,heading:{ru:model.name,en:model.name},title:{ru:model.name+' — каталог | JULI.PROZ',en:model.name+' — Collection | JULI.PROZ'},description:model.intro,intro:model.intro}:null}if(kind!=='brand')return pages[kind]||null;const brand=brands.find(b=>b.slug===slug);return brand?{path:'/brands/'+slug,brand:brand.name,heading:brand.heading,title:{ru:brand.heading.ru+' | JULI.PROZ',en:brand.heading.en+' | JULI.PROZ'},description:{ru:brand.name+' в JULI.PROZ: актуальные вещи, размеры, цены и наличие. Поиск нужной модели под заказ и согласование доставки по всему миру.',en:'Explore '+brand.name+' at JULI.PROZ: current pieces, sizes, prices and availability. Ask our team to source a specific model and arrange worldwide delivery.'},intro:{ru:'Смотрите актуальную подборку '+brand.name+'. Если нужной модели, размера или цвета нет в каталоге, отправьте менеджеру название и референс — обсудим поиск и выкуп. Сроки, стоимость и возможность доставки в вашу страну согласуем до оплаты.',en:'Explore our current '+brand.name+' selection. If your model, size or colour is not listed, send the name and reference to our team to discuss sourcing. Timing, cost and delivery options for your country are agreed before payment.'},...(brandMetadata[slug]||{})}:null}
- function salePage(lang,phase=saleSchedule.phase()){
-  const sale=pages.sale,en=lang==='en';
-  const message={
-   upcoming:en?'Starts 30 November at 16:00 and ends 1 December at 16:00, Shenzhen time.':'Старт 30 ноября в 16:00. Окончание 1 декабря в 16:00 по Шэньчжэню.',
-   live:en?'The sale is on until 1 December at 16:00, Shenzhen time.':'Распродажа идёт до 1 декабря, 16:00 по Шэньчжэню.',
-   ended:en?'The sale ended on 1 December at 16:00, Shenzhen time.':'Распродажа завершилась 1 декабря в 16:00 по Шэньчжэню.'
-  };
-  return `<div class="sale-page-intro"><span class="sale-page-event">${sale.intro[lang]}</span><h1>${sale.heading[lang]}</h1><p>${message[phase]}</p></div>`;
+ function saleTimer(lang){
+  return `<span class="sale-countdown" role="timer" aria-label="${lang==='en'?'Time remaining':'До конца распродажи'}" hidden></span>`;
  }
- const api={origin,brands,pages,page,language,url,salePage,saleSchedule};root.SeoContent=api;if(typeof module==='object')module.exports=api;
+ function salePage(lang,phase=saleSchedule.phase()){
+  const details=phase==='ended'?`<p>${lang==='en'?'The sale has ended.':'Распродажа завершена.'}</p>`:saleTimer(lang);
+  return `<div class="sale-page-intro"><h1>SALE</h1>${details}</div>`;
+ }
+ const api={origin,brands,pages,page,language,url,salePage,saleTimer,saleSchedule};root.SeoContent=api;if(typeof module==='object')module.exports=api;
 })(typeof window==='object'?window:globalThis);
