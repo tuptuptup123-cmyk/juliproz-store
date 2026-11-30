@@ -55,20 +55,20 @@ test('public markup can omit percentages without losing sale prices or discount 
  assert.match(pricing.markup(p,format,escape),/discount-badge/,'Admin markup keeps its existing percentage information');
 });
 
-test('a half-price campaign keeps cents in the visible price, cart and percentage',()=>{
+test('EUR prices round each unit before calculating the cart total',()=>{
  const item={price:62.5,original_price:125,campaign_sale:true,currency:'EUR'};
- assert.equal(pricing.unitAmount(item),62.5);
+ assert.equal(pricing.unitAmount(item),63);
  assert.equal(pricing.discount(item).percent,50);
  const html=pricing.markup(item,p=>pricing.euros(pricing.unitAmount(p)),s=>s);
- assert.match(html,/€ 62,50/);assert.match(html,/€ 125/);
- assert.equal(pricing.euros(3*pricing.unitAmount(item),'en-GB'),'€ 187.50');
+ assert.match(html,/€ 63/);assert.match(html,/€ 125/);
+ assert.equal(pricing.euros(3*pricing.unitAmount(item),'en-GB'),'€ 189');
  assert.equal(pricing.unitAmount({...item,campaign_sale:false}),63);
 });
 
 test('cart campaign tiers use the displayed selling price, never the retail reference or a stacked discount',()=>{
  const item={price:124.9,original_price:400,currency:'EUR',fulfillment_status:'in_stock',campaign_sale:true};
  const {startsAt,endsAt}=pricing.saleSchedule;
- for(const [units,story,rate,price] of [[1,false,30,87.50],[2,false,40,75],[3,false,40,75],[1,true,50,62.50],[3,true,50,62.50]]){
+ for(const [units,story,rate,price] of [[1,false,30,88],[2,false,30,88],[3,false,40,75],[4,false,40,75],[1,true,50,63],[3,true,50,63]]){
   assert.equal(pricing.cartRate(units,story),rate);
   const result=pricing.offer(item,rate,startsAt);
   assert.equal(result.price,price);assert.equal(result.original_price,125);
@@ -87,7 +87,7 @@ test('Hermès and Chrome Hearts have a fixed price in every basket tier',()=>{
  for(const brand of ['Hermès','Hermes','Chrome Hearts']){
   for(const rate of [30,40,50]){
    const p={brand,price:125,original_price:600,fulfillment_status:'in_stock',campaign_sale:true};
-   assert.equal(pricing.offer(p,rate,pricing.saleSchedule.startsAt).price,106.25);
+   assert.equal(pricing.offer(p,rate,pricing.saleSchedule.startsAt).price,106);
    assert.equal(pricing.offer({...p,on_commission:true},rate,pricing.saleSchedule.startsAt).price,125);
   }
  }
@@ -97,7 +97,7 @@ test('Dior and Dior × Stone Island keep 30% with multiple pieces or a Story',()
  for(const brand of ['Dior','Dior × Stone Island']){
   for(const rate of [30,40,50]){
    const p={brand,price:125,original_price:950,fulfillment_status:'in_stock',campaign_sale:true};
-   assert.equal(pricing.offer(p,rate,pricing.saleSchedule.startsAt).price,87.5);
+   assert.equal(pricing.offer(p,rate,pricing.saleSchedule.startsAt).price,88);
   }
  }
 });

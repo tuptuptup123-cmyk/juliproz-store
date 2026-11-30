@@ -107,7 +107,11 @@ test('Balenciaga campaign lists public offers in both languages until the deadli
   for(const phase of ['upcoming','live']){
    assert.ok(salePage(lang,phase).includes('<p class="sale-range">'+range+'</p>'));
    assert.ok(salePage(lang,phase).indexOf(range)<salePage(lang,phase).indexOf('role="timer"'));
-   assert.doesNotMatch(salePage(lang,phase),/Hermès|Chrome Hearts|juli\.proz/i);
+   const terms=salePage(lang,phase).match(/<details class="sale-conditions">([\s\S]*?)<\/details>/)[1];
+   assert.ok(terms.includes(lang==='en'?'Get a bigger discount':'Получить скидку больше'));
+   assert.ok(terms.includes(lang==='en'?'3 or more sale items':'От 3 вещей из SALE'));
+   assert.match(terms,/https:\/\/www\.juliproz\.com\//);
+   assert.doesNotMatch(salePage(lang,phase).replace(/<details[\s\S]*?<\/details>/,''),/Hermès|Chrome Hearts|juli\.proz/i);
   }
   assert.ok(!salePage(lang,'ended').includes(range));
   assert.ok(promotion.render(lang,'',saleSchedule.startsAt-1).includes(link));

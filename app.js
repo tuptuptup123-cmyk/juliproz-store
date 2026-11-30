@@ -563,7 +563,7 @@ function cartLimit(p,size=''){return ProductSizes.cartLimit(p,size,cart)}
 function cartCount(){return cart.reduce((n,x)=>n+x.quantity,0)}
 function cartProduct(row){return products.find(p=>String(p.id)===row.id)||row.product}
 function liveCartProduct(row){const p=products.find(p=>String(p.id)===row.id);return p&&p.available!==false&&(row.size?sizesOf(p).includes(row.size):sizesOf(p).length===0)?p:null}
-function cartSnapshot(p){const snapshot=Object.fromEntries(['id','brand','name','category','price','currency','image_url','photos','size','fulfillment_status','reserved','stock_quantities','original_price','on_commission','campaign_sale'].map(k=>[k,['price','original_price'].includes(k)?window.ProductPricing.amount(p[k],p.currency,p.campaign_sale===true):p[k]]));snapshot.price_basis=p.price_basis||{price:p.price,original_price:p.original_price};return snapshot}
+function cartSnapshot(p){const snapshot=Object.fromEntries(['id','brand','name','category','price','currency','image_url','photos','size','fulfillment_status','reserved','stock_quantities','original_price','on_commission','campaign_sale'].map(k=>[k,['price','original_price'].includes(k)?window.ProductPricing.amount(p[k],p.currency):p[k]]));snapshot.price_basis=p.price_basis||{price:p.price,original_price:p.original_price};return snapshot}
 function saveCart(){cartRevision++;try{localStorage.setItem('jpCart',JSON.stringify(cart))}catch{document.getElementById('cartStatus').textContent='Корзина доступна в этом сеансе. Браузер не разрешил сохранить её.'}}
 function setTab(tab,options={}){
   if(options.history!==false&&tab!=='catalog')state.department=null;
@@ -660,12 +660,12 @@ function cartOfferControls(quote){
   const fixed=fixedOfferLabels(quote).map(label=>`<p>${label}</p>`).join('');
   if(!quote.rate)return fixed;
   const rateLabel=quote.rate===50?(en?'After Story verification':'После проверки сторис'):(quote.fixedRates.length?(en?'Other sale items':'Другие вещи из SALE'):(en?'Discount on sale items':'Скидка на вещи из SALE'));
-  return `${fixed}<p>${rateLabel} <b>−${quote.rate}%</b></p><label class="cart-story"><input type="checkbox" data-cart-story ${storyRequested?'checked':''} ${checkoutBusy?'disabled':''}> ${en?'I tagged @juli.proz in my Story':'В моей сторис есть отметка @juli.proz'}</label><p class="checkout-note">${en?'Send the Story link or screenshot to our team to confirm 50% off.':'Для скидки 50% пришлите менеджеру ссылку или скриншот сторис.'}</p>`;
+  return `${fixed}<p>${rateLabel} <b>−${quote.rate}%</b></p><label class="cart-story"><input type="checkbox" data-cart-story ${storyRequested?'checked':''} ${checkoutBusy?'disabled':''}> ${en?'I shared the sale in my Story':'Сторис о распродаже опубликована'}</label><p class="checkout-note">${en?'Post a screenshot of our website in your Story, announce the sale and add a link to juliproz.com. Send the Story link or a screenshot to our team for verification.':'Опубликуйте в сторис скриншот сайта, напишите о распродаже и добавьте ссылку на juliproz.com. Пришлите менеджеру ссылку на сторис или её скриншот.'}</p>`;
 }
 function cartQuoteText(quote){
   if(!quote.active)return '';
   const en=window.SiteLanguage?.language==='en';
-  const rate=!quote.rate?'':quote.rate===50?(en?'Requested 50% off, pending Story verification':'Запрос на −50% за отметку @juli.proz, требуется проверка сторис'):(en?'Discount on sale items':'Скидка на вещи из SALE')+' −'+quote.rate+'%';
+  const rate=!quote.rate?'':quote.rate===50?(en?'Requested 50% off for sharing the sale with a website screenshot and link, pending Story verification':'Запрос на −50% за публикацию распродажи со скриншотом и ссылкой на сайт, требуется проверка сторис'):(en?'Discount on sale items':'Скидка на вещи из SALE')+' −'+quote.rate+'%';
   const sum=window.ProductPricing.euros(quote.totals[0]?.price,en?'en-GB':'ru-RU');
   const label=quote.unknown?(en?'Priced items':'Сумма товаров с указанной ценой'):(en?'Total':'Итого');
   return '\n\n'+[rate,...fixedOfferLabels(quote)].filter(Boolean).join('\n')+(sum?'\n'+label+' '+sum:'')+(quote.unknown?'\n'+(en?'Our team will confirm the prices on request.':'Цены по запросу уточнит менеджер.'):'');

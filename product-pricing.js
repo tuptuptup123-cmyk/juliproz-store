@@ -7,8 +7,7 @@
     if(!['EUR','€'].includes(currency||'EUR'))return number;
     return preserveCents?Math.round(number*100)/100:Math.round(number);
   }
-  // A campaign can halve an odd whole-euro price. Retain the cents everyone pays.
-  function unitAmount(p){return amount(p?.price,p?.currency,p?.campaign_sale===true)}
+  function unitAmount(p){return amount(p?.price,p?.currency)}
  const saleSchedule={
   startsAt:Date.parse('2026-11-30T16:00:00+08:00'),
   endsAt:Date.parse('2026-12-01T16:00:00+08:00'),
@@ -48,7 +47,7 @@
       return {...p,campaign_sale:false};
     }
     percent=fixedRate(p)||percent;
-    return {...p,price:Math.round(base*(100-percent))/100,original_price:base,price_basis:null,tier_percent:percent};
+    return {...p,price:Math.round(base*(100-percent)/100),original_price:base,price_basis:null,tier_percent:percent};
   }
   // Cards can preview the upcoming price. Checkout always uses the actual clock.
   function cardOffer(p,rate=30,now=Date.now()){
@@ -71,12 +70,11 @@
   function cartRate(units,storyRequested){
     if(!units)return 0;
     if(storyRequested)return 50;
-    return units>=2?40:30;
+    return units>=3?40:30;
   }
   function euros(value,locale='ru-RU'){
     if(value==null)return '';
-    const decimals=Number.isInteger(value)?0:2;
-    return '€ '+new Intl.NumberFormat(locale,{minimumFractionDigits:decimals,maximumFractionDigits:decimals}).format(value);
+    return '€ '+new Intl.NumberFormat(locale,{maximumFractionDigits:0}).format(value);
   }
   function discount(p){
     const original=amount(p?.original_price,p?.currency),current=unitAmount(p);
