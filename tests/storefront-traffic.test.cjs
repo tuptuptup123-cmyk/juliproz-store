@@ -7,7 +7,9 @@ function response(){return {headers:{},setHeader(k,v){this.headers[k]=v},end(bod
 test('simultaneous RU and EN catalogue pages share live data while preserving page output and visibility',async()=>{
  let calls=0,finish;
  const handler=site.createHandler({readTemplate:async()=>template,request:async url=>{
-  calls++;assert.doesNotMatch(url,/image_url|photos|description/);
+  calls++;const fields=new URL(url).searchParams.get('select').split(',');
+  assert.ok(fields.includes('image_url')&&fields.includes('first_photo:photos->>0'));
+  assert.ok(!fields.includes('photos')&&!fields.includes('description'));
   const rows=await new Promise(resolve=>{finish=resolve});
   return new Response(JSON.stringify(rows));
  }});
@@ -51,4 +53,19 @@ test('overlapping anonymous photo checks coalesce without retaining visibility d
  assert.equal(checks,2);finish();
  for(const res of await Promise.all(pending))assert.equal(res.status,200);
  visible=false;assert.equal((await handler(new Request(url))).status,404);assert.equal(checks,3);
+});
+
+test('the first screen exposes live recommended product links before scripts and preserves every crawlable product',()=>{
+ const rows=Array.from({length:6},(_,i)=>({id:i+1,available:true,brand:i===2?'Hermès':'Chanel',name:'Test '+i,created_at:'2026-11-10T00:00:00Z',team_pick:i===2,first_photo:'https://juliproz-store.vercel.app/images/test.webp',price:599,currency:'EUR'}));
+ const html=site.render(template,'catalog',null,'en',rows);
+ const cards=[...html.matchAll(/data-catalog-first="(\d+)"/g)].map(m=>+m[1]);
+ assert.deepEqual(cards,[3,1,2,4]);
+ assert.match(html,/<a href="https:\/\/www.juliproz.com\/product\/3\?lang=en" data-catalog-first="3">/);
+ assert.equal((html.match(/fetchpriority="high"/g)||[]).length,1);
+ assert.ok(html.indexOf('data-catalog-first="3"')<html.indexOf('"@type":"ItemList"'));
+ for(const id of [1,2,3,4,5,6])assert.ok(html.includes('/product/'+id+'?lang=en'));
+ assert.doesNotMatch(site.render(template,'catalog',null,'ru',[]),/data-catalog-first=/);
+ assert.doesNotMatch(site.render(template,'catalog',null,'ru',rows,{sale:true}),/data-catalog-first=/);
+ const unsafe=site.render(template,'catalog',null,'ru',[{...rows[0],image_url:'https://other.invalid/private.png',first_photo:null,name:'<test>'}]);
+ assert.doesNotMatch(unsafe,/<img src="https:\/\/other\.invalid|<test>/);
 });

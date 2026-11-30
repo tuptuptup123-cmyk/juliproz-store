@@ -19,5 +19,17 @@
   }
   throw Error('Catalogue limit exceeded');
  }
- root.CatalogReader={read};if(typeof module==='object')module.exports=root.CatalogReader;
+function brandSortKey(brand){
+  return String(brand||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+}
+const brandCollator=new Intl.Collator('en',{sensitivity:'base'});
+function compareBrands(a,b){
+  const x=brandSortKey(a.brand),y=brandSortKey(b.brand);
+  const priority=key=>key==='chrome hearts'?0:key==='hermes'?1:key?2:3;
+  return priority(x)-priority(y)||brandCollator.compare(x,y);
+}
+function recommended(a,b){
+  return Number(b.team_pick===true)-Number(a.team_pick===true)||compareBrands(a,b)||(Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0);
+}
+ root.CatalogReader={read,compareBrands,recommended};if(typeof module==='object')module.exports=root.CatalogReader;
 })(typeof window==='object'?window:globalThis);
