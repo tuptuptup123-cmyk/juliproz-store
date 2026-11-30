@@ -122,12 +122,16 @@ test('campaign cards and checkout use the same reference price',()=>{
   for(const now of [startsAt-1,startsAt]){
    const html=render(item,rate,now);
    assert.deepEqual(html.match(/€ [\d.]+/g),['€ 570','€ '+final]);
+   assert.ok(html.includes(`−${rate}% уже в цене`));
    assert.doesNotMatch(html,/После старта SALE|When SALE starts/);
    assert.equal(pricing.unitAmount(pricing.offer(item,rate,now)),final);
   }
  }
  for(const [brand,price] of [['Gucci',350],['Dior',450],['Chanel',450],['Chrome Hearts',450],['Hermès',450],['Dior × Stone Island',450]]){
-  assert.deepEqual(render({...item,brand,original_price:null},30,startsAt).match(/€ [\d.]+/g),['€ 500','€ '+price]);
+  const product={...item,brand,original_price:null};
+  assert.deepEqual(render(product,30,startsAt).match(/€ [\d.]+/g),['€ 500','€ '+price]);
+  const markup=pricing.campaignMarkup(product,format,s=>s,{rate:50,now:startsAt,lang:'en'});
+  assert.ok(markup.includes(brand==='Gucci'?'50% off included':'10% off included'));
  }
  assert.equal(render(item,30,endsAt),null);assert.equal(render(item,0,startsAt-1),null);
  assert.equal(render({...item,on_commission:true},30,startsAt),null);
