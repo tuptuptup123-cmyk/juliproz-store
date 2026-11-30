@@ -92,7 +92,7 @@ rows=[{id:903,brand:'Loro Piana',name:'Кепка',size:'L',price:400,original_p
 assert.doesNotMatch(get('cartContent').innerHTML,/discount-badge/);assert.equal(run('window.ProductPricing.discount(cart[0].product).percent'),30);assert.equal(run('cart[0].product.price'),400);assert.equal(run('cart[0].product.original_price'),571);assert.equal(run('cartTotals().totals[0].price'),400);
 // Checkout already honours sale prices while the banner is waiting for its countdown.
 run("window.ProductPricing.saleSchedule.phase=()=>'upcoming'");
-rows=[{id:950,fulfillment_status:'in_stock',brand:'Gucci',name:'Test',size:'',price:125,original_price:550,currency:'EUR',available:true,campaign_sale:true,stock_quantities:{'':3}},
+rows=[{id:950,fulfillment_status:'in_stock',brand:'Gucci',name:'Test',size:'',price:125,original_price:null,currency:'EUR',available:true,campaign_sale:true,stock_quantities:{'':3}},
  {id:951,fulfillment_status:'in_stock',brand:'Gucci',name:'Commission',size:'',price:300,currency:'EUR',available:true,on_commission:true,stock_quantities:{'':1}}];
 context.fixture=rows;
 run('products=fixture;cart=[];storyRequested=false;openProduct(950);addToCart()');
@@ -117,6 +117,18 @@ run('products=fixture;openProduct(950);addToCart();storyRequested=true;renderCar
 assert.equal(run('cartTotals().totals[0].price'),383);
 assert.deepEqual(JSON.parse(run('JSON.stringify(cartTotals().lines.map(l=>l.rate))')),[10,10]);
 assert.doesNotMatch(get('cartContent').innerHTML,/data-cart-story/);
+// The storefront, cart lines and the manager quote must agree for a mixed Story basket.
+rows=[
+ {id:373,brand:'Amiri',name:'Snake',size:'XXXL',price:450,original_price:520},
+ {id:372,brand:'Amiri',name:'Vintage Tiger Varsity',size:'XXL',price:600,original_price:790},
+ {id:112,brand:'Chrome Hearts',name:'Horseshoe Paris',size:'XXL',price:715}
+].map(p=>({...p,available:true,fulfillment_status:'in_stock',campaign_sale:true,currency:'EUR',stock_quantities:{[p.size]:1}}));
+context.fixture=rows;run('products=fixture;cart=[];storyRequested=false;for(const p of fixture){openProduct(p.id);addToCart()}');
+assert.equal(run('cartTotals().totals[0].price'),1430);
+run('storyRequested=true;renderCart()');
+assert.deepEqual(JSON.parse(run('JSON.stringify(cartTotals().lines.map(l=>l.price))')),[260,395,644]);
+assert.equal(run('cartTotals().totals[0].price'),1299);
+assert.match(run('cartQuoteText(cartTotals())'),/1\s299/);
 // Static Sell and empty Cart must not access hidden catalogue card data.
 run("cart=[];products=[{id:999,get name(){throw Error('Hidden catalogue was rendered')}}];setTab('sell');setTab('services');setTab('cart');state.favorites.clear();setTab('favorites')");assert.equal(run('state.tab'),'favorites');
 console.log('PASS cart: sizes, quantities, euro totals, persistence, changed-price confirmation, unavailable sizes, network failures, wishlist independent of filters, corrupt storage');
