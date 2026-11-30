@@ -8,6 +8,7 @@ function setup(cache,query='?tab=catalog',page=null){
  const context=vm.createContext({window,ProductSizes:require('../product-sizes.js'),safeProductImage:()=>false,publicProductImage:v=>v,document:{getElementById:get,querySelectorAll:()=>[],querySelector:()=>null,addEventListener:(name,fn)=>{listeners.set(name,[...(listeners.get(name)||[]),fn])}},sessionStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},localStorage:{getItem:()=>null,setItem(){}},location:{search:query},URLSearchParams,AbortSignal,setTimeout,fetch:()=>pending});
  vm.runInContext(fs.readFileSync(__dirname+'/../catalog-reader.js','utf8'),context);context.CatalogReader=context.window.CatalogReader;
  vm.runInContext(fs.readFileSync(__dirname+'/../product-pricing.js','utf8'),context);
+ for(const file of ['catalog-taxonomy.js','sale-collections.js','seo-content.js'])vm.runInContext(fs.readFileSync(__dirname+'/../'+file,'utf8'),context);
  vm.runInContext(fs.readFileSync(__dirname+'/../app.js','utf8'),context);
  return {get,window,listeners,saved,run:s=>vm.runInContext(s,context),finish:rows=>resolve({ok:true,json:async()=>rows})};
 }
@@ -54,14 +55,17 @@ test('late Telegram launch switches untouched Home to the catalogue and honours 
 });
 
 
-test('Black Monday keeps the campaign empty even with discounted products in cache',async()=>{
- const app=setup(JSON.stringify({savedAt:Date.now(),products:[product]}),'',{kind:'sale'});
+test('SALE paints the Balenciaga offer from cache and reconciles it with fresh products',async()=>{
+ const offer={...product,id:14,brand:'Balenciaga × Adidas',name:'Campaign item',price:160,original_price:220};
+ const app=setup(JSON.stringify({savedAt:Date.now(),products:[product,offer]}),'',{kind:'sale'});
+ app.window.SeoContent.saleSchedule.phase=()=>'live';
+ app.run('render()');
  assert.equal(app.run('state.tab'),'sale');
- app.run('refreshCatalogOnReturn()');
- assert.equal(app.run('catalogLoading'),false);
- assert.equal(app.get('grid').innerHTML,'');
- app.run("setTab('catalog')");
  assert.equal(app.run('catalogLoading'),true);
- assert.match(app.get('grid').innerHTML,/Cached product/);
+ assert.match(app.get('grid').innerHTML,/Campaign item/);
+ assert.match(app.get('grid').innerHTML,/campaign-sale-badge/);
+ assert.doesNotMatch(app.get('grid').innerHTML,/Cached product/);
  app.finish([product]);await new Promise(setImmediate);
+ assert.doesNotMatch(app.get('grid').innerHTML,/Campaign item/);
+ app.run("setTab('catalog')");assert.match(app.get('grid').innerHTML,/Cached product/);
 });

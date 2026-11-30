@@ -13,5 +13,10 @@
  function fromSearch(search){const params=new URLSearchParams(search),sale=params.get('sale')==='1';return {sale,saleCollection:sale?valid(params.get('collection')):null}}
  function matches(product,collection){return product?.available!==false&&Boolean(pricing.discount(product))&&(!valid(collection)||groups[collection].categories.includes(taxonomy.category(product.category)))}
  function url(lang='ru',collection=null){const params=new URLSearchParams({sale:'1'});if(valid(collection))params.set('collection',collection);if(lang==='en')params.set('lang','en');return '/catalog?'+params}
- const api={groups,fromSearch,matches,url};root.SaleCollections=api;if(node)module.exports=api;
+ function campaignItem(p){
+  if(p?.available!==true||!taxonomy.brandParts(p.brand).includes('Balenciaga'))return false;
+  const offer=pricing.discount(p);
+  return Boolean(offer&&offer.original-offer.current===60);
+ }
+ const api={groups,fromSearch,matches,url,campaignItem};root.SaleCollections=api;if(node)module.exports=api;
 })(typeof window==='object'?window:globalThis);

@@ -84,10 +84,10 @@ test('SALE selection includes discounted subcategories and aliases, excluding fu
  assert.equal(sale.url('en','shoes'),'/catalog?sale=1&collection=shoes&lang=en');
 });
 
-test('Black Monday opens a dedicated bilingual campaign with no feed or product links',async()=>{
+test('Balenciaga campaign lists public offers in both languages until the deadline',async()=>{
  const promotion=require('../home-buyer.js');
  const {salePage,saleSchedule}=require('../seo-content.js');
- const discounted={...rows[0],price:400,original_price:500};
+ const discounted={...rows[0],brand:'Balenciaga × Adidas',price:440,original_price:500};
  const rewrite=require('../vercel.json').rewrites.find(route=>route.source==='/sale');
  assert.equal(rewrite.destination,'/api/site-page?page=sale');
  for(const lang of ['ru','en']){
@@ -106,18 +106,20 @@ test('Black Monday opens a dedicated bilingual campaign with no feed or product 
   assert.ok(promotion.render(lang,'',saleSchedule.startsAt-1).includes(link));
   assert.ok(promotion.render(lang,'',saleSchedule.endsAt-1).includes(link));
   assert.ok(!promotion.render(lang,'',saleSchedule.endsAt).includes(link));
-  const handler=site.createHandler({request:()=>assert.fail('Sale must not read the catalogue'),readTemplate:async()=>template});
-  const res=response();await handler({method:'GET',url:rewrite.destination+'&lang='+lang+'&sale=1'},res);
+  const data=[discounted,{...rows[1],price:140,original_price:200}];
+  const handler=site.createHandler({request:async()=>Response.json(data),readTemplate:async()=>template});
+  const res=response();await handler({method:'GET',url:rewrite.destination+'&lang='+lang},res);
   assert.equal(res.statusCode,200);
-  const html=site.render(template,'sale',null,lang,[discounted],{sale:true});
-  for(const output of [html,res.body]){
-   const article=output.match(/<article id="serverLanding"[\s\S]*?<\/article>/)[0];
-   assert.doesNotMatch(head(output),/16:00|шэньчж|shenzhen|24 (?:час|hours)/i);
-   assert.match(article,/<h1>SALE<\/h1>/);
-   assert.ok(article.includes(salePage(lang)));
-   assert.doesNotMatch(article,/href="[^"]*\/product\/|seo-product-list/);
-   assert.ok(head(output).includes('<link rel="canonical" href="'+seo.url('/sale',lang)+'">'));
-   assert.doesNotMatch(head(output),/"@type":"ItemList"/);
+  for(const now of [saleSchedule.startsAt-1,saleSchedule.startsAt,saleSchedule.endsAt]){
+   const html=site.render(template,'sale',null,lang,data,{},now);
+   const article=html.match(/<article id="serverLanding"[\s\S]*?<\/article>/)[0];
+   assert.doesNotMatch(head(html),/16:00|шэньчж|shenzhen|24 (?:час|hours)/i);
+   assert.ok(article.includes(salePage(lang,saleSchedule.phase(now))));
+   assert.ok(head(html).includes('<link rel="canonical" href="'+seo.url('/sale',lang)+'">'));
+   assert.equal(article.includes('/product/42'),now<saleSchedule.endsAt);
+   assert.equal(article.includes('campaign-sale-badge'),now<saleSchedule.endsAt);
+   assert.equal(head(html).includes('"@type":"ItemList"'),now<saleSchedule.endsAt);
+   assert.ok(!article.includes('/product/43'));
   }
  }
 });

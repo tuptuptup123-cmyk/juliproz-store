@@ -6206,6 +6206,66 @@
   },
   {
     "kind": "column_grant",
+    "name": "store_private.telegram_limit_secret.inbox_chat_id.postgres.INSERT",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.telegram_limit_secret.inbox_chat_id.postgres.REFERENCES",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.telegram_limit_secret.inbox_chat_id.postgres.SELECT",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.telegram_limit_secret.inbox_chat_id.postgres.UPDATE",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.telegram_limit_secret.inbox_pair_expires.postgres.INSERT",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.telegram_limit_secret.inbox_pair_expires.postgres.REFERENCES",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.telegram_limit_secret.inbox_pair_expires.postgres.SELECT",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.telegram_limit_secret.inbox_pair_expires.postgres.UPDATE",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.telegram_limit_secret.inbox_pair_hash.postgres.INSERT",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.telegram_limit_secret.inbox_pair_hash.postgres.REFERENCES",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.telegram_limit_secret.inbox_pair_hash.postgres.SELECT",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.telegram_limit_secret.inbox_pair_hash.postgres.UPDATE",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
     "name": "store_private.telegram_limit_secret.secret_hash.postgres.INSERT",
     "definition": "YES"
   },
@@ -6662,6 +6722,86 @@
   {
     "kind": "column_grant",
     "name": "store_private.upload_schedule_changes.kind.postgres.UPDATE",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.website_enquiries.client_hash.postgres.INSERT",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.website_enquiries.client_hash.postgres.REFERENCES",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.website_enquiries.client_hash.postgres.SELECT",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.website_enquiries.client_hash.postgres.UPDATE",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.website_enquiries.created_at.postgres.INSERT",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.website_enquiries.created_at.postgres.REFERENCES",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.website_enquiries.created_at.postgres.SELECT",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.website_enquiries.created_at.postgres.UPDATE",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.website_enquiries.envelope.postgres.INSERT",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.website_enquiries.envelope.postgres.REFERENCES",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.website_enquiries.envelope.postgres.SELECT",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.website_enquiries.envelope.postgres.UPDATE",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.website_enquiries.id.postgres.INSERT",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.website_enquiries.id.postgres.REFERENCES",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.website_enquiries.id.postgres.SELECT",
+    "definition": "YES"
+  },
+  {
+    "kind": "column_grant",
+    "name": "store_private.website_enquiries.id.postgres.UPDATE",
     "definition": "YES"
   },
   {
@@ -8211,6 +8351,16 @@
   },
   {
     "kind": "constraint",
+    "name": "store_private.telegram_limit_secret.telegram_limit_secret_inbox_chat_id_check",
+    "definition": "CHECK ((inbox_chat_id > 0))"
+  },
+  {
+    "kind": "constraint",
+    "name": "store_private.telegram_limit_secret.telegram_limit_secret_inbox_pair_hash_check",
+    "definition": "CHECK ((octet_length(inbox_pair_hash) = 32))"
+  },
+  {
+    "kind": "constraint",
     "name": "store_private.telegram_limit_secret.telegram_limit_secret_pkey",
     "definition": "PRIMARY KEY (id)"
   },
@@ -8337,6 +8487,31 @@
   {
     "kind": "constraint",
     "name": "store_private.upload_schedule_changes.upload_schedule_changes_pkey",
+    "definition": "PRIMARY KEY (id)"
+  },
+  {
+    "kind": "constraint",
+    "name": "store_private.website_enquiries.website_enquiries_client_hash_not_null",
+    "definition": "NOT NULL client_hash"
+  },
+  {
+    "kind": "constraint",
+    "name": "store_private.website_enquiries.website_enquiries_created_at_not_null",
+    "definition": "NOT NULL created_at"
+  },
+  {
+    "kind": "constraint",
+    "name": "store_private.website_enquiries.website_enquiries_envelope_not_null",
+    "definition": "NOT NULL envelope"
+  },
+  {
+    "kind": "constraint",
+    "name": "store_private.website_enquiries.website_enquiries_id_not_null",
+    "definition": "NOT NULL id"
+  },
+  {
+    "kind": "constraint",
+    "name": "store_private.website_enquiries.website_enquiries_pkey",
     "definition": "PRIMARY KEY (id)"
   },
   {
@@ -8646,6 +8821,16 @@
   },
   {
     "kind": "function",
+    "name": "public.store_website_enquiries(p_secret text, p_action text, p_id bigint, p_client text, p_envelope text)",
+    "definition": "CREATE OR REPLACE FUNCTION public.store_website_enquiries(p_secret text, p_action text, p_id bigint DEFAULT NULL::bigint, p_client text DEFAULT NULL::text, p_envelope text DEFAULT NULL::text)\n RETURNS jsonb\n LANGUAGE sql\n SET search_path TO ''\nAS $function$\n  select store_gateway.website_enquiries(p_secret,p_action,p_id,p_client,p_envelope)\n$function$\n"
+  },
+  {
+    "kind": "function",
+    "name": "public.store_website_inbox(p_secret text, p_chat_id bigint, p_code text)",
+    "definition": "CREATE OR REPLACE FUNCTION public.store_website_inbox(p_secret text, p_chat_id bigint DEFAULT NULL::bigint, p_code text DEFAULT NULL::text)\n RETURNS bigint\n LANGUAGE sql\n SET search_path TO ''\nAS $function$\n  select store_gateway.website_inbox(p_secret,p_chat_id,p_code)\n$function$\n"
+  },
+  {
+    "kind": "function",
     "name": "public.store_workspace_history(p_before bigint, p_product_id bigint, p_actor_id uuid)",
     "definition": "CREATE OR REPLACE FUNCTION public.store_workspace_history(p_before bigint DEFAULT NULL::bigint, p_product_id bigint DEFAULT NULL::bigint, p_actor_id uuid DEFAULT NULL::uuid)\n RETURNS jsonb\n LANGUAGE sql\n SET search_path TO ''\nAS $function$ select store_private.workspace_history(p_before,p_product_id,p_actor_id); $function$\n"
   },
@@ -8688,6 +8873,16 @@
     "kind": "function",
     "name": "store_gateway.client_error_ingest(p_secret text, p_ip text, p_surface text, p_kind text, p_asset text, p_line integer, p_column integer, p_release text)",
     "definition": "CREATE OR REPLACE FUNCTION store_gateway.client_error_ingest(p_secret text, p_ip text, p_surface text, p_kind text, p_asset text, p_line integer, p_column integer, p_release text)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare error_fingerprint text;\nbegin\n perform store_private.operational_secret('errors',p_secret);\n if p_ip is null or p_ip !~ '^[a-f0-9]{64}$' or p_surface is null or p_surface not in ('website','telegram','admin') or p_kind is null or p_kind not in ('TypeError','ReferenceError','SyntaxError','RangeError','Error','PromiseRejection','ResourceError')\n or p_asset is null or p_asset !~ '^[a-zA-Z0-9_-]{1,80}\\.(js|css)$' or p_line is null or p_line not between 0 and 1000000 or p_column is null or p_column not between 0 and 1000000 or p_release is null or p_release !~ '^[a-f0-9]{7,40}$|^development$' then return false;end if;\n if not store_private.operational_rate('errors:ip:'||p_ip,20) or not store_private.operational_rate('errors:global',500) or not store_private.operational_rate('errors:day',10000,'day') then return false;end if;\n error_fingerprint:=encode(sha256(convert_to(concat_ws(':',p_surface,p_kind,p_asset,p_line,p_column,p_release),'UTF8')),'hex');\n insert into store_private.client_errors(fingerprint,surface,kind,asset,line_no,column_no,release) values(error_fingerprint,p_surface,p_kind,p_asset,p_line,p_column,p_release)\n on conflict(fingerprint,bucket_at) do update set hits=client_errors.hits+1,last_seen=now();\n return true;\nend $function$\n"
+  },
+  {
+    "kind": "function",
+    "name": "store_gateway.website_enquiries(p_secret text, p_action text, p_id bigint, p_client text, p_envelope text)",
+    "definition": "CREATE OR REPLACE FUNCTION store_gateway.website_enquiries(p_secret text, p_action text, p_id bigint, p_client text, p_envelope text)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nbegin\n  perform store_private.operational_secret('bot',p_secret);\n  delete from store_private.website_enquiries where created_at < now()-interval '30 days';\n  if p_action='submit' then\n    if p_id is null or p_id not between 281474976710656 and 562949953421311\n       or p_client is null or p_client !~ '^[a-f0-9]{64}$'\n       or p_envelope is null or length(p_envelope) not between 40 and 20000 then\n      raise exception 'Invalid request' using errcode='22023';\n    end if;\n    if exists(select 1 from store_private.website_enquiries where id=p_id) then return 'true'::jsonb;end if;\n    if not store_private.operational_rate('inbox:ip:'||p_client,4)\n       or not store_private.operational_rate('inbox:daily:'||p_client,30,'day')\n       or not store_private.operational_rate('inbox:site',600,'day') then return 'false'::jsonb;end if;\n    insert into store_private.website_enquiries(id,client_hash,envelope) values(p_id,p_client,p_envelope) on conflict do nothing;\n    return 'true'::jsonb;\n  elsif p_action='pending' then\n    return (select coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb)\n      from (select id,client_hash,envelope from store_private.website_enquiries\n            where p_id is null or id=p_id order by created_at,id limit 5) q);\n  elsif p_action='transferred' and p_id is not null then\n    delete from store_private.website_enquiries where id=p_id;\n    return 'true'::jsonb;\n  end if;\n  raise exception 'Invalid operation' using errcode='22023';\nend $function$\n"
+  },
+  {
+    "kind": "function",
+    "name": "store_gateway.website_inbox(p_secret text, p_chat_id bigint, p_code text)",
+    "definition": "CREATE OR REPLACE FUNCTION store_gateway.website_inbox(p_secret text, p_chat_id bigint, p_code text)\n RETURNS bigint\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare recipient bigint;\nbegin\n  perform store_private.operational_secret('bot',p_secret);\n  if p_chat_id is null and p_code is null then\n    select inbox_chat_id into recipient from store_private.telegram_limit_secret where id;\n  elsif p_chat_id > 0 and p_code ~ '^[a-f0-9]{48}$' then\n    update store_private.telegram_limit_secret\n    set inbox_chat_id=p_chat_id,inbox_pair_hash=null,inbox_pair_expires=null\n    where id and inbox_chat_id is null and inbox_pair_expires > now()\n      and inbox_pair_hash=sha256(convert_to(p_code,'UTF8'))\n    returning inbox_chat_id into recipient;\n  end if;\n  return recipient;\nend $function$\n"
   },
   {
     "kind": "function",
@@ -9251,6 +9446,16 @@
   },
   {
     "kind": "function_acl",
+    "name": "public.store_website_enquiries(p_secret text, p_action text, p_id bigint, p_client text, p_envelope text)",
+    "definition": "{postgres=X/postgres,anon=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "kind": "function_acl",
+    "name": "public.store_website_inbox(p_secret text, p_chat_id bigint, p_code text)",
+    "definition": "{postgres=X/postgres,anon=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "kind": "function_acl",
     "name": "public.store_workspace_history(p_before bigint, p_product_id bigint, p_actor_id uuid)",
     "definition": "{postgres=X/postgres,authenticated=X/postgres}"
   },
@@ -9293,6 +9498,16 @@
     "kind": "function_acl",
     "name": "store_gateway.client_error_ingest(p_secret text, p_ip text, p_surface text, p_kind text, p_asset text, p_line integer, p_column integer, p_release text)",
     "definition": "{postgres=X/postgres,anon=X/postgres}"
+  },
+  {
+    "kind": "function_acl",
+    "name": "store_gateway.website_enquiries(p_secret text, p_action text, p_id bigint, p_client text, p_envelope text)",
+    "definition": "{postgres=X/postgres,anon=X/postgres,service_role=X/postgres}"
+  },
+  {
+    "kind": "function_acl",
+    "name": "store_gateway.website_inbox(p_secret text, p_chat_id bigint, p_code text)",
+    "definition": "{postgres=X/postgres,anon=X/postgres,service_role=X/postgres}"
   },
   {
     "kind": "function_acl",
@@ -11036,6 +11251,41 @@
   },
   {
     "kind": "grant",
+    "name": "store_private.website_enquiries.postgres.DELETE",
+    "definition": "YES"
+  },
+  {
+    "kind": "grant",
+    "name": "store_private.website_enquiries.postgres.INSERT",
+    "definition": "YES"
+  },
+  {
+    "kind": "grant",
+    "name": "store_private.website_enquiries.postgres.REFERENCES",
+    "definition": "YES"
+  },
+  {
+    "kind": "grant",
+    "name": "store_private.website_enquiries.postgres.SELECT",
+    "definition": "YES"
+  },
+  {
+    "kind": "grant",
+    "name": "store_private.website_enquiries.postgres.TRIGGER",
+    "definition": "YES"
+  },
+  {
+    "kind": "grant",
+    "name": "store_private.website_enquiries.postgres.TRUNCATE",
+    "definition": "YES"
+  },
+  {
+    "kind": "grant",
+    "name": "store_private.website_enquiries.postgres.UPDATE",
+    "definition": "YES"
+  },
+  {
+    "kind": "grant",
     "name": "store_private.workspace_invite_attempts.postgres.DELETE",
     "definition": "YES"
   },
@@ -11381,6 +11631,11 @@
   },
   {
     "kind": "index",
+    "name": "store_private.website_enquiries_pkey",
+    "definition": "CREATE UNIQUE INDEX website_enquiries_pkey ON store_private.website_enquiries USING btree (id)"
+  },
+  {
+    "kind": "index",
     "name": "store_private.workspace_invite_attempts_operation_id_key",
     "definition": "CREATE UNIQUE INDEX workspace_invite_attempts_operation_id_key ON store_private.workspace_invite_attempts USING btree (operation_id)"
   },
@@ -11687,7 +11942,7 @@
   {
     "kind": "table",
     "name": "store_private.telegram_limit_secret",
-    "definition": "{\"rls\": true, \"columns\": [{\"name\": \"id\", \"type\": \"boolean\", \"default\": \"true\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"secret_hash\", \"type\": \"bytea\", \"default\": null, \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}], \"force_rls\": false}"
+    "definition": "{\"rls\": true, \"columns\": [{\"name\": \"id\", \"type\": \"boolean\", \"default\": \"true\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"secret_hash\", \"type\": \"bytea\", \"default\": null, \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"inbox_chat_id\", \"type\": \"bigint\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"inbox_pair_hash\", \"type\": \"bytea\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"inbox_pair_expires\", \"type\": \"timestamp with time zone\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}], \"force_rls\": false}"
   },
   {
     "kind": "table",
@@ -11708,6 +11963,11 @@
     "kind": "table",
     "name": "store_private.upload_schedule_changes",
     "definition": "{\"rls\": true, \"columns\": [{\"name\": \"id\", \"type\": \"bigint\", \"default\": null, \"notnull\": true, \"identity\": \"a\", \"generated\": \"\"}, {\"name\": \"changed_at\", \"type\": \"timestamp with time zone\", \"default\": \"now()\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"actor_id\", \"type\": \"uuid\", \"default\": null, \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"kind\", \"type\": \"text\", \"default\": null, \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"day\", \"type\": \"date\", \"default\": null, \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"before_data\", \"type\": \"jsonb\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"after_data\", \"type\": \"jsonb\", \"default\": null, \"notnull\": false, \"identity\": \"\", \"generated\": \"\"}], \"force_rls\": false}"
+  },
+  {
+    "kind": "table",
+    "name": "store_private.website_enquiries",
+    "definition": "{\"rls\": true, \"columns\": [{\"name\": \"id\", \"type\": \"bigint\", \"default\": null, \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"client_hash\", \"type\": \"text\", \"default\": null, \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"envelope\", \"type\": \"text\", \"default\": null, \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}, {\"name\": \"created_at\", \"type\": \"timestamp with time zone\", \"default\": \"now()\", \"notnull\": true, \"identity\": \"\", \"generated\": \"\"}], \"force_rls\": false}"
   },
   {
     "kind": "table",

@@ -188,6 +188,12 @@ function createHandler(env = process.env, allowReply = createReplyGuard(), apiRe
       }).catch(() => {}).then(() => res.status(200).json(callback));
       });
     }
+    const inbox=require('./storefront-inbox.cjs');
+    const invitation=inbox.pairing(update?.message);
+    if(invitation)return inbox.recipient(env,apiRequest,invitation.id,invitation.code).then(id=>{
+      const text=id?'Готово. Теперь сообщения с сайта JULI.PROZ будут приходить в этот чат.':'Ссылка уже использована или срок её действия истёк.';
+      return res.status(200).json({method:'sendMessage',chat_id:invitation.id,text});
+    }).catch(()=>res.status(503).json({error:'Inbox temporarily unavailable'}));
     const reply = messageResponse(update);
     // Acknowledge suppressed updates to avoid Telegram retry storms.
     return admit(reply, 'message', allowReply, () => reply.method==='sendProductCard'
