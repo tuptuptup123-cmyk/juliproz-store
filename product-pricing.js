@@ -42,7 +42,7 @@
     chanel:{label:'Chanel',rate:10},
     hermes:{label:'Hermès',rate:10},
     'chrome hearts':{label:'Chrome Hearts',rate:10},
-    'louis vuitton':{label:'Louis Vuitton',rate:15},
+    'louis vuitton':{label:'Louis Vuitton',rate:10},
     brioni:{label:'Brioni',rate:30},
     moncler:{label:'Moncler',rate:30},
     nike:{label:'Nike',rate:30},

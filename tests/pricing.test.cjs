@@ -135,7 +135,7 @@ test('campaign cards show just the first and final prices while checkout uses th
 
 test('new fixed brands and the Dior advent calendar keep their own percentages at all tiers',()=>{
  const base={price:125,currency:'EUR',available:true,fulfillment_status:'in_stock',campaign_sale:true};
- for(const [brand,id,rate] of [['Chanel',25,10],['Dior',542,10],['Dior',15,10],['Dior × Stone Island',879,10],['Brioni',302,30],['Moncler × Mercedes-Benz',285,30],['Nike',277,30],['Kith × BMW',131,30],['On',213,30],['On × Kith',215,30],['On × Loewe',355,30],['Palm Angels',338,30],['Prada',33,30],['Rimowa',93,30],['Zilli',208,30],['Salomon × Maison Margiela',323,30],['Louis Vuitton',837,15],['Hermès',18,10],['Hermès',49,10],['Chrome Hearts',12,10]]){
+ for(const [brand,id,rate] of [['Chanel',25,10],['Dior',542,10],['Dior',15,10],['Dior × Stone Island',879,10],['Brioni',302,30],['Moncler × Mercedes-Benz',285,30],['Nike',277,30],['Kith × BMW',131,30],['On',213,30],['On × Kith',215,30],['On × Loewe',355,30],['Palm Angels',338,30],['Prada',33,30],['Rimowa',93,30],['Zilli',208,30],['Salomon × Maison Margiela',323,30],['Louis Vuitton',837,10],['Hermès',18,10],['Hermès',49,10],['Chrome Hearts',12,10]]){
   for(const tier of [30,40,50]){
    const p={...base,brand,id};
    assert.equal(pricing.fixedRate(p),rate);
@@ -161,7 +161,7 @@ test('Saint Laurent loafers keep 30% while the brand’s other pieces follow the
 
 test('only the selected pre-owned LV bag can qualify and still respects inventory restrictions',()=>{
  const bag={id:207,brand:'Louis Vuitton',name:'Сумка Avenue Sling Bag',category:'Сумки',product_condition:'pre_owned',available:true,fulfillment_status:'in_stock',campaign_sale:true,price:1000};
- assert.equal(pricing.offer(bag,50,pricing.saleSchedule.startsAt).price,850);
+ assert.equal(pricing.offer(bag,50,pricing.saleSchedule.startsAt).price,900);
  for(const change of [{id:208},{brand:'Chanel'},{product_condition:'new'},{on_commission:true},{reserved:true},{fulfillment_status:'on_order'},{available:false}]){
   assert.equal(pricing.qualifies({...bag,...change}),false);
  }
