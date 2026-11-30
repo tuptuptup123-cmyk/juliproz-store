@@ -90,8 +90,8 @@ assert.match(get('cartContent').innerHTML,/Цена по запросу/);assert
 // Offline cart snapshots preserve the canonical percentage basis but charge whole euros.
 rows=[{id:903,brand:'Loro Piana',name:'Кепка',size:'L',price:400,original_price:571.43,currency:'EUR',available:true,fulfillment_status:'on_order'}];context.fixture=rows;run('cart=[];products=fixture;openProduct(903);addToCart();saveCart();products=[];cart=readCart();renderCart()');
 assert.doesNotMatch(get('cartContent').innerHTML,/discount-badge/);assert.equal(run('window.ProductPricing.discount(cart[0].product).percent'),30);assert.equal(run('cart[0].product.price'),400);assert.equal(run('cart[0].product.original_price'),571);assert.equal(run('cartTotals().totals[0].price'),400);
-// Quotes sent to the manager keep the conditional Story tier distinct from an approved discount.
-run("window.ProductPricing.saleSchedule.phase=()=>'live'");
+// Checkout already honours sale prices while the banner is waiting for its countdown.
+run("window.ProductPricing.saleSchedule.phase=()=>'upcoming'");
 rows=[{id:950,fulfillment_status:'in_stock',brand:'Gucci',name:'Test',size:'',price:125,original_price:550,currency:'EUR',available:true,campaign_sale:true,stock_quantities:{'':3}},
  {id:951,fulfillment_status:'in_stock',brand:'Gucci',name:'Commission',size:'',price:300,currency:'EUR',available:true,on_commission:true,stock_quantities:{'':1}}];
 context.fixture=rows;

@@ -180,10 +180,10 @@ function reconcileFilters(){
   if(state.size&&!valuesFor('size').includes(state.size))state.size=null;
 }
 let sortRevision=0;
-function priceForSort(p,preview=false){
+function priceForSort(p){
   if(!['EUR','€'].includes(p.currency||'EUR'))return null;
   const pricing=window.ProductPricing;
-  return pricing.unitAmount(preview?pricing.cardOffer(p):pricing.offer(p));
+  return pricing.unitAmount(pricing.offer(p));
 }
 function brandSortKey(brand){
   return String(brand||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -197,7 +197,7 @@ function sortProducts(rows){
   return rows.slice().sort((a,b)=>{
     if(state.sort==='recommended'){const choice=Number(b.team_pick===true)-Number(a.team_pick===true);if(choice)return choice}
     if(state.sort==='recommended'||state.sort==='brand'){const order=compareBrands(a,b);if(order)return order}
-    if(state.sort==='price_asc'||state.sort==='price_desc'){const x=priceForSort(a,true),y=priceForSort(b,true);if(x===null||y===null)return x===y?0:x===null?1:-1;return state.sort==='price_asc'?x-y:y-x}
+    if(state.sort==='price_asc'||state.sort==='price_desc'){const x=priceForSort(a),y=priceForSort(b);if(x===null||y===null)return x===y?0:x===null?1:-1;return state.sort==='price_asc'?x-y:y-x}
     if(state.sort==='discount'){const x=window.ProductPricing.discount(window.ProductPricing.offer(a)),y=window.ProductPricing.discount(window.ProductPricing.offer(b));return (y?(y.original-y.current)/y.original:0)-(x?(x.original-x.current)/x.original:0)}
     return (Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0);
   });
@@ -450,7 +450,11 @@ function showMoneyPaw(button){
 ['closeCatalogMenu','menuBackdrop'].forEach(id=>document.getElementById(id).onclick=()=>setCatalogMenu(false));
 document.getElementById('showMenuProducts').onclick=()=>{setTab('catalog',{keepModel:true,model:state.model});setCatalogMenu(false)};
 document.querySelectorAll('[data-hot-brand]').forEach(b=>b.onclick=()=>{state.model=null;const brand=state.brand&&sameLabel(state.brand,b.dataset.hotBrand)?null:b.dataset.hotBrand;state.sale=false;state.saleCollection=null;state.product_condition=state.department=state.gender=state.fulfillment_status=state.category=state.size=null;state.search='';document.getElementById('search').value='';state.brand=brand;if(state.tab!=='catalog')setTab('catalog');else render()});
-document.querySelectorAll('[data-sale]').forEach(b=>b.onclick=()=>{state.sale=!state.sale;state.saleCollection=null;reconcileFilters();if(state.tab!=='catalog')setTab('catalog');else render()});
+document.querySelectorAll('[data-sale]').forEach(b=>b.onclick=()=>{
+  if(state.tab==='home'&&!isTelegramStore()&&window.SeoContent?.saleSchedule.phase()!=='ended'){
+    setCatalogMenu(false);setTab('sale');window.scrollTo({top:0,behavior:'instant'});return;
+  }
+  state.sale=!state.sale;state.saleCollection=null;reconcileFilters();if(state.tab!=='catalog')setTab('catalog');else render()});
 document.getElementById('resetMenu').onclick=()=>{document.getElementById('reset').onclick();menuOpenGroup='category';renderCatalogMenu()};
 document.getElementById('menuGroups').onkeydown=e=>{if(e.key===' '&&e.target.matches('a.menu-choice[role="button"]')){e.preventDefault();e.target.click()}};
 document.getElementById('menuGroups').onclick=e=>{
@@ -629,10 +633,10 @@ function cartTotals(rows=cart,now=Date.now()){
   const pricing=window.ProductPricing;
   let units=0,cents=0,unknown=false,hasPrice=false,hasTier=false;
   const fixedLabels=new Set();
-  const live=pricing.saleSchedule.phase(now)==='live';
+  const saleOpen=pricing.saleSchedule.phase(now)!=='ended';
   const items=rows.map(row=>{
     const p=cartProduct(row),current=liveCartProduct(row);
-    const eligible=live&&pricing.qualifies(current)&&!current.reserved&&cartLimit(current,row.size)>=row.quantity;
+    const eligible=saleOpen&&pricing.qualifies(current)&&!current.reserved&&cartLimit(current,row.size)>=row.quantity;
     const fixed=eligible?pricing.fixedDeal(p):null;
     if(eligible){
       units+=row.quantity;
@@ -820,7 +824,16 @@ document.getElementById('offerItem').onclick=()=>{
   if(openManager(text))window.StoreAnalytics?.track('manager_sell');
 };
 function followInPlace(e){return !e.defaultPrevented&&!(e.button>0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)}
-document.querySelectorAll('[data-web-section]').forEach(b=>b.onclick=e=>{if(!followInPlace(e))return;e.preventDefault();if(b.closest?.('#catalogMenu'))setCatalogMenu(false);if(b.dataset.webSection==='catalog'&&window.SiteSEO?.page?.kind==='brand')state.brand=null;setTab(b.dataset.webSection)});
+document.addEventListener('click',event=>{
+ const link=event.target.closest?.('[data-web-section]');
+ if(!link||!followInPlace(event))return;
+ event.preventDefault();
+ if(link.closest('#catalogMenu'))setCatalogMenu(false);
+ const tab=link.dataset.webSection;
+ if(tab==='catalog'&&window.SiteSEO?.page?.kind==='brand')state.brand=null;
+ setTab(tab);
+ if(tab==='sale'||tab==='home')window.scrollTo({top:0,behavior:'instant'});
+});
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=e=>{
  if(!followInPlace(e))return;e.preventDefault();
  const tab=b.dataset.tab;if(tab==='catalog'&&(state.department||state.tab==='hermes'||state.tab==='chanel'||state.tab==='watches'||state.tab==='jewellery'||state.tab==='outlet'||window.SiteSEO?.page?.kind==='brand')){state.brand=null;state.sale=false;state.saleCollection=null;state.product_condition=state.department=state.gender=state.fulfillment_status=state.category=state.size=null;state.search='';document.getElementById('search').value=''}

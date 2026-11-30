@@ -208,6 +208,9 @@ button:not(:disabled):active{transform:scale(.96)}
 .brand{padding:0 20px;overflow:hidden;isolation:isolate}
 .masthead-inner{position:relative;max-width:1520px;min-height:196px;margin:auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:0 24px;padding:32px 0}
 .brand-lockup{display:block;grid-column:2;grid-row:1;position:relative;z-index:2;pointer-events:none}
+.brand a.brand-lockup{pointer-events:auto;text-decoration:none}
+a.brand-lockup .logo{display:block}
+a.brand-lockup:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 .masthead-controls.catalog-toolbar{display:contents}
 .masthead-controls .catalog-menu-button{grid-column:1;grid-row:1;justify-self:start;z-index:3;background:transparent;border:1px solid #e1c6d780;box-shadow:none;color:#fff;min-height:48px;border-radius:50px;padding:0 20px}
 .masthead-controls .menu-icon{color:var(--brand-pink)}

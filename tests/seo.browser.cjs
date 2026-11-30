@@ -48,6 +48,15 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  const bannerClock=page.locator('#homeBuyerContent .home-sale-banner [role=timer]');
  await bannerClock.waitFor();
  assert.ok(seconds(await bannerClock.innerText())<=first-59);
+ await page.locator('#homeBuyerContent .home-sale-word').click();
+ await page.waitForURL(url=>url.pathname==='/sale'&&url.searchParams.get('lang')==='en');
+ await salePage.waitFor();
+ await page.locator('.brand-lockup .brand-signature').click();
+ await page.waitForURL(url=>url.pathname==='/'&&url.searchParams.get('lang')==='en');
+ await page.locator('#openCatalogMenu').click();await page.locator('#catalogMenu [data-sale]').click();
+ await page.waitForURL(url=>url.pathname==='/sale');await salePage.waitFor();
+ await page.locator('.brand-lockup').focus();await page.keyboard.press('Enter');
+ await page.waitForURL(url=>url.pathname==='/');
  await page.goto(origin+'/?tab=about&lang=en');await page.locator('#webAboutPage').waitFor();
  assert.ok(await about.isHidden(),'Information remains accessible by its direct link');
  await sale.focus();await page.clock.fastForward(24*60*60*1000);
