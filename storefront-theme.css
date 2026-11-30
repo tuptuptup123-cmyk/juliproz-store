@@ -147,3 +147,6 @@ body:has(dialog[open]) .quick-chat { display: none; }
 @media (min-height: 650px) {
   .quick-chat-dialog { bottom: calc(92px + var(--nav-safe-bottom,0px)); max-height: calc(100dvh - 124px - var(--nav-safe-bottom,0px)); }
 }
+@media (max-width: 899px) {
+  .bottom-nav.is-website-navigation [data-tab]::before { width: min(44px,100%); }
+}

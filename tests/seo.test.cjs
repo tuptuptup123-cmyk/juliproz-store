@@ -106,7 +106,7 @@ test('Balenciaga campaign lists public offers in both languages until the deadli
   assert.ok(promotion.render(lang,'',saleSchedule.startsAt-1).includes(link));
   assert.ok(promotion.render(lang,'',saleSchedule.endsAt-1).includes(link));
   assert.ok(!promotion.render(lang,'',saleSchedule.endsAt).includes(link));
-  const data=[discounted,{...rows[1],price:140,original_price:200}];
+  const data=[discounted,{...rows[1],price:140,original_price:200},{...rows[1],id:44,brand:'Prada',price:140,original_price:200}];
   const handler=site.createHandler({request:async()=>Response.json(data),readTemplate:async()=>template});
   const res=response();await handler({method:'GET',url:rewrite.destination+'&lang='+lang},res);
   assert.equal(res.statusCode,200);
@@ -119,7 +119,8 @@ test('Balenciaga campaign lists public offers in both languages until the deadli
    assert.equal(article.includes('/product/42'),now<saleSchedule.endsAt);
    assert.equal(article.includes('campaign-sale-badge'),now<saleSchedule.endsAt);
    assert.equal(head(html).includes('"@type":"ItemList"'),now<saleSchedule.endsAt);
-   assert.ok(!article.includes('/product/43'));
+   assert.equal(article.includes('/product/43'),now<saleSchedule.endsAt);
+   assert.ok(!article.includes('/product/44'));
   }
  }
 });
