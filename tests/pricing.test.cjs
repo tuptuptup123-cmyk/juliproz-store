@@ -133,14 +133,14 @@ test('campaign cards show just the first and final prices while checkout uses th
 
 test('new fixed brands and the Dior advent calendar keep their own percentages at all tiers',()=>{
  const base={price:125,currency:'EUR',available:true,fulfillment_status:'in_stock',campaign_sale:true};
- for(const [brand,id,rate] of [['Chanel',25,10],['Dior',542,10],['Dior',15,30],['Dior × Stone Island',879,30],['Brioni',302,30],['Moncler × Mercedes-Benz',285,30],['Nike',277,30],['Kith × BMW',131,30],['On',213,30],['On × Kith',215,30],['Palm Angels',338,30],['Prada',33,30],['Rimowa',93,30],['Louis Vuitton',837,15],['Hermès',18,15],['Hermès',49,15],['Chrome Hearts',12,15]]){
+ for(const [brand,id,rate] of [['Chanel',25,10],['Dior',542,10],['Dior',15,30],['Dior × Stone Island',879,30],['Brioni',302,30],['Moncler × Mercedes-Benz',285,30],['Nike',277,30],['Kith × BMW',131,30],['On',213,30],['On × Kith',215,30],['On × Loewe',355,30],['Palm Angels',338,30],['Prada',33,30],['Rimowa',93,30],['Louis Vuitton',837,15],['Hermès',18,15],['Hermès',49,15],['Chrome Hearts',12,15]]){
   for(const tier of [30,40,50]){
    const p={...base,brand,id};
    assert.equal(pricing.fixedRate(p),rate);
    assert.equal(pricing.offer(p,tier,pricing.saleSchedule.startsAt).price,Math.round(125*(100-rate)/100));
   }
  }
- for(const brand of ['Adidas','Burberry','Givenchy','Kiton','Lacoste','Maison Margiela','Salomon × Maison Margiela','On × Loewe']){
+ for(const brand of ['Adidas','Burberry','Givenchy','Kiton','Lacoste','Maison Margiela','Salomon × Maison Margiela']){
   for(const tier of [30,40,50]){
    const p={...base,brand};
    assert.equal(pricing.fixedDeal(p),null);

@@ -54,7 +54,7 @@
      <div><b>10%</b> · ${en?'Chanel and the Dior Advent Calendar':'Chanel и адвент-календарь Dior'}</div>
      <div><b>15%</b> · Hermès, Chrome Hearts, Louis Vuitton</div>
      <div><b>30%</b> · Brioni, Dior, Kith × BMW, Moncler, Nike, On, Palm Angels, Prada, RIMOWA</div>
-     <div>${en?'Dior × Stone Island also has a fixed 30% discount. On × Loewe follows the regular sale tiers.':'У Dior × Stone Island также 30%. Для On × Loewe действуют общие условия акции.'}</div></footer>
+     <div>${en?'The 30% rate includes Dior × Stone Island and On collaborations.':'Скидка 30% также действует на Dior × Stone Island и коллаборации On.'}</div></footer>
    </div></div></details>`;
  }
  function salePage(lang,phase=saleSchedule.phase()){
