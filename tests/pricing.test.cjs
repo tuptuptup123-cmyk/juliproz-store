@@ -70,10 +70,12 @@ test('cart campaign tiers use the displayed selling price, never the retail refe
  const {startsAt,endsAt}=pricing.saleSchedule;
  for(const [units,story,rate,price] of [[1,false,30,88],[2,false,30,88],[3,false,40,75],[4,false,40,75],[1,true,50,63],[3,true,50,63]]){
   assert.equal(pricing.cartRate(units,story),rate);
-  const result=pricing.offer(item,rate,startsAt);
-  assert.equal(result.price,price);assert.equal(result.original_price,125);
+  for(const now of [startsAt-1,startsAt]){
+   const result=pricing.offer(item,rate,now);
+   assert.equal(result.price,price);assert.equal(result.original_price,125);
+  }
  }
- for(const now of [startsAt-1,endsAt,endsAt+1]){
+ for(const now of [endsAt,endsAt+1]){
   const result=pricing.offer(item,50,now);assert.equal(pricing.unitAmount(result),125);assert.equal(result.original_price,400);
  }
  for(const fields of [{campaign_sale:false},{on_commission:true},{available:false}]){
@@ -120,8 +122,8 @@ test('campaign cards show just the first and final prices while checkout uses th
   for(const now of [startsAt-1,startsAt]){
    const html=render(item,rate,now);
    assert.deepEqual(html.match(/€ [\d.]+/g),['€ 570','€ '+final]);
-   assert.equal(html.includes('После старта SALE'),now<startsAt);
-   assert.equal(pricing.unitAmount(pricing.offer(item,rate,now)),now<startsAt?500:final);
+   assert.doesNotMatch(html,/После старта SALE|When SALE starts/);
+   assert.equal(pricing.unitAmount(pricing.offer(item,rate,now)),final);
   }
  }
  for(const [brand,price] of [['Gucci',350],['Dior',350],['Chanel',450],['Chrome Hearts',450],['Hermès',450],['Dior × Stone Island',400]]){
@@ -146,6 +148,14 @@ test('new fixed brands and the Dior advent calendar keep their own percentages a
    assert.equal(pricing.fixedDeal(p),null);
    assert.equal(pricing.offer(p,tier,pricing.saleSchedule.startsAt).price,Math.round(125*(100-tier)/100));
   }
+ }
+});
+
+test('Saint Laurent loafers keep 30% while the brand’s other pieces follow the cart tier',()=>{
+ const item={id:34,brand:'Saint Laurent',name:'Лоферы Le Loafer',price:990,fulfillment_status:'in_stock',campaign_sale:true};
+ for(const tier of [30,40,50]){
+  assert.equal(pricing.offer(item,tier,pricing.saleSchedule.startsAt).price,693);
+  assert.equal(pricing.offer({...item,name:'Джинсы'},tier,pricing.saleSchedule.startsAt).tier_percent,tier);
  }
 });
 
