@@ -6,7 +6,7 @@ const {createOutbox}=require('../server/telegram-outbox.cjs');
 const env={VERCEL_ENV:'production',TELEGRAM_BOT_TOKEN:'123456789:'+'x'.repeat(35),TELEGRAM_LIMIT_SECRET:'1'.repeat(64)};
 const update=text=>({update_id:23,message:{message_id:1,from:{id:42,is_bot:false},chat:{id:42,type:'private'},text}});
 const requestCard={method:'sendProductCard',chat_id:42,product_id:'501'};
-const product={id:501,brand:'Hermès',name:'Haccess',image_url:'images/product.jpg',available:true,price:14500,currency:'EUR',internal_note:'PRIVATE',purchase_price:100};
+const product={id:501,brand:'Hermès',name:'Haccess',fulfillment_status:'in_stock',image_url:'images/product.jpg',available:true,price:14500,currency:'EUR',internal_note:'PRIVATE',purchase_price:100};
 test('only an explicit private start payload requests a card, with recipient from verified update',()=>{
  assert.deepEqual(messageResponse(update('/start share_501')),requestCard);
  assert.deepEqual(messageResponse(update('/start@JuliProzBot share_501')),requestCard);
@@ -20,19 +20,19 @@ test('resolves only a public product and constructs a photo card without client 
  assert.equal(card.caption,'Hermès — Haccess\nЦена: € 14\u00a0500\nАртикул: 501\nhttps://t.me/JuliProzBot/shop?startapp=p_501');
  assert.equal(card.reply_markup.inline_keyboard[0][0].url,'https://t.me/JuliProzBot/shop?startapp=p_501');
  assert.doesNotMatch(JSON.stringify(card),/PRIVATE|purchase_price|evil/);assert.ok(call.url.includes('available=eq.true'));assert.equal(call.options.redirect,'error');assert.equal(call.options.headers.Authorization,undefined);
- assert.equal(new URL(call.url).searchParams.get('select'),'id,brand,name,image_url,available,price,currency,campaign_sale');
+ assert.equal(new URL(call.url).searchParams.get('select'),'id,brand,name,image_url,available,price,currency,category,size,stock_quantities,fulfillment_status,reserved,on_commission,campaign_sale');
 });
 test('card uses the current public euro price with storefront rounding and price-on-request fallback',async()=>{
  for(const [change,expected] of [
   [{price:299.6,original_price:450,purchase_price:150,actual_sale_price:200},'Цена: € 300'],
-  [{price:62.5,campaign_sale:true},'Цена: € 62,50'],
+  [{price:125,campaign_sale:true},'Цена: € 106,25'],
   [{price:'1250',currency:'€'},'Цена: € 1\u00a0250'],
   [{price:1250,currency:null},'Цена: € 1\u00a0250'],
   [{price:null},'Цена по запросу'],[{price:''},'Цена по запросу'],
   [{price:-1},'Цена по запросу'],[{price:'invalid'},'Цена по запросу'],
   [{currency:'USD'},'Цена по запросу']
  ])for(const image_url of ['images/product.jpg',null]){
-  const card=await productCard({...requestCard,price:99999},async()=>Response.json([{...product,...change,image_url}]));
+  const card=await productCard({...requestCard,price:99999},async()=>Response.json([{...product,...change,image_url}]),Date.parse('2026-11-30T12:00:00Z'));
   assert.equal(card.caption||card.text,'Hermès — Haccess\n'+expected+'\nАртикул: 501\nhttps://t.me/JuliProzBot/shop?startapp=p_501');
  }
 });

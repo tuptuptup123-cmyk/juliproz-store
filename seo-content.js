@@ -2,23 +2,7 @@
 (function(root){
  'use strict';
  const origin='https://www.juliproz.com';
- const saleSchedule={
-  startsAt:Date.parse('2026-11-30T16:00:00+08:00'),
-  endsAt:Date.parse('2026-12-01T16:00:00+08:00'),
-  phase(now=Date.now()){
-   if(now<this.startsAt)return 'upcoming';
-   return now<this.endsAt?'live':'ended';
-  },
-  remaining(now){
-   const seconds=Math.max(0,Math.ceil((this.endsAt-now)/1000));
-   return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60]
-    .map(value=>String(value).padStart(2,'0')).join(':');
-  },
-  nextChange(now=Date.now()){
-   if(now<this.startsAt)return this.startsAt;
-   return now<this.endsAt?this.endsAt:null;
-  }
- };
+ const saleSchedule=(typeof module==='object'?require('./product-pricing.js'):root.ProductPricing).saleSchedule;
  const brands=[
   ['hermes','Hermès','Сумки, обувь и аксессуары Hermès','Hermès bags, shoes and accessories'],
   ['chanel','Chanel','Сумки, обувь и аксессуары Chanel','Chanel bags, shoes and accessories'],
@@ -58,7 +42,7 @@
   return `<span class="sale-countdown" role="timer" aria-label="${lang==='en'?'Time remaining':'До конца распродажи'}" hidden></span>`;
  }
  function salePage(lang,phase=saleSchedule.phase()){
-  const details=phase==='ended'?`<p>${lang==='en'?'The sale has ended.':'Распродажа завершена.'}</p>`:saleTimer(lang);
+  const details=phase==='ended'?`<p>${lang==='en'?'The sale has ended.':'Распродажа завершена.'}</p>`:saleTimer(lang)+`<p class="sale-terms">${lang==='en'?'30% off one sale item, 40% off two or more, or 50% off with a verified @juli.proz Story mention. Fixed discounts apply to Dior (30%), Hermès and Chrome Hearts (15%).':'Одна вещь из SALE — скидка 30%, две и больше — 40%. За отметку @juli.proz в сторис — 50% после проверки менеджером. На Dior скидка всегда 30%, на Hermès и Chrome Hearts — 15%.'}</p>`;
   return `<div class="sale-page-intro"><h1>SALE</h1>${details}</div>`;
  }
  const api={origin,brands,pages,page,language,url,salePage,saleTimer,saleSchedule};root.SeoContent=api;if(typeof module==='object')module.exports=api;

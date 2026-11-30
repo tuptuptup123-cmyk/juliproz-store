@@ -67,9 +67,9 @@ test('Outlet and brand guides are readable without JavaScript and expose only th
 test('SALE selection includes discounted subcategories and aliases, excluding full-price and unavailable pieces',()=>{
  const sale=require('../sale-collections.js');
  const saleRows=[
-  {id:101,brand:'Gucci',name:'Куртка',category:'Куртки',price:500,original_price:1000,available:true},
-  {id:102,brand:'Gucci',name:'Обувь',category:'Обувь',price:300,original_price:600,available:true},
-  {id:103,brand:'Loro Piana',name:'Кепка',category:'Кепки',price:100,original_price:200,available:true},
+  {id:101,campaign_sale:true,fulfillment_status:'in_stock',brand:'Gucci',name:'Куртка',category:'Куртки',price:500,original_price:1000,available:true},
+  {id:102,campaign_sale:true,fulfillment_status:'in_stock',brand:'Gucci',name:'Обувь',category:'Обувь',price:300,original_price:600,available:true},
+  {id:103,campaign_sale:true,fulfillment_status:'in_stock',brand:'Loro Piana',name:'Кепка',category:'Кепки',price:100,original_price:200,available:true},
   {id:104,brand:'Gucci',name:'Без скидки',category:'Куртки',price:500,available:true},
   {id:105,brand:'Gucci',name:'Продано',category:'Куртки',price:500,original_price:1000,available:false},
   {id:106,brand:'Gucci',name:'Цена по запросу',category:'Куртки',price:null,original_price:1000,available:true}
@@ -87,7 +87,7 @@ test('SALE selection includes discounted subcategories and aliases, excluding fu
 test('Balenciaga campaign lists public offers in both languages until the deadline',async()=>{
  const promotion=require('../home-buyer.js');
  const {salePage,saleSchedule}=require('../seo-content.js');
- const discounted={...rows[0],brand:'Balenciaga × Adidas',price:250,original_price:500,campaign_sale:true};
+ const discounted={...rows[0],brand:'Balenciaga × Adidas',category:'Обувь',fulfillment_status:'in_stock',price:250,original_price:500,campaign_sale:true};
  const rewrite=require('../vercel.json').rewrites.find(route=>route.source==='/sale');
  assert.equal(rewrite.destination,'/api/site-page?page=sale');
  for(const lang of ['ru','en']){
@@ -106,7 +106,7 @@ test('Balenciaga campaign lists public offers in both languages until the deadli
   assert.ok(promotion.render(lang,'',saleSchedule.startsAt-1).includes(link));
   assert.ok(promotion.render(lang,'',saleSchedule.endsAt-1).includes(link));
   assert.ok(!promotion.render(lang,'',saleSchedule.endsAt).includes(link));
-  const data=[discounted,{...rows[1],price:100,original_price:200,campaign_sale:true},{...rows[1],id:44,brand:'Prada',price:140,original_price:200}];
+  const data=[discounted,{...rows[1],category:'Обувь',name:'Кеды',fulfillment_status:'in_stock',price:100,original_price:200,campaign_sale:true},{...rows[1],id:44,brand:'Prada',price:140,original_price:200}];
   const handler=site.createHandler({request:async()=>Response.json(data),readTemplate:async()=>template});
   const res=response();await handler({method:'GET',url:rewrite.destination+'&lang='+lang},res);
   assert.equal(res.statusCode,200);

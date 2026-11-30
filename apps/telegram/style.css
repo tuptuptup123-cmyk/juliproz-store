@@ -1044,3 +1044,6 @@ body:has(#catalogAntiScam[open]) #analyticsConsent{visibility:hidden;pointer-eve
  .catalog-head>.catalog-sort{margin:0;justify-self:start}
  .catalog-head>.reset{justify-self:end}
 }
+
+.cart-summary .cart-story{display:flex;align-items:center;gap:.65rem;min-height:44px;font-size:1rem;cursor:pointer}
+.cart-story input[type=checkbox]{flex:0 0 auto;width:18px;height:18px;accent-color:#111}
