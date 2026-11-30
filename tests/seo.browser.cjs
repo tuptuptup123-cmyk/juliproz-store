@@ -19,7 +19,7 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
   const violations=await page.evaluate(async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return r.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}))});
   assert.deepEqual(violations,[],'Homepage accessibility '+language+' '+width);
  }
- await page.clock.install({time:new Date('2026-11-30T15:50:00+08:00')});
+ await page.clock.install({time:new Date(require('../product-pricing.js').saleSchedule.startsAt-10*60*1000)});
  const homeRequests=[];page.on('request',r=>{if(/\/images\/home-(boutique|lifestyle)(?:-\d+\.webp|\.jpg)/.test(r.url()))homeRequests.push(r.url())});
  await page.goto(origin+'/catalog?lang=en');await page.locator('html:not([data-server-view])').waitFor();
  assert.equal(homeRequests.length,0,'Hidden homepage photos must not download in the catalogue');
