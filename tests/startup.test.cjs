@@ -56,7 +56,7 @@ test('late Telegram launch switches untouched Home to the catalogue and honours 
 
 
 test('SALE paints the Balenciaga offer from cache and reconciles it with fresh products',async()=>{
- const offer={...product,id:14,brand:'Balenciaga × Adidas',name:'Campaign item',price:160,original_price:220};
+ const offer={...product,id:14,brand:'Balenciaga × Adidas',name:'Campaign item',price:110,original_price:220,campaign_sale:true};
  const app=setup(JSON.stringify({savedAt:Date.now(),products:[product,offer]}),'',{kind:'sale'});
  app.window.SeoContent.saleSchedule.phase=()=>'live';
  app.run('render()');

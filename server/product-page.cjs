@@ -1,11 +1,11 @@
 'use strict';
 const fs=require('node:fs/promises'),path=require('node:path'),config=require('../config.js'),pricing=require('../product-pricing.js'),sizes=require('../product-sizes.js'),seo=require('./seo.cjs');
-const {escape}=seo,origin=seo.origin,fields='id,brand,name,name_en,description_en,description,category,size,price,original_price,currency,image_url,photos,available,reserved,fulfillment_status,product_condition,stock_quantities,wear_condition';
+const {escape}=seo,origin=seo.origin,fields='id,brand,name,name_en,description_en,description,category,size,price,original_price,currency,image_url,photos,available,reserved,fulfillment_status,product_condition,stock_quantities,wear_condition,campaign_sale';
 const {photo}=require('./public-product-image.cjs'),catalogSEO=require('../catalog-seo.js');
 function render(template,p,lang='ru'){
  lang=seo.language(lang);const route='/product/'+p.id,canonical=seo.url(route,lang),titles={},descriptions={};
  for(const language of ['ru','en']){titles[language]=[p.brand,seo.productCopy(p,'name',language)].filter(Boolean).join(' — ').slice(0,240);descriptions[language]=(seo.productCopy(p,'description',language)||titles[language])}
- const title=titles[lang],description=descriptions[lang],images=[...new Set([p.image_url,...(Array.isArray(p.photos)?p.photos:[])].map(photo).filter(Boolean))].slice(0,8),price=pricing.amount(p.price,p.currency);
+ const title=titles[lang],description=descriptions[lang],images=[...new Set([p.image_url,...(Array.isArray(p.photos)?p.photos:[])].map(photo).filter(Boolean))].slice(0,8),price=pricing.unitAmount(p);
  const available=p.reserved?'OutOfStock':p.fulfillment_status==='on_order'?'PreOrder':sizes.stockUnits(p)>0?'InStock':'OutOfStock';
  const schema={...catalogSEO.properties(p,lang,v=>seo.translate(v,lang)),'@context':'https://schema.org','@type':'Product',name:title,sku:String(p.id),url:canonical,description,brand:{'@type':'Brand',name:p.brand},...(images.length?{image:images}:{}),itemCondition:p.product_condition==='new'||!p.product_condition?'https://schema.org/NewCondition':'https://schema.org/UsedCondition'};
  // No fabricated price, ratings or reference numbers. Price-on-request has no Offer.
