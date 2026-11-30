@@ -11,7 +11,7 @@ const server=http.createServer((req,res)=>{let file=path.join(root,decodeURIComp
  assert.equal(liveResponse.status,200);const live=await liveResponse.json();assert.ok(live.length>0);live.unshift({...live[0],id:900004,brand:'Synthetic test brand',name:'Synthetic sale verification piece',size:'One Size',currency:'EUR',price:800,original_price:1000,product_condition:'pre_owned',wear_condition:'gently_used',gender:'unisex'});assert.ok(live.every(p=>p.fulfillment_status==='in_stock'||p.fulfillment_status==='on_order'));
  for(const viewport of [{width:390,height:844},{width:400,height:620},{width:1280,height:900}]){
   const name=viewport.width===400?'telegram-desktop':viewport.width<800?'mobile':'desktop',context=await browser.newContext({viewport,isMobile:name==='mobile',hasTouch:name==='mobile'}),page=await context.newPage();context.setDefaultTimeout(15000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.clock.setFixedTime(new Date('2026-12-01T12:00:00+08:00'));
+  await page.clock.setFixedTime(new Date('2026-12-02T12:00:00+08:00'));
   // Use the same committed image bytes without depending on remote CDN requests.
   await page.route('https://juliproz-store.vercel.app/images/**',route=>{const file=path.resolve(root,'.'+new URL(route.request().url()).pathname);return file.startsWith(root+path.sep)&&fs.existsSync(file)?route.fulfill({contentType:types[path.extname(file)]||'application/octet-stream',body:fs.readFileSync(file)}):route.continue()});
   // Freeze the fetched catalogue so concurrent admin inserts cannot change counts mid-test.

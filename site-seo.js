@@ -57,11 +57,16 @@
   if(next!==current)history[replace?'replaceState':'pushState']({tab},'',next);
  }
  function setHTML(el,key,html){if(el&&el.dataset.renderKey!==key){el.innerHTML=html;el.dataset.renderKey=key}}
+ function updateSalePage(){
+  const phase=content.saleSchedule.phase(),lang=language();
+  setHTML(document.getElementById('webSalePage'),lang+'|'+phase,content.salePage(lang,phase));
+ }
+ document.addEventListener('sale-phase-change',()=>{if(data.kind==='sale')updateSalePage()});
  let outletRows=null;
  function sync(state,rows=null){
   if(rows!==null)outletRows=rows;
   const lang=language(),inCatalog=['catalog','hermes','chanel','watches','jewellery'].includes(state.tab);
-  if(state.tab==='sale')setHTML(document.getElementById('webSalePage'),lang,content.salePage(lang));
+  if(state.tab==='sale')updateSalePage();
   if(serverRendered&&inCatalog&&data.kind==='catalog'){
    const url=new URL(location.href);url.searchParams.delete('sale');url.searchParams.delete('collection');url.searchParams.delete('category');url.searchParams.delete('gender');url.searchParams.delete('department');
    if(state.tab==='watches')url.searchParams.set('category','watches');

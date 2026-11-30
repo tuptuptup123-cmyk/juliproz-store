@@ -1,6 +1,7 @@
 /* Public homepage content, shared by the browser and the indexable HTML response. */
 (function(root){
  'use strict';
+ const {saleSchedule}=typeof module==='object'&&module.exports?require('./seo-content.js'):root.SeoContent;
  const copy={
   ru:{
    categories:['Для женщин','Для мужчин','Сумки','Часы'],categoriesLabel:'Разделы каталога',
@@ -86,9 +87,9 @@
    ${bags?`<a class="home-collection-link" href="/catalog?category=bags${en?'&amp;lang=en':''}">${en?'Shop all bags':'Смотреть все сумки'}</a>`:''}
   </section>`;
  }
- function render(language='ru',prefix=''){
+ function render(language='ru',prefix='',now=Date.now()){
   const en=language==='en',c=copy[en?'en':'ru'],id=escape(prefix),contact=en?'https://wa.me/message/LX6SBE3QCQXKG1':'https://t.me/juliproz';
-  const promotion=`<a class="home-sale-banner" href="/sale${en?'?lang=en':''}" data-no-translate><span class="home-sale-name">${en?'Black Monday':'Чёрный понедельник'}</span><span class="home-sale-word">SALE</span><span class="home-sale-action">${en?'View sale':'Открыть'}</span></a>`;
+  const promotion=saleSchedule.phase(now)==='ended'?'':`<a class="home-sale-banner" href="/sale${en?'?lang=en':''}" data-no-translate><span class="home-sale-name">${en?'Black Monday':'Чёрный понедельник'}</span><span class="home-sale-word">SALE</span><span class="home-sale-action">${en?'View sale':'Открыть'}</span></a>`;
   return promotion+`<nav class="home-buyer-categories" aria-label="${c.categoriesLabel}">${categories.map(({image,href},index)=>{
    const url=en?href+(href.includes('?')?'&':'?')+'lang=en':href;
    return `<a class="home-category-card" href="${escape(url)}"><img src="/images/home-categories/${image}.webp" width="1200" height="384" alt="" loading="${index===0?'eager':'lazy'}" decoding="async"><span>${c.categories[index]}</span></a>`;
@@ -110,5 +111,8 @@
   el.dispatchEvent(new Event('home-content-updated'));
  }
  update();document.addEventListener('site-language-change',update);
+ document.addEventListener('sale-phase-change',()=>{
+  if(saleSchedule.phase()==='ended')document.querySelectorAll('.home-sale-banner').forEach(link=>link.remove());
+ });
  root.addEventListener('storage',event=>{if(event.key==='jpWebsiteLanguageV1')update()});
 })(typeof window==='object'?window:globalThis);

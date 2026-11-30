@@ -4,26 +4,27 @@
  if(!nav)return;
  const sale=nav.querySelector('[data-tab="sale"]');
  const about=nav.querySelector('[data-tab="about"]');
- if(sale&&about){
-  const starts=Date.parse('2026-11-30T00:00:00+08:00');
-  const ends=Date.parse('2026-12-01T00:00:00+08:00');
-  let timer;
+ const schedule=window.SeoContent?.saleSchedule;
+ if(sale&&about&&schedule){
+  let timer,previousPhase;
   function syncSale(){
    clearTimeout(timer);
-   const now=Date.now(),active=now>=starts&&now<ends;
-   const losingFocus=document.activeElement===(active?about:sale);
-   sale.hidden=!active;
-   about.hidden=active;
-   if(losingFocus)(active?sale:about).focus({preventScroll:true});
-   const next=now<starts?starts:ends;
-   if(now<next)timer=setTimeout(syncSale,Math.min(next-now,2147483647));
+   const now=Date.now(),phase=schedule.phase(now),showSale=phase!=='ended';
+   const losingFocus=document.activeElement===(showSale?about:sale);
+   sale.hidden=!showSale;
+   about.hidden=showSale;
+   if(losingFocus)(showSale?sale:about).focus({preventScroll:true});
+   if(previousPhase!==undefined&&phase!==previousPhase)document.dispatchEvent(new Event('sale-phase-change'));
+   previousPhase=phase;
+   const next=schedule.nextChange(now);
+   if(next!==null)timer=setTimeout(syncSale,Math.min(next-now,2147483647));
   }
   syncSale();
   window.addEventListener('pageshow',syncSale);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncSale()});
  }
  function revealActive(){
-  const active=nav.querySelector('[data-tab][aria-current="page"]');
+  const active=nav.querySelector('[data-tab]:not([hidden])[aria-current="page"]');
   if(!active||nav.scrollWidth<=nav.clientWidth)return;
   const bounds=nav.getBoundingClientRect(),item=active.getBoundingClientRect();
   if(item.left<bounds.left||item.right>bounds.right)nav.scrollTo({left:nav.scrollLeft+item.left+item.width/2-bounds.left-nav.clientWidth/2,behavior:'instant'});
