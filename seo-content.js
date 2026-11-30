@@ -50,7 +50,7 @@
     <dl><div><dt>−30%</dt><dd>${en?'1 or 2 sale items':'1–2 вещи из SALE'}</dd></div>
     <div><dt>−40%</dt><dd>${en?'3 or more sale items in your cart':'От 3 вещей из SALE в корзине'}</dd></div>
     <div class="sale-fixed-terms"><dt>${en?'Fixed discount':'Фиксированная скидка'}*</dt><dd>
-     Chanel · Chrome&nbsp;Hearts · Hermès · Louis&nbsp;Vuitton · Dior
+     Chanel · Chrome&nbsp;Hearts · Hermès · Louis&nbsp;Vuitton · Dior (−10%)
      <span>${en?'* These pieces count towards the three-item sale offer. Their discount stays the same, including when you share a Story.':'* Эти вещи учитываются при подсчёте трёх товаров из SALE в корзине. Скидка на них сохраняется и при публикации сторис.'}</span></dd></div>
     <div><dt>−50%</dt><dd>${en?'For a Story about the sale':'За сторис о распродаже'}<span>${story} <a href="${origin}/">juliproz.com</a>. ${proof}</span></dd></div></dl>
    </div></div></details>`;

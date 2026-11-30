@@ -114,8 +114,8 @@ run('cart=cart.filter(r=>r.id==="951");renderCart()');assert.equal(run('cartTota
 assert.equal(run('cartTotals().totals[0].price'),270);assert.doesNotMatch(get('cartContent').innerHTML,/data-cart-story/);
 rows[0]={...rows[0],brand:'Dior × Stone Island'};context.fixture=rows;
 run('products=fixture;openProduct(950);addToCart();storyRequested=true;renderCart()');
-assert.equal(run('cartTotals().totals[0].price'),370);
-assert.deepEqual(JSON.parse(run('JSON.stringify(cartTotals().lines.map(l=>l.rate))')),[10,20]);
+assert.equal(run('cartTotals().totals[0].price'),383);
+assert.deepEqual(JSON.parse(run('JSON.stringify(cartTotals().lines.map(l=>l.rate))')),[10,10]);
 assert.doesNotMatch(get('cartContent').innerHTML,/data-cart-story/);
 // Static Sell and empty Cart must not access hidden catalogue card data.
 run("cart=[];products=[{id:999,get name(){throw Error('Hidden catalogue was rendered')}}];setTab('sell');setTab('services');setTab('cart');state.favorites.clear();setTab('favorites')");assert.equal(run('state.tab'),'favorites');

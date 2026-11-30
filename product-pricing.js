@@ -51,15 +51,14 @@
     prada:{label:'Prada',rate:30},
     rimowa:{label:'RIMOWA',rate:30},
     zilli:{label:'Zilli',rate:30},
-    dior:{label:'Dior',rate:30}
+    dior:{label:'Dior',rate:10}
   };
   function fixedDeal(p){
     const brands=String(p?.brand||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/\s*×\s*|\s+x\s+/).map(b=>b.trim());
+    if(brands.includes('dior'))return fixedBrands.dior;
     if(brands.includes('saint laurent')&&/(?:лофер|\bloafers?\b)/i.test(String(p.name||'')))return {label:'Saint Laurent Le Loafer',rate:30};
-    if(brands.includes('dior')&&brands.includes('stone island'))return {label:'Dior × Stone Island',rate:20};
     if(brands.includes('salomon')&&brands.includes('maison margiela'))return {label:'Salomon × Maison Margiela',rate:30};
     if(brands.includes('kith')&&brands.includes('bmw'))return {label:'Kith × BMW',rate:30};
-    if(String(p?.id)==='542'&&brands.includes('dior'))return {label:'Dior Advent Calendar',rate:10};
     for(const brand of brands)if(Object.hasOwn(fixedBrands,brand))return fixedBrands[brand];
     return null;
   }

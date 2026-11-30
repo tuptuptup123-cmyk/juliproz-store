@@ -95,8 +95,8 @@ test('Chanel, Hermès and Chrome Hearts keep 10% off in every basket tier',()=>{
  }
 });
 
-test('Dior keeps 30% and Dior × Stone Island keeps 20% with multiple pieces or a Story',()=>{
- for(const [brand,price] of [['Dior',88],['Dior × Stone Island',100],['Stone Island x Dior',100]]){
+test('Dior and its collaborations keep 10% with multiple pieces or a Story',()=>{
+ for(const [brand,price] of [['Dior',113],['Dior × Stone Island',113],['Stone Island x Dior',113],['Prada x Dior',113]]){
   for(const rate of [30,40,50]){
    const p={brand,price:125,original_price:950,fulfillment_status:'in_stock',campaign_sale:true};
    assert.equal(pricing.offer(p,rate,pricing.saleSchedule.startsAt).price,price);
@@ -126,7 +126,7 @@ test('campaign cards show just the first and final prices while checkout uses th
    assert.equal(pricing.unitAmount(pricing.offer(item,rate,now)),final);
   }
  }
- for(const [brand,price] of [['Gucci',350],['Dior',350],['Chanel',450],['Chrome Hearts',450],['Hermès',450],['Dior × Stone Island',400]]){
+ for(const [brand,price] of [['Gucci',350],['Dior',450],['Chanel',450],['Chrome Hearts',450],['Hermès',450],['Dior × Stone Island',450]]){
   assert.deepEqual(render({...item,brand,original_price:null},30,startsAt).match(/€ [\d.]+/g),['€ 500','€ '+price]);
  }
  assert.equal(render(item,30,endsAt),null);assert.equal(render(item,0,startsAt-1),null);
@@ -135,7 +135,7 @@ test('campaign cards show just the first and final prices while checkout uses th
 
 test('new fixed brands and the Dior advent calendar keep their own percentages at all tiers',()=>{
  const base={price:125,currency:'EUR',available:true,fulfillment_status:'in_stock',campaign_sale:true};
- for(const [brand,id,rate] of [['Chanel',25,10],['Dior',542,10],['Dior',15,30],['Dior × Stone Island',879,20],['Brioni',302,30],['Moncler × Mercedes-Benz',285,30],['Nike',277,30],['Kith × BMW',131,30],['On',213,30],['On × Kith',215,30],['On × Loewe',355,30],['Palm Angels',338,30],['Prada',33,30],['Rimowa',93,30],['Zilli',208,30],['Salomon × Maison Margiela',323,30],['Louis Vuitton',837,15],['Hermès',18,10],['Hermès',49,10],['Chrome Hearts',12,10]]){
+ for(const [brand,id,rate] of [['Chanel',25,10],['Dior',542,10],['Dior',15,10],['Dior × Stone Island',879,10],['Brioni',302,30],['Moncler × Mercedes-Benz',285,30],['Nike',277,30],['Kith × BMW',131,30],['On',213,30],['On × Kith',215,30],['On × Loewe',355,30],['Palm Angels',338,30],['Prada',33,30],['Rimowa',93,30],['Zilli',208,30],['Salomon × Maison Margiela',323,30],['Louis Vuitton',837,15],['Hermès',18,10],['Hermès',49,10],['Chrome Hearts',12,10]]){
   for(const tier of [30,40,50]){
    const p={...base,brand,id};
    assert.equal(pricing.fixedRate(p),rate);
