@@ -50,8 +50,9 @@
     <dl><div><dt>−30%</dt><dd>${en?'1 or 2 sale items':'1–2 вещи из SALE'}</dd></div>
     <div><dt>−40%</dt><dd>${en?'3 or more sale items in your cart':'От 3 вещей из SALE в корзине'}</dd></div>
     <div class="sale-fixed-terms"><dt>${en?'Fixed discounts':'Фиксированные скидки'}</dt><dd>
-     ${en?'Sale items from Louis Vuitton, Chrome Hearts, Hermès and Dior count towards the three-item offer. Their discount stays the same, even with a Story.':'Вещи из SALE от Louis Vuitton, Chrome Hearts, Hermès и Dior учитываются в количестве вещей для скидки. Их скидка остаётся прежней и при покупке от трёх вещей, и при публикации сторис.'}
-     <span>${en?'For example, with Balenciaga slides, Gucci slides and a Hermès cardigan, both pairs get 40% off. The cardigan keeps its 15% discount.':'Например, если взять шлёпанцы Balenciaga, шлёпанцы Gucci и кардиган Hermès, обе пары будут со скидкой 40%, а кардиган — 15%.'}</span></dd></div>
+     Chanel, Chrome Hearts ${en?'and':'и'} Hermès — 10%. Louis Vuitton — 15%. Dior × Stone Island — 20%. Dior — 30% (${en?'Advent Calendar':'адвент-календарь'} — 10%).
+     <span>${en?'These sale items count towards the three-item offer. Their discount stays the same, even with a Story.':'Эти вещи из SALE учитываются для скидки от трёх вещей. Скидка на них остаётся фиксированной и при публикации сторис.'}</span>
+     <span>${en?'For example, with Balenciaga slides, Gucci slides and a Hermès cardigan, both pairs get 40% off. The cardigan keeps its 10% discount.':'Например, если взять шлёпанцы Balenciaga, шлёпанцы Gucci и кардиган Hermès, обе пары будут со скидкой 40%, а кардиган — 10%.'}</span></dd></div>
     <div><dt>−50%</dt><dd>${en?'For a Story about the sale':'За сторис о распродаже'}<span>${story} <a href="${origin}/">juliproz.com</a>. ${proof}</span></dd></div></dl>
    </div></div></details>`;
  }

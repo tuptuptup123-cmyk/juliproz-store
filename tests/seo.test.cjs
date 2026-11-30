@@ -113,8 +113,9 @@ test('Balenciaga campaign lists public offers in both languages until the deadli
    assert.ok(terms.includes(lang==='en'?'3 or more sale items':'От 3 вещей из SALE'));
    const headings=Array.from(terms.matchAll(/<dt>(.*?)<\/dt>/g),match=>match[1]);
    assert.equal(headings[2],lang==='en'?'Fixed discounts':'Фиксированные скидки');
-   assert.match(terms,/Louis Vuitton, Chrome Hearts, Hermès (?:и|and) Dior/);
-   assert.match(terms,/Balenciaga.*Gucci.*Hermès.*40%.*15%/);
+   assert.match(terms,/Chanel, Chrome Hearts (?:и|and) Hermès — 10%/);
+   assert.match(terms,/Louis Vuitton — 15%.*Dior × Stone Island — 20%/);
+   assert.match(terms,/Balenciaga.*Gucci.*Hermès.*40%.*10%/);
    assert.match(terms,/https:\/\/www\.juliproz\.com\//);
    assert.doesNotMatch(salePage(lang,phase).replace(/<details[\s\S]*?<\/details>/,''),/Hermès|Chrome Hearts|juli\.proz/i);
   }

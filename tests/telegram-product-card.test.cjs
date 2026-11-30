@@ -25,7 +25,7 @@ test('resolves only a public product and constructs a photo card without client 
 test('card uses the current public euro price with storefront rounding and price-on-request fallback',async()=>{
  for(const [change,expected] of [
   [{price:299.6,original_price:450,purchase_price:150,actual_sale_price:200},'Цена: € 300'],
-  [{price:125,campaign_sale:true},'Цена: € 106'],
+  [{price:125,campaign_sale:true},'Цена: € 113'],
   [{price:'1250',currency:'€'},'Цена: € 1\u00a0250'],
   [{price:1250,currency:null},'Цена: € 1\u00a0250'],
   [{price:null},'Цена по запросу'],[{price:''},'Цена по запросу'],

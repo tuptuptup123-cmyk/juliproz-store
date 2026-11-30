@@ -108,14 +108,14 @@ run('cart[0].quantity=1;storyRequested=false;products[0].reserved=true');assert.
 rows[0]={...rows[0],brand:'Balenciaga',reserved:false};
 rows[1]={...rows[1],brand:'Hermès',campaign_sale:true,on_commission:false};
 context.fixture=rows;run('products=fixture;storyRequested=false');
-assert.equal(run('cartTotals().totals[0].price'),343);
-run('storyRequested=true');assert.equal(run('cartTotals().totals[0].price'),318);
-run('cart=cart.filter(r=>r.id==="951");renderCart()');assert.equal(run('cartTotals().lines[0].rate'),15);
-assert.equal(run('cartTotals().totals[0].price'),255);assert.doesNotMatch(get('cartContent').innerHTML,/data-cart-story/);
+assert.equal(run('cartTotals().totals[0].price'),358);
+run('storyRequested=true');assert.equal(run('cartTotals().totals[0].price'),333);
+run('cart=cart.filter(r=>r.id==="951");renderCart()');assert.equal(run('cartTotals().lines[0].rate'),10);
+assert.equal(run('cartTotals().totals[0].price'),270);assert.doesNotMatch(get('cartContent').innerHTML,/data-cart-story/);
 rows[0]={...rows[0],brand:'Dior × Stone Island'};context.fixture=rows;
 run('products=fixture;openProduct(950);addToCart();storyRequested=true;renderCart()');
-assert.equal(run('cartTotals().totals[0].price'),343);
-assert.deepEqual(JSON.parse(run('JSON.stringify(cartTotals().lines.map(l=>l.rate))')),[15,30]);
+assert.equal(run('cartTotals().totals[0].price'),370);
+assert.deepEqual(JSON.parse(run('JSON.stringify(cartTotals().lines.map(l=>l.rate))')),[10,20]);
 assert.doesNotMatch(get('cartContent').innerHTML,/data-cart-story/);
 // Static Sell and empty Cart must not access hidden catalogue card data.
 run("cart=[];products=[{id:999,get name(){throw Error('Hidden catalogue was rendered')}}];setTab('sell');setTab('services');setTab('cart');state.favorites.clear();setTab('favorites')");assert.equal(run('state.tab'),'favorites');
