@@ -45,13 +45,14 @@
   const en=lang==='en';
   const story=en?'Post a screenshot of our website in your Story, announce the sale and add a link to':'Опубликуйте в сторис скриншот нашего сайта, напишите о распродаже и добавьте ссылку на';
   const proof=en?'Send the Story link or a screenshot to our team to confirm your discount.':'Для подтверждения пришлите менеджеру ссылку на сторис или её скриншот.';
-  return `<details class="sale-conditions"><summary>${en?'Get a bigger discount':'Получить скидку больше'}</summary>
+  return `<details class="sale-conditions"><summary>${en?'View offer details':'Подробнее об акции'}</summary>
    <div class="sale-conditions-surface"><div class="sale-conditions-box"><h2>${en?'Sale terms':'Условия распродажи'}</h2>
     <dl><div><dt>−30%</dt><dd>${en?'1 or 2 sale items':'1–2 вещи из SALE'}</dd></div>
     <div><dt>−40%</dt><dd>${en?'3 or more sale items in your cart':'От 3 вещей из SALE в корзине'}</dd></div>
     <div class="sale-fixed-terms"><dt>${en?'Fixed discount':'Фиксированная скидка'}*</dt><dd>
-     Chanel · Chrome&nbsp;Hearts · Hermès · Louis&nbsp;Vuitton · Dior (−10%)
-     <span>${en?'* These pieces count towards the three-item sale offer. Their discount stays the same, including when you share a Story.':'* Эти вещи учитываются при подсчёте трёх товаров из SALE в корзине. Скидка на них сохраняется и при публикации сторис.'}</span></dd></div>
+     −10% &nbsp; Chanel · Chrome&nbsp;Hearts · Hermès · Dior<br>
+     −15% &nbsp; Louis&nbsp;Vuitton
+     <span>${en?'* These pieces count towards the three-item sale offer. Their discount stays the same, including when you share a Story.':'* Эти вещи учитываются в акции «от трёх». Процент тот же и при публикации сторис.'}</span></dd></div>
     <div><dt>−50%</dt><dd>${en?'For a Story about the sale':'За сторис о распродаже'}<span>${story} <a href="${origin}/">juliproz.com</a>. ${proof}</span></dd></div></dl>
    </div></div></details>`;
  }
