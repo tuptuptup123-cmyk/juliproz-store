@@ -113,7 +113,12 @@ function money(p){
   if(p.price==null||p.price===''||!['EUR','€'].includes(p.currency||'EUR'))return '';
   return window.ProductPricing.euros(window.ProductPricing.unitAmount(p),window.SiteLanguage?.language==='en'?'en-GB':'ru-RU');
 }
-function priceMarkup(p,rate=30,now=Date.now()){p=window.ProductPricing.offer(p,rate,now);if(!['EUR','€'].includes(p.currency||'EUR'))return 'Цена по запросу';return window.ProductPricing.markup(p,money,esc,{showPercentage:false})||'Цена по запросу'}
+function priceMarkup(p,rate=30,now=Date.now()){
+  if(!['EUR','€'].includes(p.currency||'EUR'))return 'Цена по запросу';
+  const pricing=window.ProductPricing;
+  return pricing.campaignMarkup(p,money,esc,{rate,now,lang:window.SiteLanguage?.language})
+    ||pricing.markup(pricing.offer(p,rate,now),money,esc,{showPercentage:false})||'Цена по запросу';
+}
 function imageOf(p){return photosOf(p)[0]||""}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
 function matchesAvailability(p){return !state.fulfillment_status||(state.fulfillment_status==='on_order'?onOrder(p):!onOrder(p)&&!p.reserved&&ProductSizes.stockUnits(p)>0)}
@@ -149,7 +154,11 @@ function reconcileFilters(){
   if(state.size&&!valuesFor('size').includes(state.size))state.size=null;
 }
 let sortRevision=0;
-function priceForSort(p){return ['EUR','€'].includes(p.currency||'EUR')?window.ProductPricing.unitAmount(window.ProductPricing.offer(p)):null}
+function priceForSort(p,preview=false){
+  if(!['EUR','€'].includes(p.currency||'EUR'))return null;
+  const pricing=window.ProductPricing;
+  return pricing.unitAmount(preview?pricing.cardOffer(p):pricing.offer(p));
+}
 function brandSortKey(brand){
   return String(brand||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 }
@@ -162,7 +171,7 @@ function sortProducts(rows){
   return rows.slice().sort((a,b)=>{
     if(state.sort==='recommended'){const choice=Number(b.team_pick===true)-Number(a.team_pick===true);if(choice)return choice}
     if(state.sort==='recommended'||state.sort==='brand'){const order=compareBrands(a,b);if(order)return order}
-    if(state.sort==='price_asc'||state.sort==='price_desc'){const x=priceForSort(a),y=priceForSort(b);if(x===null||y===null)return x===y?0:x===null?1:-1;return state.sort==='price_asc'?x-y:y-x}
+    if(state.sort==='price_asc'||state.sort==='price_desc'){const x=priceForSort(a,true),y=priceForSort(b,true);if(x===null||y===null)return x===y?0:x===null?1:-1;return state.sort==='price_asc'?x-y:y-x}
     if(state.sort==='discount'){const x=window.ProductPricing.discount(window.ProductPricing.offer(a)),y=window.ProductPricing.discount(window.ProductPricing.offer(b));return (y?(y.original-y.current)/y.original:0)-(x?(x.original-x.current)/x.original:0)}
     return (Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0);
   });

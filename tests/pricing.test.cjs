@@ -110,3 +110,23 @@ test('campaign visibility follows the current public stock, sale status and prod
   assert.equal(pricing.offer({...item,...changed},50,pricing.saleSchedule.startsAt).price,250);
  }
 });
+
+test('campaign cards show just the first and final prices while checkout uses the second price',()=>{
+ const item={brand:'Amiri',price:500,original_price:570,currency:'EUR',fulfillment_status:'in_stock',campaign_sale:true};
+ const {startsAt,endsAt}=pricing.saleSchedule;
+ const format=p=>'€ '+pricing.unitAmount(p);
+ const render=(p,rate,now)=>pricing.campaignMarkup(p,format,s=>s,{rate,now});
+ for(const [rate,final] of [[30,350],[40,300],[50,250]]){
+  for(const now of [startsAt-1,startsAt]){
+   const html=render(item,rate,now);
+   assert.deepEqual(html.match(/€ [\d.]+/g),['€ 570','€ '+final]);
+   assert.equal(html.includes('После старта SALE'),now<startsAt);
+   assert.equal(pricing.unitAmount(pricing.offer(item,rate,now)),now<startsAt?500:final);
+  }
+ }
+ for(const [brand,price] of [['Gucci',350],['Dior',350],['Chrome Hearts',425],['Hermès',425]]){
+  assert.deepEqual(render({...item,brand,original_price:null},30,startsAt).match(/€ [\d.]+/g),['€ 500','€ '+price]);
+ }
+ assert.equal(render(item,30,endsAt),null);assert.equal(render(item,0,startsAt-1),null);
+ assert.equal(render({...item,on_commission:true},30,startsAt),null);
+});
