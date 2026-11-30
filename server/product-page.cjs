@@ -1,8 +1,9 @@
 'use strict';
 const fs=require('node:fs/promises'),path=require('node:path'),config=require('../config.js'),pricing=require('../product-pricing.js'),sizes=require('../product-sizes.js'),seo=require('./seo.cjs');
-const {escape}=seo,origin=seo.origin,fields='id,brand,name,name_en,description_en,description,category,size,price,original_price,currency,image_url,photos,available,reserved,fulfillment_status,product_condition,stock_quantities,wear_condition,on_commission,campaign_sale';
+const {escape,origin}=seo;
+const {FIELDS,publicProduct}=require('./public-catalog.cjs');
 const {photo}=require('./public-product-image.cjs'),catalogSEO=require('../catalog-seo.js');
-function render(template,p,lang='ru',now=Date.now()){
+function render(template,p,lang='ru',now=Date.now(),variants=[p]){
  lang=seo.language(lang);const route='/product/'+p.id,canonical=seo.url(route,lang),titles={},descriptions={};
  for(const language of ['ru','en']){titles[language]=[p.brand,seo.productCopy(p,'name',language)].filter(Boolean).join(' — ').slice(0,240);descriptions[language]=(seo.productCopy(p,'description',language)||titles[language])}
  const display=pricing.offer(p,30,now);
@@ -23,7 +24,11 @@ function render(template,p,lang='ru',now=Date.now()){
  const visiblePrice=pricing.campaignMarkup(p,item=>pricing.unitAmount(item)+' €',escape,{now,lang})
   ??(price===null?(lang==='en'?'Price on request':'Цена по запросу'):escape(price)+' €');
  const article=`<article id="serverProduct" class="server-product" data-no-translate>${seo.nav(lang)}<nav class="seo-languages" aria-label="${lang==='en'?'Language':'Язык'}"><a lang="ru" href="${seo.url(route,'ru')}">RU</a><a lang="en" href="${seo.url(route,'en')}">EN</a></nav><h1>${escape(title)}</h1>${campaign?'<span class="campaign-sale-badge">SALE</span>':''}${catalogSEO.linksHTML(p,lang)}${images[0]?`<img src="${escape(images[0])}" alt="${escape(title)}" width="640" height="640">`:''}<p>${escape(description)}</p>${catalogSEO.factsHTML(p,lang,v=>seo.translate(v,lang))}<p>${escape(seo.translate(p.size||'',lang))}</p><p>${visiblePrice} · ${status}</p>${purchaseTerms}<a class="seo-contact" href="${lang==='en'?'https://wa.me/971585394347?text='+encodeURIComponent('Hello! I am interested in '+title+' '+canonical):'https://t.me/juliproz?text='+encodeURIComponent('Здравствуйте! Меня интересует '+title+' '+canonical)}">${lang==='en'?'Ask about this piece':'Уточнить у менеджера'}</a></article>`;
- return html.replace(/<body[^>]*>/i,m=>m+article);
+ const detailRows=variants.filter(row=>row.available===true).map(row=>({
+  ...publicProduct(row),image_url:photo(row.image_url),photos:(Array.isArray(row.photos)?row.photos:[]).map(photo).filter(Boolean)
+ }));
+ const data='<script id="productDetailData" type="application/json">'+seo.json(detailRows)+'</script>';
+ return html.replace(/<body[^>]*>/i,m=>m+article+data);
 }
 function unavailable(lang){
  const title=lang==='en'?'This piece is no longer in the collection.':'Этой вещи сейчас нет в каталоге.';
@@ -35,10 +40,13 @@ function createHandler({request=fetch,readTemplate=()=>fs.readFile(path.join(__d
   if(!['GET','HEAD'].includes(req.method)){res.statusCode=405;return res.end()}
   const input=new URL(req.url,origin),id=input.searchParams.get('id'),lang=seo.language(input.searchParams.get('lang'));if(!/^[1-9]\d{0,17}$/.test(id||'')||input.searchParams.getAll('id').length!==1||input.searchParams.getAll('lang').length>1){res.statusCode=404;return res.end('Not found')}
   try{
-   const r=await request(config.url+'/rest/v1/products?select='+fields+'&id=eq.'+id+'&available=eq.true&limit=1',{headers:{apikey:config.key},redirect:'error',signal:AbortSignal.timeout(8000)});
-   if(!r.ok)throw Error();const rows=await r.json();if(!Array.isArray(rows))throw Error();const p=rows[0];
+   const ids=sizes.detailVariantIds(id);
+   const filter=ids.length===1?'eq.'+id:'in.('+ids.join(',')+')';
+   const r=await request(config.url+'/rest/v1/products?select='+FIELDS+'&id='+filter+'&available=eq.true&limit='+ids.length,{headers:{apikey:config.key},redirect:'error',signal:AbortSignal.timeout(8000)});
+   if(!r.ok)throw Error();const rows=await r.json();if(!Array.isArray(rows))throw Error();const variants=rows.filter(row=>row?.available===true&&ids.includes(String(row.id)));
+   const p=variants.find(row=>String(row.id)===id);
    if(!p||p.available!==true){res.statusCode=404;res.setHeader('X-Robots-Tag','noindex');return res.end(req.method==='HEAD'?undefined:unavailable(lang))}
-   const html=render(await readTemplate(),p,lang);
+   const html=render(await readTemplate(),p,lang,Date.now(),variants);
    return require('./public-response.cjs')(req,res,html);
   }catch{res.statusCode=503;res.setHeader('Retry-After','30');return res.end('Catalogue temporarily unavailable')}
  };
