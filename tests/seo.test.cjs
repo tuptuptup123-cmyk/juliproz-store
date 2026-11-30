@@ -86,12 +86,20 @@ test('SALE selection includes discounted subcategories and aliases, excluding fu
 
 test('Black Monday opens a dedicated bilingual campaign with no feed or product links',async()=>{
  const promotion=require('../home-buyer.js');
+ const {salePage,saleSchedule}=require('../seo-content.js');
  const discounted={...rows[0],price:400,original_price:500};
  const rewrite=require('../vercel.json').rewrites.find(route=>route.source==='/sale');
  assert.equal(rewrite.destination,'/api/site-page?page=sale');
  for(const lang of ['ru','en']){
   const text=lang==='en'?'Black Monday':'Чёрный понедельник';
-  assert.ok(promotion.render(lang).includes('href="/sale'+(lang==='en'?'?lang=en':'')+'"'));
+  const link='href="/sale'+(lang==='en'?'?lang=en':'')+'"';
+  assert.equal(saleSchedule.endsAt-saleSchedule.startsAt,86400000);
+  assert.equal(saleSchedule.phase(saleSchedule.startsAt-1),'upcoming');
+  assert.equal(saleSchedule.phase(saleSchedule.startsAt),'live');
+  assert.equal(saleSchedule.phase(saleSchedule.endsAt),'ended');
+  assert.ok(promotion.render(lang,'',saleSchedule.startsAt-1).includes(link));
+  assert.ok(promotion.render(lang,'',saleSchedule.endsAt-1).includes(link));
+  assert.ok(!promotion.render(lang,'',saleSchedule.endsAt).includes(link));
   const handler=site.createHandler({request:()=>assert.fail('Sale must not read the catalogue'),readTemplate:async()=>template});
   const res=response();await handler({method:'GET',url:rewrite.destination+'&lang='+lang+'&sale=1'},res);
   assert.equal(res.statusCode,200);
@@ -100,7 +108,7 @@ test('Black Monday opens a dedicated bilingual campaign with no feed or product 
    const article=output.match(/<article id="serverLanding"[\s\S]*?<\/article>/)[0];
    assert.ok(article.includes(text));
    assert.match(article,/<h1>SALE<\/h1>/);
-   assert.ok(article.includes(lang==='en'?'Sale pieces will appear here.':'Товары появятся здесь.'));
+   assert.ok(article.includes(salePage(lang)));
    assert.doesNotMatch(article,/href="[^"]*\/product\/|seo-product-list/);
    assert.ok(head(output).includes('<link rel="canonical" href="'+seo.url('/sale',lang)+'">'));
    assert.doesNotMatch(head(output),/"@type":"ItemList"/);

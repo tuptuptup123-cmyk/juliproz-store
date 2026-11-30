@@ -6,7 +6,7 @@ const request=async url=>{const id=new URL(url).searchParams.get('id');return Re
 const site=require('../server/site-page.cjs').createHandler({request}),product=require('../server/product-page.cjs').createHandler({request});
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2'};
 const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://localhost'),route=url.pathname;
- if(route==='/'||['/catalog','/services','/sell','/outlet'].includes(route)||route.startsWith('/brands/')){url.searchParams.set('page',route==='/'?'home':route.startsWith('/brands/')?'brand':route.slice(1));if(route.startsWith('/brands/'))url.searchParams.set('slug',route.split('/')[2]);req.url='/api/site-page'+url.search;return site(req,res)}
+ if(route==='/'||['/catalog','/services','/sell','/outlet','/sale'].includes(route)||route.startsWith('/brands/')){url.searchParams.set('page',route==='/'?'home':route.startsWith('/brands/')?'brand':route.slice(1));if(route.startsWith('/brands/'))url.searchParams.set('slug',route.split('/')[2]);req.url='/api/site-page'+url.search;return site(req,res)}
  if(route.startsWith('/product/')){url.searchParams.set('id',route.split('/')[2]);req.url='/api/product-page'+url.search;return product(req,res)}
  const file=path.resolve(root,'.'+route);if(!file.startsWith(root+path.sep))return res.writeHead(403).end();fs.readFile(file,(err,data)=>{res.writeHead(err?404:200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});res.end(err?'Missing':data)});
 });
@@ -19,10 +19,27 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
   const violations=await page.evaluate(async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return r.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}))});
   assert.deepEqual(violations,[],'Homepage accessibility '+language+' '+width);
  }
+ await page.clock.install({time:new Date('2026-11-30T15:50:00+08:00')});
  const homeRequests=[];page.on('request',r=>{if(/\/images\/home-(boutique|lifestyle)(?:-\d+\.webp|\.jpg)/.test(r.url()))homeRequests.push(r.url())});
  await page.goto(origin+'/catalog?lang=en');await page.locator('html:not([data-server-view])').waitFor();
  assert.equal(homeRequests.length,0,'Hidden homepage photos must not download in the catalogue');
- assert.equal(await page.locator('.bottom-nav a[href][data-tab]').count(),7);
+ const sale=page.locator('.bottom-nav [data-tab=sale]'),about=page.locator('.bottom-nav [data-tab=about]');
+ assert.equal(await page.locator('.bottom-nav a[href][data-tab]:visible').count(),7);
+ assert.ok(await sale.isVisible());assert.ok(await about.isHidden());
+ assert.equal(await page.locator('.bottom-nav [data-tab]:visible').nth(3).getAttribute('data-tab'),'sale');
+ assert.equal(await sale.getAttribute('href'),'/sale?lang=en');
+ await sale.click();await page.waitForURL(url=>url.pathname==='/sale');
+ assert.equal(await sale.getAttribute('aria-current'),'page');
+ assert.match(await page.locator('#webSalePage').innerText(),/Starts 30 November at 16:00/);
+ await page.clock.fastForward('10:00');
+ assert.match(await page.locator('#webSalePage').innerText(),/sale is on until 1 December at 16:00/);
+ await page.goto(origin+'/?tab=about&lang=en');await page.locator('#webAboutPage').waitFor();
+ assert.ok(await about.isHidden(),'Information remains accessible by its direct link');
+ await sale.focus();await page.clock.fastForward(24*60*60*1000);
+ await about.waitFor();assert.ok(await sale.isHidden());
+ assert.ok(await about.evaluate(el=>el===document.activeElement));
+ assert.equal(await page.locator('.bottom-nav a[href][data-tab]:visible').count(),7);
+ await page.goto(origin+'/catalog?lang=en');await page.locator('html:not([data-server-view])').waitFor();
  assert.equal(await page.locator('.catalog-guide-menu [data-web-section=hermes]').getAttribute('href'),'/brands/hermes?lang=en');
  if(width>=900){await clickSiteTab(page,'services');const popupPromise=context.waitForEvent('page');await page.locator('#servicesPage .outlet-service-card').click({modifiers:['Control']});const popup=await popupPromise;await popup.waitForURL(url=>url.pathname==='/outlet');assert.equal(new URL(popup.url()).pathname,'/outlet');assert.equal(new URL(page.url()).pathname,'/services');await popup.close();}
  await page.locator('.bottom-nav [data-tab=home]').click();

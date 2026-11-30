@@ -2,8 +2,29 @@
  'use strict';
  const nav=document.querySelector('.bottom-nav');
  if(!nav)return;
+ const sale=nav.querySelector('[data-tab="sale"]');
+ const about=nav.querySelector('[data-tab="about"]');
+ const schedule=window.SeoContent?.saleSchedule;
+ if(sale&&about&&schedule){
+  let timer,previousPhase;
+  function syncSale(){
+   clearTimeout(timer);
+   const now=Date.now(),phase=schedule.phase(now),showSale=phase!=='ended';
+   const losingFocus=document.activeElement===(showSale?about:sale);
+   sale.hidden=!showSale;
+   about.hidden=showSale;
+   if(losingFocus)(showSale?sale:about).focus({preventScroll:true});
+   if(previousPhase!==undefined&&phase!==previousPhase)document.dispatchEvent(new Event('sale-phase-change'));
+   previousPhase=phase;
+   const next=schedule.nextChange(now);
+   if(next!==null)timer=setTimeout(syncSale,Math.min(next-now,2147483647));
+  }
+  syncSale();
+  window.addEventListener('pageshow',syncSale);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncSale()});
+ }
  function revealActive(){
-  const active=nav.querySelector('[data-tab][aria-current="page"]');
+  const active=nav.querySelector('[data-tab]:not([hidden])[aria-current="page"]');
   if(!active||nav.scrollWidth<=nav.clientWidth)return;
   const bounds=nav.getBoundingClientRect(),item=active.getBoundingClientRect();
   if(item.left<bounds.left||item.right>bounds.right)nav.scrollTo({left:nav.scrollLeft+item.left+item.width/2-bounds.left-nav.clientWidth/2,behavior:'instant'});
