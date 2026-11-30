@@ -281,8 +281,9 @@
 .purchase-extra-photo:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 @media(hover:hover){.discovery-page .purchase-case .discovery-button:hover{background:#e8d4e0;text-decoration:none}.discovery-page .purchase-photo .purchase-extra-photo:hover{background:#f4eaf0;text-decoration:none}}
 
-.bottom-nav.is-website-navigation [data-tab="home"]::before { display: none; }
-.bottom-nav .nav-home-monogram {
+.bottom-nav.is-website-navigation :is([data-tab="home"], [data-tab="sale"])::before { display: none; }
+.bottom-nav [data-tab][hidden] { display: none !important; }
+.bottom-nav :is(.nav-home-monogram, .nav-sale-icon) {
   display: grid;
   place-items: center;
   flex: none;
@@ -290,7 +291,14 @@
   height: 32px;
   margin-top: -3px;
   border-radius: 50%;
+}
+.bottom-nav .nav-home-monogram {
   background: #f2dce7;
   color: #202020;
   font: 400 19px/1 "Playfair Display", serif;
+}
+.bottom-nav .nav-sale-icon {
+  background: #111;
+  color: #fff;
+  font: 600 17px/1 Roboto, Arial, sans-serif;
 }

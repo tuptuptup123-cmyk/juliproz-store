@@ -34,6 +34,7 @@ let browser;
  }
  for(const width of [320,390,768,900,1024,1440]){
   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});await prepare(context);const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.setFixedTime(new Date('2026-12-01T12:00:00+08:00'));
   await page.goto(origin);await page.locator('#webHomePage').waitFor();await page.evaluate(()=>document.fonts.ready);
   await fits(page,'RU home '+width);await page.screenshot({path:out+`/design-ru-home-${width}.png`,fullPage:true});
   await page.locator('.masthead-inner [data-site-language=en]').click();assert.equal(await page.locator('html').getAttribute('lang'),'en');await english(page);await fits(page,'EN home '+width);

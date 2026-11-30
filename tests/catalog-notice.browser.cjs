@@ -16,6 +16,7 @@ let browser;
  }
  for(const width of [320,360,390,430,768,1280]){
   const context=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce'});await prepare(context);const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.setFixedTime(new Date('2026-12-01T12:00:00+08:00'));
   await page.goto(origin);await page.waitForTimeout(600);assert.equal(await page.locator('#catalogAntiScam').isVisible(),false,'Home stays unobstructed');
   await page.evaluate(()=>document.fonts.ready);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Home fits without sideways scrolling');

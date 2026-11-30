@@ -26,6 +26,7 @@ const server=http.createServer((req,res)=>{
    await context.route('https://telegram.org/**',r=>r.abort());await context.route('**/api/catalog',r=>r.fulfill({json:rows}));await context.route('**/rest/v1/products?**',r=>r.fulfill({json:rows}));await context.route('https://juliproz-store.vercel.app/images/**',r=>r.fulfill({path:root+'/images/brands/hermes-birkin.png',contentType:'image/png'}));
    await context.addInitScript(()=>{localStorage.setItem('jpAnalyticsConsent','declined');localStorage.setItem('jpAntiScamSeenV1','1')});
    const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.setFixedTime(new Date('2026-12-01T12:00:00+08:00'));
    await page.goto(origin+'/catalog?lang=en');await page.locator('#grid .product').first().waitFor();
    const nav=await page.locator('.bottom-nav').boundingBox();assert.ok(nav.x>=0&&nav.x+nav.width<=width,'Navigation viewport fits');
    await page.locator('#toggleSearch').click();await page.locator('#search').fill('Kelly');await page.locator('#grid .product').waitFor();

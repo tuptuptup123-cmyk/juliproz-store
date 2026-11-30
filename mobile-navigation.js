@@ -2,6 +2,26 @@
  'use strict';
  const nav=document.querySelector('.bottom-nav');
  if(!nav)return;
+ const sale=nav.querySelector('[data-tab="sale"]');
+ const about=nav.querySelector('[data-tab="about"]');
+ if(sale&&about){
+  const starts=Date.parse('2026-11-30T00:00:00+08:00');
+  const ends=Date.parse('2026-12-01T00:00:00+08:00');
+  let timer;
+  function syncSale(){
+   clearTimeout(timer);
+   const now=Date.now(),active=now>=starts&&now<ends;
+   const losingFocus=document.activeElement===(active?about:sale);
+   sale.hidden=!active;
+   about.hidden=active;
+   if(losingFocus)(active?sale:about).focus({preventScroll:true});
+   const next=now<starts?starts:ends;
+   if(now<next)timer=setTimeout(syncSale,Math.min(next-now,2147483647));
+  }
+  syncSale();
+  window.addEventListener('pageshow',syncSale);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncSale()});
+ }
  function revealActive(){
   const active=nav.querySelector('[data-tab][aria-current="page"]');
   if(!active||nav.scrollWidth<=nav.clientWidth)return;
