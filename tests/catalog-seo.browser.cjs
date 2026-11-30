@@ -20,8 +20,8 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
   let releaseStyles;const stylesGate=new Promise(resolve=>{releaseStyles=resolve});
   await page.route('**/style.css?**',async route=>{await stylesGate;await route.continue()});
   await page.goto(origin+'/'+(lang==='en'?'?lang=en':''),{waitUntil:'commit'});
-  await page.locator('head link[rel=stylesheet]').nth(7).waitFor({state:'attached'});
-  assert.equal(await page.locator('head link[rel=stylesheet]').count(),8);
+  await page.locator('head link[rel=stylesheet][href*="storefront-theme.css"]').waitFor({state:'attached'});
+  assert.equal(await page.locator('head link[rel=stylesheet]').count(),9);
   assert.equal(await page.locator('link[data-storefront-deferred],link[media=print],script[src="/storefront-styles.js"]').count(),0);
   assert.equal(await page.locator('link[as=image][rel=preload][href*="/images/home-"]').count(),0);
   releaseStyles();await page.locator('#webHomePage').waitFor();
