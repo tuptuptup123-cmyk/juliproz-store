@@ -49,18 +49,19 @@
    <div class="sale-conditions-surface"><div class="sale-conditions-box"><h2>${en?'Sale terms':'Условия распродажи'}</h2>
     <dl><div><dt>−30%</dt><dd>${en?'1 or 2 sale items':'1–2 вещи из SALE'}</dd></div>
     <div><dt>−40%</dt><dd>${en?'3 or more sale items in your cart':'От 3 вещей из SALE в корзине'}</dd></div>
+    <div class="sale-fixed-terms"><dt>${en?'Fixed discounts':'Фиксированные скидки'}</dt><dd>
+     ${en?'Sale items from Louis Vuitton, Chrome Hearts, Hermès and Dior count towards the three-item offer. Their discount stays the same, even with a Story.':'Вещи из SALE от Louis Vuitton, Chrome Hearts, Hermès и Dior учитываются в количестве вещей для скидки. Их скидка остаётся прежней и при покупке от трёх вещей, и при публикации сторис.'}
+     <span>${en?'For example, with Balenciaga slides, Gucci slides and a Hermès cardigan, both pairs get 40% off. The cardigan keeps its 15% discount.':'Например, если взять шлёпанцы Balenciaga, шлёпанцы Gucci и кардиган Hermès, обе пары будут со скидкой 40%, а кардиган — 15%.'}</span></dd></div>
     <div><dt>−50%</dt><dd>${en?'For a Story about the sale':'За сторис о распродаже'}<span>${story} <a href="${origin}/">juliproz.com</a>. ${proof}</span></dd></div></dl>
-    <footer><strong>${en?'Fixed discounts':'Фиксированные скидки'}</strong>
-     <div><b>10%</b> · ${en?'Chanel and the Dior Advent Calendar':'Chanel и адвент-календарь Dior'}</div>
-     <div><b>15%</b> · Hermès, Chrome Hearts, Louis Vuitton</div>
-     <div><b>30%</b> · Brioni, Dior, Kith × BMW, Moncler, Nike, On, Palm Angels, Prada, RIMOWA, Salomon × Maison Margiela, Zilli</div>
-     <div>${en?'The 30% rate includes Dior × Stone Island and On collaborations.':'Скидка 30% также действует на Dior × Stone Island и коллаборации On.'}</div></footer>
    </div></div></details>`;
  }
  function salePage(lang,phase=saleSchedule.phase()){
+  const clock=phase==='upcoming'
+   ? `<span class="sale-countdown sale-countdown-paused" role="timer" aria-label="${lang==='en'?'Sale duration':'Длительность распродажи'}">${lang==='en'?'24 hours':'24 часа'}</span>`
+   : saleTimer(lang);
   const details=phase==='ended'
    ? `<p>${lang==='en'?'The sale has ended.':'Распродажа завершена.'}</p>`
-   : `<p class="sale-range">${lang==='en'?'30% to 50% off':'От 30 до 50%'}</p>${saleConditions(lang)}${saleTimer(lang)}`;
+   : `<p class="sale-range">${lang==='en'?'30% to 50% off':'От 30 до 50%'}</p>${saleConditions(lang)}${clock}`;
   return `<div class="sale-page-intro"><h1>SALE</h1>${details}</div>`;
  }
  const api={origin,brands,pages,page,language,url,salePage,saleTimer,saleSchedule};root.SeoContent=api;if(typeof module==='object')module.exports=api;

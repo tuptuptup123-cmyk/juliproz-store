@@ -101,7 +101,8 @@ test('Balenciaga campaign lists public offers in both languages until the deadli
   assert.equal(saleSchedule.remaining(saleSchedule.endsAt-1),'00:00:01');
   assert.equal(saleSchedule.remaining(saleSchedule.endsAt),'00:00:00');
   for(const phase of ['upcoming','live','ended']){
-   assert.doesNotMatch(salePage(lang,phase),/16:00|шэньчж|shenzhen|24\s*(?:час|hours)|30 ноября|1 декабря|November|December/i);
+   assert.equal(salePage(lang,phase).includes(lang==='en'?'24 hours':'24 часа'),phase==='upcoming');
+   assert.doesNotMatch(salePage(lang,phase),/16:00|шэньчж|shenzhen|30 ноября|1 декабря|November|December/i);
   }
   const range=lang==='en'?'30% to 50% off':'От 30 до 50%';
   for(const phase of ['upcoming','live']){
@@ -110,6 +111,10 @@ test('Balenciaga campaign lists public offers in both languages until the deadli
    const terms=salePage(lang,phase).match(/<details class="sale-conditions">([\s\S]*?)<\/details>/)[1];
    assert.ok(terms.includes(lang==='en'?'Get a bigger discount':'Получить скидку больше'));
    assert.ok(terms.includes(lang==='en'?'3 or more sale items':'От 3 вещей из SALE'));
+   const headings=Array.from(terms.matchAll(/<dt>(.*?)<\/dt>/g),match=>match[1]);
+   assert.equal(headings[2],lang==='en'?'Fixed discounts':'Фиксированные скидки');
+   assert.match(terms,/Louis Vuitton, Chrome Hearts, Hermès (?:и|and) Dior/);
+   assert.match(terms,/Balenciaga.*Gucci.*Hermès.*40%.*15%/);
    assert.match(terms,/https:\/\/www\.juliproz\.com\//);
    assert.doesNotMatch(salePage(lang,phase).replace(/<details[\s\S]*?<\/details>/,''),/Hermès|Chrome Hearts|juli\.proz/i);
   }
