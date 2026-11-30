@@ -9,6 +9,47 @@
   }
   // A campaign can halve an odd whole-euro price. Retain the cents everyone pays.
   function unitAmount(p){return amount(p?.price,p?.currency,p?.campaign_sale===true)}
+ const saleSchedule={
+  startsAt:Date.parse('2026-11-30T16:00:00+08:00'),
+  endsAt:Date.parse('2026-12-01T16:00:00+08:00'),
+  phase(now=Date.now()){
+   if(now<this.startsAt)return 'upcoming';
+   return now<this.endsAt?'live':'ended';
+  },
+  remaining(now){
+   const seconds=Math.max(0,Math.ceil((this.endsAt-now)/1000));
+   return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60]
+    .map(value=>String(value).padStart(2,'0')).join(':');
+  },
+  nextChange(now=Date.now()){
+   if(now<this.startsAt)return this.startsAt;
+   return now<this.endsAt?this.endsAt:null;
+  }
+ };
+  function qualifies(p){
+    return p?.campaign_sale===true && p.available!==false && !p.on_commission
+      && ['EUR','€'].includes(p.currency||'EUR');
+  }
+  function fixedRate(p){
+    const brands=String(p?.brand||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/\s*[×]\s*/);
+    if(brands.some(b=>b.trim()==='hermes'||b.trim()==='chrome hearts'))return 15;
+    return brands.some(b=>b.trim()==='dior')?30:0;
+  }
+  // The database keeps the pre-campaign selling price and its previous reference price.
+  function offer(p,percent=30,now=Date.now()){
+    if(!p?.campaign_sale)return p;
+    const base=amount(p.price,p.currency);
+    if(!qualifies(p)||!percent||base===null||saleSchedule.phase(now)!=='live'){
+      return {...p,campaign_sale:false};
+    }
+    percent=fixedRate(p)||percent;
+    return {...p,price:Math.round(base*(100-percent))/100,original_price:base,price_basis:null,tier_percent:percent};
+  }
+  function cartRate(units,storyRequested){
+    if(!units)return 0;
+    if(storyRequested)return 50;
+    return units>=2?40:30;
+  }
   function euros(value,locale='ru-RU'){
     if(value==null)return '';
     const decimals=Number.isInteger(value)?0:2;
@@ -38,6 +79,6 @@
     if(original==null)return;
     if(current==null||!Number.isFinite(original)||!Number.isFinite(current)||current<0||original<=current||amount(original,currency)<=amount(current,currency))throw Error('Цена до скидки должна быть выше текущей цены после округления. Укажите обе цены или очистите поле «Цена до скидки».');
   }
-  root.ProductPricing={amount,unitAmount,euros,discount,markup,validate};
+  root.ProductPricing={amount,unitAmount,euros,discount,markup,validate,saleSchedule,qualifies,fixedRate,offer,cartRate};
   if(typeof module==='object')module.exports=root.ProductPricing;
 })(typeof window==='object'?window:globalThis);

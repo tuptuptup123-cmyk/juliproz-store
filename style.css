@@ -1108,3 +1108,6 @@ html[data-storefront="website"] :is(.jewellery-services > div, .buyer-education-
 .catalog-guide-menu summary { padding: 14px 0; font: 500 14px/1.4 Roboto,Arial,sans-serif; cursor: pointer; }
 .catalog-guide-menu > div { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 14px; }
 .catalog-guide-menu a { padding: 9px 13px; border: 1px solid var(--line); border-radius: var(--jp-chip-radius,999px); font-size: 14px; color: inherit; text-decoration: none; }
+
+.cart-summary .cart-story{display:flex;align-items:center;gap:.65rem;min-height:44px;font-size:1rem;cursor:pointer}
+.cart-story input[type=checkbox]{flex:0 0 auto;width:18px;height:18px;accent-color:#111}

@@ -113,11 +113,11 @@ function money(p){
   if(p.price==null||p.price===''||!['EUR','€'].includes(p.currency||'EUR'))return '';
   return window.ProductPricing.euros(window.ProductPricing.unitAmount(p),window.SiteLanguage?.language==='en'?'en-GB':'ru-RU');
 }
-function priceMarkup(p){if(!['EUR','€'].includes(p.currency||'EUR'))return 'Цена по запросу';return window.ProductPricing.markup(p,money,esc,{showPercentage:false})||'Цена по запросу'}
+function priceMarkup(p,rate=30,now=Date.now()){p=window.ProductPricing.offer(p,rate,now);if(!['EUR','€'].includes(p.currency||'EUR'))return 'Цена по запросу';return window.ProductPricing.markup(p,money,esc,{showPercentage:false})||'Цена по запросу'}
 function imageOf(p){return photosOf(p)[0]||""}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
 function matchesAvailability(p){return !state.fulfillment_status||(state.fulfillment_status==='on_order'?onOrder(p):!onOrder(p)&&!p.reserved&&ProductSizes.stockUnits(p)>0)}
-function matchesSale(p){return !state.sale||Boolean(window.ProductPricing.discount(p))}
+function matchesSale(p){return !state.sale||Boolean(window.ProductPricing.discount(window.ProductPricing.offer(p)))}
 function matchesGender(p){return !state.gender||p.gender===state.gender||p.gender==='unisex'||!p.gender}
 function matchesContext(p,except){
   return matchesSale(p)&&matchesGender(p)&&matchesCondition(p)&&matchesAvailability(p)&&(except==='category'||!state.category||hasCategory(p,state.category))&&(except==='brand'||!state.brand||hasBrand(p,state.brand))&&(except==='size'||!state.size||sizesOf(p).includes(state.size));
@@ -149,7 +149,7 @@ function reconcileFilters(){
   if(state.size&&!valuesFor('size').includes(state.size))state.size=null;
 }
 let sortRevision=0;
-function priceForSort(p){return ['EUR','€'].includes(p.currency||'EUR')?window.ProductPricing.unitAmount(p):null}
+function priceForSort(p){return ['EUR','€'].includes(p.currency||'EUR')?window.ProductPricing.unitAmount(window.ProductPricing.offer(p)):null}
 function brandSortKey(brand){
   return String(brand||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 }
@@ -163,7 +163,7 @@ function sortProducts(rows){
     if(state.sort==='recommended'){const choice=Number(b.team_pick===true)-Number(a.team_pick===true);if(choice)return choice}
     if(state.sort==='recommended'||state.sort==='brand'){const order=compareBrands(a,b);if(order)return order}
     if(state.sort==='price_asc'||state.sort==='price_desc'){const x=priceForSort(a),y=priceForSort(b);if(x===null||y===null)return x===y?0:x===null?1:-1;return state.sort==='price_asc'?x-y:y-x}
-    if(state.sort==='discount'){const x=window.ProductPricing.discount(a),y=window.ProductPricing.discount(b);return (y?(y.original-y.current)/y.original:0)-(x?(x.original-x.current)/x.original:0)}
+    if(state.sort==='discount'){const x=window.ProductPricing.discount(window.ProductPricing.offer(a)),y=window.ProductPricing.discount(window.ProductPricing.offer(b));return (y?(y.original-y.current)/y.original:0)-(x?(x.original-x.current)/x.original:0)}
     return (Date.parse(b.created_at)||0)-(Date.parse(a.created_at)||0);
   });
 }
@@ -428,12 +428,12 @@ grid.onkeydown=e=>{if(e.target.matches("[data-id]")&&(e.key==="Enter"||e.key==="
 function readCart(){
   try{const rows=JSON.parse(localStorage.getItem('jpCart')||'[]');if(!Array.isArray(rows))return [];const clean=[];for(const row of rows.slice(0,50)){if(!row||!/^([0-9]+|[a-f0-9-]{36})$/i.test(String(row.id))||typeof row.size!=='string'||row.size.length>100)continue;const item={id:String(row.id),size:ProductSizes.normalize?ProductSizes.normalize(row.size.trim()):row.size,quantity:Math.min(99,Math.max(1,Math.floor(Number(row.quantity)||1))),product:row.product&&typeof row.product==='object'?cartSnapshot(row.product):{}};const old=clean.find(x=>x.id===item.id&&x.size===item.size);if(old)old.quantity=Math.min(99,old.quantity+item.quantity);else clean.push(item)}return clean}catch{return []}
 }
-let cart=readCart(),checkoutBusy=false,cartRevision=0;
+let cart=readCart(),checkoutBusy=false,cartRevision=0,storyRequested=false,lastCartQuote=null;
 function cartLimit(p,size=''){return ProductSizes.cartLimit(p,size,cart)}
 function cartCount(){return cart.reduce((n,x)=>n+x.quantity,0)}
 function cartProduct(row){return products.find(p=>String(p.id)===row.id)||row.product}
 function liveCartProduct(row){const p=products.find(p=>String(p.id)===row.id);return p&&p.available!==false&&(row.size?sizesOf(p).includes(row.size):sizesOf(p).length===0)?p:null}
-function cartSnapshot(p){const snapshot=Object.fromEntries(['id','brand','name','category','price','currency','image_url','photos','size','fulfillment_status','reserved','stock_quantities','original_price','campaign_sale'].map(k=>[k,['price','original_price'].includes(k)?window.ProductPricing.amount(p[k],p.currency,p.campaign_sale===true):p[k]]));snapshot.price_basis=p.price_basis||{price:p.price,original_price:p.original_price};return snapshot}
+function cartSnapshot(p){const snapshot=Object.fromEntries(['id','brand','name','category','price','currency','image_url','photos','size','fulfillment_status','reserved','stock_quantities','original_price','on_commission','campaign_sale'].map(k=>[k,['price','original_price'].includes(k)?window.ProductPricing.amount(p[k],p.currency,p.campaign_sale===true):p[k]]));snapshot.price_basis=p.price_basis||{price:p.price,original_price:p.original_price};return snapshot}
 function saveCart(){cartRevision++;try{localStorage.setItem('jpCart',JSON.stringify(cart))}catch{document.getElementById('cartStatus').textContent='Корзина доступна в этом сеансе. Браузер не разрешил сохранить её.'}}
 function setTab(tab){
   if(['home','about'].includes(tab)&&isTelegramStore())return;
@@ -474,22 +474,62 @@ function addToCart(){
   if(row){document.getElementById('shareStatus').textContent=cartLimit(p,size)>1?'Этот вариант товара уже в корзине. Количество можно изменить в корзине.':'Этот вариант товара уже в корзине — доступна одна штука.';return}else{if(cart.length>=50){document.getElementById('shareStatus').textContent='В корзине максимум 50 позиций.';return}cart.push({id:String(p.id),size,quantity:1,product:cartSnapshot(p)})}
   window.StoreAnalytics?.track('cart_add',p.id);showMoneyPaw(document.querySelector('[data-action="add-cart"]'));saveCart();renderCart();document.querySelector('[data-action="add-cart"]')?.classList.add('motion-pop');document.getElementById('cartBadge').classList.add('motion-pop');document.getElementById('shareStatus').textContent='Товар добавлен в корзину.';
 }
-function cartTotals(rows=cart){
-  const totals=new Map();let unknown=false;
-  for(const row of rows){const price=priceForSort(cartProduct(row)),currency='EUR';if(price==null){unknown=true;continue}totals.set(currency,(totals.get(currency)||0)+price*row.quantity)}
-  return {totals:[...totals].map(([currency,price])=>({currency,price})),unknown};
+function cartTotals(rows=cart,now=Date.now()){
+  const pricing=window.ProductPricing;
+  let units=0,cents=0,unknown=false,hasPrice=false,hasTier=false;
+  const fixedRates=new Set();
+  const live=pricing.saleSchedule.phase(now)==='live';
+  const items=rows.map(row=>{
+    const p=cartProduct(row),current=liveCartProduct(row);
+    const eligible=live&&pricing.qualifies(current)&&!current.reserved&&cartLimit(current,row.size)>=row.quantity;
+    if(eligible){
+      units+=row.quantity;
+      const fixed=pricing.fixedRate(p);
+      if(fixed)fixedRates.add(fixed);else hasTier=true;
+    }
+    return {row,p,eligible};
+  });
+  const rate=hasTier?pricing.cartRate(units,storyRequested):0;
+  const lines=items.map(({row,p,eligible})=>{
+    const rowRate=eligible?(pricing.fixedRate(p)||rate):0;
+    const offer=pricing.offer(p,rowRate,now);
+    const price=['EUR','€'].includes(p.currency||'EUR')?pricing.unitAmount(offer):null;
+    if(price==null)unknown=true;
+    else {cents+=Math.round(price*100)*row.quantity;hasPrice=true}
+    return {rate:rowRate,price};
+  });
+  return {totals:hasPrice?[{currency:'EUR',price:cents/100}]:[],unknown,rate,active:units>0,fixedRates:[...fixedRates],lines,now};
+}
+function fixedOfferLabels(quote){
+  return quote.fixedRates.map(rate=>rate===15?'Hermès / Chrome Hearts −15%':'Dior −30%');
+}
+function cartOfferControls(quote){
+  if(!quote.active)return '';
+  const en=window.SiteLanguage?.language==='en';
+  const fixed=fixedOfferLabels(quote).map(label=>`<p>${label}</p>`).join('');
+  if(!quote.rate)return fixed;
+  const rateLabel=quote.rate===50?(en?'After Story verification':'После проверки сторис'):(en?'Discount on sale items':'Скидка на вещи из SALE');
+  return `${fixed}<p>${rateLabel} <b>−${quote.rate}%</b></p><label class="cart-story"><input type="checkbox" data-cart-story ${storyRequested?'checked':''} ${checkoutBusy?'disabled':''}> ${en?'I tagged @juli.proz in my Story':'В моей сторис есть отметка @juli.proz'}</label><p class="checkout-note">${en?'Send the Story link or screenshot to our team to confirm 50% off.':'Для скидки 50% пришлите менеджеру ссылку или скриншот сторис.'}</p>`;
+}
+function cartQuoteText(quote){
+  if(!quote.active)return '';
+  const en=window.SiteLanguage?.language==='en';
+  const rate=!quote.rate?'':quote.rate===50?(en?'Requested 50% off, pending Story verification':'Запрос на −50% за отметку @juli.proz, требуется проверка сторис'):(en?'Discount on sale items':'Скидка на вещи из SALE')+' −'+quote.rate+'%';
+  const sum=window.ProductPricing.euros(quote.totals[0]?.price,en?'en-GB':'ru-RU');
+  const label=quote.unknown?(en?'Priced items':'Сумма товаров с указанной ценой'):(en?'Total':'Итого');
+  return '\n\n'+[rate,...fixedOfferLabels(quote)].filter(Boolean).join('\n')+(sum?'\n'+label+' '+sum:'')+(quote.unknown?'\n'+(en?'Our team will confirm the prices on request.':'Цены по запросу уточнит менеджер.'):'');
 }
 function renderCart(){
   const normalized=ProductSizes.normalizeLegacyCart(cart,cartProduct);cart=normalized.rows;let adjusted=normalized.changed;for(const row of cart){const limit=cartLimit(cartProduct(row),row.size);if(limit>0&&row.quantity>limit){row.quantity=limit;adjusted=true}}if(adjusted){saveCart();document.getElementById('cartStatus').textContent='Количество обновлено в соответствии с остатком товара.'}
   document.getElementById('cartPage').classList.toggle('is-empty',!cart.length);
   const badge=document.getElementById('cartBadge');badge.textContent=String(cartCount());badge.classList.toggle('hidden',!cart.length);
   const detailCount=document.querySelector('.detail-cart-count');if(detailCount)detailCount.textContent=String(cartCount());
-  if(!cart.length){document.getElementById('cartContent').innerHTML=emptyCollection('cart');return}
-  const total=cartTotals();
-  document.getElementById('cartContent').innerHTML=`<div class="cart-items">${cart.map((row,i)=>{const p=cartProduct(row),photo=imageOf(presentationProduct(row.id)||p),live=liveCartProduct(row),valid=live&&cartLimit(live,row.size)>0&&(row.size?sizesOf(live).includes(row.size):sizesOf(live).length===0);return `<article class="cart-item"><button type="button" class="cart-photo" data-cart-action="product" data-index="${i}" aria-label="Открыть ${esc(brandsOf(p).join(' × '))} ${esc(p.name||'товар')}">${photo?`<img src="${esc(photo)}" alt="${esc(p.name||'')}">`:'J.P'}</button><div class="cart-item-info"><h2>${esc(brandsOf(p).join(' × '))}</h2><button type="button" class="cart-name" data-cart-action="product" data-index="${i}">${esc(displayName(p)||'Товар')}</button><p>${colorLabel(row.id)?`Цвет: ${esc(colorLabel(row.id))}<br>`:""}${row.size?`${ProductSizes.variantLabel(p)}: ${esc(row.size)}`:'Размер уточняйте'}</p><strong>${priceMarkup(p)||'Цена по запросу'}</strong><p class="cart-delivery">${valid?`${availabilityLabel(p)!=='В наличии'?availabilityLabel(p)+' · ':''}${deliveryLabel(p)}`:'Товар или размер сейчас недоступен'}</p><div class="cart-item-controls"><div class="quantity-control" aria-label="Количество"><button type="button" data-cart-action="minus" data-index="${i}" aria-label="Уменьшить количество" ${row.quantity<=1?'disabled':''}>−</button><span>${row.quantity}</span><button type="button" data-cart-action="plus" data-index="${i}" aria-label="Увеличить количество" ${!valid||p.reserved||row.quantity>=cartLimit(live,row.size)?'disabled':''}>+</button></div><button type="button" class="cart-remove" data-cart-action="remove" data-index="${i}">Удалить</button></div></div></article>`}).join('')}</div><aside class="cart-summary"><h2>Итого</h2><p>${cartCount()} ${pluralRu(cartCount(),'вещь','вещи','вещей')}</p>${total.totals.map(t=>`<strong>${esc(window.ProductPricing.euros(t.price,window.SiteLanguage?.language==='en'?'en-GB':'ru-RU'))}</strong>`).join('')}${total.unknown?'<p>Стоимость некоторых товаров уточнит менеджер.</p>':''}<button type="button" class="primary" data-cart-action="checkout" ${checkoutBusy?'disabled':''}>${checkoutBusy?'Проверяем наличие…':'Оформить через менеджера'}</button><p class="checkout-note">Откроется Telegram с вашим заказом. Доставку и оплату согласуем с менеджером.</p></aside>`;
+  if(!cart.length){storyRequested=false;lastCartQuote=null;document.getElementById('cartContent').innerHTML=emptyCollection('cart');return}
+  const total=cartTotals();lastCartQuote=total;
+  document.getElementById('cartContent').innerHTML=`<div class="cart-items">${cart.map((row,i)=>{const p=cartProduct(row),photo=imageOf(presentationProduct(row.id)||p),live=liveCartProduct(row),valid=live&&cartLimit(live,row.size)>0&&(row.size?sizesOf(live).includes(row.size):sizesOf(live).length===0);return `<article class="cart-item"><button type="button" class="cart-photo" data-cart-action="product" data-index="${i}" aria-label="Открыть ${esc(brandsOf(p).join(' × '))} ${esc(p.name||'товар')}">${photo?`<img src="${esc(photo)}" alt="${esc(p.name||'')}">`:'J.P'}</button><div class="cart-item-info"><h2>${esc(brandsOf(p).join(' × '))}</h2><button type="button" class="cart-name" data-cart-action="product" data-index="${i}">${esc(displayName(p)||'Товар')}</button><p>${colorLabel(row.id)?`Цвет: ${esc(colorLabel(row.id))}<br>`:""}${row.size?`${ProductSizes.variantLabel(p)}: ${esc(row.size)}`:'Размер уточняйте'}</p><strong>${priceMarkup(p,total.lines[i].rate,total.now)||'Цена по запросу'}</strong><p class="cart-delivery">${valid?`${availabilityLabel(p)!=='В наличии'?availabilityLabel(p)+' · ':''}${deliveryLabel(p)}`:'Товар или размер сейчас недоступен'}</p><div class="cart-item-controls"><div class="quantity-control" aria-label="Количество"><button type="button" data-cart-action="minus" data-index="${i}" aria-label="Уменьшить количество" ${row.quantity<=1?'disabled':''}>−</button><span>${row.quantity}</span><button type="button" data-cart-action="plus" data-index="${i}" aria-label="Увеличить количество" ${!valid||p.reserved||row.quantity>=cartLimit(live,row.size)?'disabled':''}>+</button></div><button type="button" class="cart-remove" data-cart-action="remove" data-index="${i}">Удалить</button></div></div></article>`}).join('')}</div><aside class="cart-summary"><h2>Итого</h2><p>${cartCount()} ${pluralRu(cartCount(),'вещь','вещи','вещей')}</p>${cartOfferControls(total)}${total.unknown&&total.totals.length&&total.active?`<p>${window.SiteLanguage?.language==='en'?'Priced items':'Сумма товаров с указанной ценой'}</p>`:''}${total.totals.map(t=>`<strong>${esc(window.ProductPricing.euros(t.price,window.SiteLanguage?.language==='en'?'en-GB':'ru-RU'))}</strong>`).join('')}${total.unknown?'<p>Стоимость некоторых товаров уточнит менеджер.</p>':''}<button type="button" class="primary" data-cart-action="checkout" ${checkoutBusy?'disabled':''}>${checkoutBusy?'Проверяем наличие…':'Оформить через менеджера'}</button><p class="checkout-note">Откроется Telegram с вашим заказом. Доставку и оплату согласуем с менеджером.</p></aside>`;
 }
 async function checkoutCart(){
-  if(checkoutBusy||!cart.length)return;checkoutBusy=true;renderCart();const status=document.getElementById('cartStatus');status.textContent='Проверяем наличие и цены…';
+  if(checkoutBusy||!cart.length)return;const shownQuote=lastCartQuote||cartTotals();checkoutBusy=true;renderCart();const status=document.getElementById('cartStatus');status.textContent='Проверяем наличие и цены…';
   const requestedRevision=cartRevision,requestedNavigation=navigationRevision;
   const requested=JSON.stringify(cart.map(x=>[x.id,x.size,x.quantity]));
   try{
@@ -503,12 +543,19 @@ async function checkoutCart(){
     saveCart();
     if(reserved){status.textContent='В корзине есть товар на брони. Удалите его или дождитесь снятия брони — оформить заказ сейчас нельзя.';return}
     if(unavailable){status.textContent='Некоторые товары или размеры больше недоступны. Удалите их или выберите другой размер в карточке.';return}
-    if(changed){status.textContent='Цена или наличие изменились. Корзина обновлена — проверьте итог и нажмите «Оформить» ещё раз.';return}
-    const text='Привет! Хочу заказать:\n\n'+cart.map(row=>`${productLink(cartProduct(row))}\n${ProductSizes.variantLabel(cartProduct(row))}: ${row.size||'уточнить'} · Количество: ${row.quantity}`).join('\n\n');
+    const quote=cartTotals();
+    if(changed||quote.rate!==shownQuote.rate||JSON.stringify(quote.totals)!==JSON.stringify(shownQuote.totals)){status.textContent='Цена или наличие изменились. Корзина обновлена — проверьте итог и нажмите «Оформить» ещё раз.';return}
+    const text='Привет! Хочу заказать:\n\n'+cart.map((row,i)=>`${productLink(cartProduct(row))}\n${ProductSizes.variantLabel(cartProduct(row))}: ${row.size||'уточнить'} · Количество: ${row.quantity}${quote.active&&quote.lines[i].price!=null?' · '+window.ProductPricing.euros(quote.lines[i].price)+(window.SiteLanguage?.language==='en'?' / item':' / шт.')+(quote.lines[i].rate?' (−'+quote.lines[i].rate+'%)':''):''}`).join('\n\n')+cartQuoteText(quote);
     if(text.length>3500){status.textContent='Заказ слишком большой для одного сообщения. Разделите его на несколько заказов.';return}
     if(telegramLink(`https://t.me/juliproz?text=${encodeURIComponent(text)}`)){window.StoreAnalytics?.track('checkout_open');status.textContent='Заказ подготовлен. Отправьте сообщение менеджеру в Telegram.';}else status.textContent='Telegram уже открывался. Подождите несколько секунд перед повторным оформлением.';
   }catch{status.textContent='Не удалось проверить наличие. Корзина сохранена — попробуйте ещё раз.'}finally{checkoutBusy=false;renderCart()}
 }
+document.getElementById('cartContent').addEventListener('change',event=>{
+  if(!event.target.matches('[data-cart-story]')||checkoutBusy)return;
+  storyRequested=event.target.checked;
+  cartRevision++;renderCart();
+  document.querySelector('[data-cart-story]')?.focus();
+});
 const cartMutationTimes=new Map();
 function allowCartMutation(action){const key=action==='remove'?'remove':'quantity',now=Date.now();if(now-(cartMutationTimes.get(key)??-Infinity)<350)return false;cartMutationTimes.set(key,now);return true}
 document.getElementById('cartContent').addEventListener('click',e=>{
@@ -690,7 +737,22 @@ function handleProductImageLoad(e){const img=e.target;if(img.tagName==='IMG'&&im
 document.addEventListener('error',handleProductImageError,true);
 document.addEventListener('load',handleProductImageLoad,true);
 function refreshCatalogOnReturn(){if(Date.now()-lastCatalogLoadedAt>=60000)loadProducts(true)}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshCatalogOnReturn()});
+let campaignPhase=window.ProductPricing.saleSchedule.phase();
+function refreshCampaignPhase(){
+  const phase=window.ProductPricing.saleSchedule.phase();
+  if(phase===campaignPhase)return;
+  campaignPhase=phase;render();
+  if(selectedProduct){
+    const price=document.querySelector('#productContent .detail-price');
+    if(price)price.innerHTML=priceMarkup(selectedProduct);
+  }
+}
+function scheduleCampaignBoundary(){
+  const next=window.ProductPricing.saleSchedule.nextChange();
+  if(next!==null)window.setTimeout?.(()=>{refreshCampaignPhase();scheduleCampaignBoundary()},next-Date.now());
+}
+scheduleCampaignBoundary();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){refreshCampaignPhase();refreshCatalogOnReturn()}});
 window.addEventListener?.('focus',refreshCatalogOnReturn);
 // Long-lived Telegram views also receive edits without closing or reloading.
 window.setInterval?.(()=>{if(document.visibilityState==='visible')refreshCatalogOnReturn()},60000);
