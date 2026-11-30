@@ -58,10 +58,8 @@
     if(!qualifies(p)||!percent||selling===null||saleSchedule.phase(now)==='ended'){
       return {...p,campaign_sale:false};
     }
-    // Apply exactly one rate to the reference price shown to the shopper.
-    const base=Math.max(selling,amount(p.original_price,p.currency)??selling);
     percent=fixedRate(p)||percent;
-    return {...p,price:Math.round(base*(100-percent)/100),original_price:base,price_basis:null,tier_percent:percent};
+    return {...p,price:Math.round(selling*(100-percent)/100),original_price:selling,price_basis:null,tier_percent:percent};
   }
   function campaignMarkup(p,format,escape,{rate=30,now=Date.now(),lang='ru'}={}){
     if(!p?.campaign_sale||!rate)return null;
