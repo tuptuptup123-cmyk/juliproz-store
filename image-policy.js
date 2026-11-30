@@ -12,13 +12,13 @@ function safeProductImage(value){
 
 function publicProductImage(value){if(!safeProductImage(value))return null;return value.replace('/storage/v1/object/public/product-photos/','/functions/v1/product-photo/')}
 
-// The full photo is retained on the product page. Only large source formats use a grid thumbnail.
+// The full photo is retained on the product page. Listing covers use the storefront connection.
 function catalogCoverURL(image,origin){
  if(typeof image!=='string')return image;
  const prefix=origin+'/functions/v1/product-photo/';
  if(!image.startsWith(prefix))return image;
  const asset=image.slice(prefix.length);
- if(asset.length>256||!/^([A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.(?:png|jpe?g)$/i.test(asset))return image;
+ if(asset.length>256||!/^([A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.(?:png|webp|jpe?g)$/i.test(asset))return image;
  return '/api/catalog-cover?file='+encodeURIComponent(asset);
 }
 if(typeof module==='object'&&module.exports)module.exports={catalogCoverURL};

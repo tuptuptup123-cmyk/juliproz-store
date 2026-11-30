@@ -38,10 +38,17 @@ function createHandler({request=fetch,transform=resize}={}){
   }
   const tag=upstream.headers.get('etag');
   if(saved&&tag===saved.originalTag){await upstream.body?.cancel();return saved}
-  if(!/^image\/(?:png|jpeg)($|;)/i.test(upstream.headers.get('content-type')||'')||Number(upstream.headers.get('content-length'))>maxInput){
+  const type=(upstream.headers.get('content-type')||'').split(';')[0].toLowerCase();
+  if(!['image/png','image/jpeg','image/webp'].includes(type)||Number(upstream.headers.get('content-length'))>maxInput){
    await upstream.body?.cancel();return {redirect:source};
   }
-  const bytes=await transform(await readImage(upstream));
+  const original=await readImage(upstream);
+  const webp=type==='image/webp'&&original.toString('ascii',0,4)==='RIFF'&&original.toString('ascii',8,12)==='WEBP';
+  let bytes=original;
+  if(!webp||original.length>48*1024){
+   const resized=await transform(original);
+   if(!webp||resized.length<original.length)bytes=resized;
+  }
   const image={bytes,originalTag:tag,etag:'"'+createHash('sha256').update(bytes).digest('hex')+'"'};
   cache.delete(asset);
   if(tag&&bytes.length<=512*1024){
@@ -56,7 +63,7 @@ function createHandler({request=fetch,transform=resize}={}){
   const end=code=>{res.statusCode=code;res.end()};
   if(!['GET','HEAD'].includes(req.method)){res.setHeader('Allow','GET, HEAD');return end(405)}
   const query=new URL(req.url,'https://store.invalid').searchParams,asset=query.get('file');
-  if(query.size!==1||!asset||asset.length>256||!/^([A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.(?:png|jpe?g)$/i.test(asset))return end(404);
+  if(query.size!==1||!asset||asset.length>256||!/^([A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+\.(?:png|webp|jpe?g)$/i.test(asset))return end(404);
   const source=config.url+'/functions/v1/product-photo/'+asset;
   const redirect=url=>{res.setHeader('Location',url);end(302)};
   if(!pending.has(asset)){

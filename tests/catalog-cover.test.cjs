@@ -10,7 +10,8 @@ function run(handler,asset='shop/cover.png',options={}){
 test('thumbnail URL accepts only supported covers from the public gateway',()=>{
  const cover=base+'/functions/v1/product-photo/shop/cover.png';
  assert.equal(catalogCoverURL(cover,base),'/api/catalog-cover?file=shop%2Fcover.png');
- for(const u of ['https://other.invalid/x.png',cover+'?x=1',cover.replace('.png','.webp'),base+'/storage/v1/x.png'])assert.equal(catalogCoverURL(u,base),u);
+ assert.equal(catalogCoverURL(cover.replace('.png','.webp'),base),'/api/catalog-cover?file=shop%2Fcover.webp');
+ for(const u of ['https://other.invalid/x.png',cover+'?x=1',base+'/storage/v1/x.png'])assert.equal(catalogCoverURL(u,base),u);
 });
 test('each new GET rechecks publication even for browser 304s, and hiding a product removes its thumbnail',async()=>{
  let status=200,tag='"v1"',conversions=0;
@@ -41,4 +42,11 @@ test('a real PNG becomes a bounded WebP while undersized images retain their siz
  const small=await sharp({create:{width:35,height:24,channels:4,background:'#ccc'}}).png().toBuffer();
  const r=await run(createHandler({request:async()=>new Response(small,{headers:{'Content-Type':'image/png'}})}));
  assert.equal((await sharp(r.body).metadata()).width,35);
+});
+
+test('a small published WebP keeps its original bytes without being encoded again',async()=>{
+ const sharp=require('sharp'),bytes=await sharp({create:{width:15,height:10,channels:4,background:'white'}}).webp().toBuffer();
+ const handler=createHandler({request:async()=>new Response(bytes,{headers:{'content-type':'image/webp'}}),transform:async()=>{throw Error('unexpected resize')}});
+ const res=await run(handler,'shop/tiny.webp');
+ assert.equal(res.statusCode,200);assert.deepEqual(res.body,bytes);
 });
