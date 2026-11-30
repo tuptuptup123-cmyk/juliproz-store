@@ -7,7 +7,7 @@ function createHandler({config=require('../config.js'),fetch:fetcher=globalThis.
   // Coalesce simultaneous cold requests on one instance; no durable process cache.
   let pending=null;
   async function read(){
-    const rows=await require('../catalog-reader.js').read({url:config.url,key:config.key,fields:FIELDS,fetch:fetcher,signal:AbortSignal.timeout(12000)});
+    const rows=await require('../catalog-reader.js').read({largePage:true,url:config.url,key:config.key,fields:FIELDS,fetch:fetcher,signal:AbortSignal.timeout(12000)});
     return rows.map(p=>Object.fromEntries(keys.filter(k=>Object.hasOwn(p,k)).map(k=>[k,p[k]])));
   }
   return async(req,res)=>{

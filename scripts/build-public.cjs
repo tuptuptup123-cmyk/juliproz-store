@@ -7,6 +7,8 @@ const files=['storefront-styles.js','storefront-theme.css','storefront-inbox.js'
 for(const name of [...files,'fonts']){const source=path.join(root,name);fs.cpSync(source,path.join(out,name),{recursive:true});}
 require('./minify-public-css.cjs')(out);
 const template=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const scripts=require('../server/storefront-scripts.cjs').files(template);
+fs.writeFileSync(path.join(out,'storefront-runtime.js'),scripts.map(name=>fs.readFileSync(path.join(out,name),'utf8')).join('\n;\n'));
 const styles=require('../server/storefront-css.cjs').files(template);
 fs.writeFileSync(path.join(out,'storefront.css'),styles.map(name=>fs.readFileSync(path.join(out,name),'utf8')).join('\n'));
 fs.copyFileSync(path.join(root,'admin-redirect.html'),path.join(out,'admin.html'));

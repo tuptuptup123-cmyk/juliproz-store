@@ -7,7 +7,7 @@ const sandbox={window:{},URL,URLSearchParams};vm.createContext(sandbox);
 for(const file of ['site-translations.js','product-translations.js','product-copy.js','site-language.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),sandbox,{filename:file,timeout:1000});
 const translate=(value,lang)=>lang==='en'?sandbox.window.SiteLanguage.english(value):String(value??'');
 function alternatives(route){return ['ru','en','x-default'].map(lang=>`<link rel="alternate" hreflang="${lang}" href="${content.url(route,lang==='en'?'en':'ru')}">`).join('')}
-function decorate(template,page,lang,schemas=[],{catalogPreview=false}={}){
+function decorate(template,page,lang,schemas=[],{catalogPreview=false,salePreview=false}={}){
  const canonical=content.url(page.path,lang),title=page.title[lang],description=page.description[lang];
  const lateSchemas=catalogPreview?schemas.filter(s=>s['@type']==='ItemList'):[];
  if(lateSchemas.length){
@@ -20,6 +20,7 @@ function decorate(template,page,lang,schemas=[],{catalogPreview=false}={}){
   const release=process.env.VERCEL_GIT_COMMIT_SHA;
   if(/^[a-f0-9]{40}$/.test(release||'')){
    template=require('./storefront-css.cjs').combineLinks(template,release);
+   template=require('./storefront-scripts.cjs').combine(template,release);
    if(catalogPreview){
     const css=`/storefront.css?v=${release}`;
     template=template.replace(`<link rel="stylesheet" href="${css}">`,
@@ -27,11 +28,10 @@ function decorate(template,page,lang,schemas=[],{catalogPreview=false}={}){
    }
   }
  }
- if(catalogPreview){
+ if(catalogPreview||salePreview){
   template=template.replace('</head>',`<style>${require('./catalog-first-screen.cjs').styles}</style></head>`);
-  // Telegram launch links are handled only on the homepage. Parse the real cards immediately.
-  template=template.replace('<script src="telegram-entry.js?v=20261020-origin-fix"></script>','');
  }
+ if(page.kind!=='home')template=template.replace('<script src="telegram-entry.js?v=20261020-origin-fix"></script>','');
  if(page.kind==='home'){
   const fonts=['roboto-300','playfair-display-500'].map(name=>'<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/'+name+'.woff2">').join('');
   template=template.replace('</head>',fonts+'</head>');
@@ -40,7 +40,7 @@ function decorate(template,page,lang,schemas=[],{catalogPreview=false}={}){
  if(lang==='en')template=template.replace(/<a href="([^"]+)"([^>]*data-(?:tab|web-section)=[^>]*)>/g,(_,path,attrs)=>`<a href="${path}${path.includes('?')?'&amp;':'?'}lang=en"${attrs}>`);
  let html=template.replace(/<html\b[^>]*>/i,`<html lang="${lang}" data-storefront="website" data-seo-language="${lang}" data-server-view="${page.kind==='product'?'product':'landing'}">`).replace(/<title>[\s\S]*?<\/title>/gi,'').replace(/<meta\b[^>]*(?:name="(?:description|twitter:[^"]+)"|property="og:[^"]+")[^>]*>/gi,'').replace(/<link\b[^>]*rel="(?:canonical|alternate)"[^>]*>/gi,'').replace('</head>',metadata+'</head>').replace(/(src|href)="(?![a-z]+:|\/|#)([^\"]+)"/gi,'$1="/$2"').replace('name="jp-release" content="development"','name="jp-release" content="'+(/^[a-f0-9]{40}$/.test(process.env.VERCEL_GIT_COMMIT_SHA||'')?process.env.VERCEL_GIT_COMMIT_SHA:'development')+'"');
  if(page.kind!=='legal')html=html.replace(/(<body[^>]*>)([\s\S]*?)(?=<script\b)/i,(_,body,shell)=>body+'<script type="application/json" id="storefrontShell">'+json(shell)+'</script><script src="/storefront-shell.js"></script>');
- if(catalogPreview){
+ if(page.kind!=='legal'){
   html=html.replace('<script src="/storefront-shell.js"></script>','')
    .replace('<meta charset="UTF-8" />','<meta charset="UTF-8" /><script defer src="/storefront-shell.js"></script>');
  }

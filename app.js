@@ -225,7 +225,7 @@ const CATALOG_BATCH_SIZE=24;
 let catalogueRows=[],catalogueRendered=0,catalogueMore=null,catalogueObserver=null;
 function catalogueCard(p,index=0){
  const full=imageOf(p);
- const cover=index<4&&typeof catalogCoverURL==='function'?catalogCoverURL(full,SUPABASE_URL):full;
+ const cover=typeof catalogCoverURL==='function'?catalogCoverURL(full,SUPABASE_URL):full;
  return `<article class="product" data-id="${esc(p.id)}"><div class="photo">${teamPickBadge(p)}${cover?`<img src="${esc(cover)}"${cover!==full?' data-full-cover="'+esc(full)+'"':''} alt="${esc(displayName(p))}" loading="${index<4?'eager':'lazy'}" ${index===0?'fetchpriority="high"':''} decoding="async">`:"JP"}<button class="heart ${isWishlisted(p)?"is-favorite":""}" aria-label="Виш-лист: ${esc(brandsOf(p).join(' × '))} ${esc(displayName(p))}" aria-pressed="${isWishlisted(p)}" data-heart="${esc(p.id)}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button></div><h3><a href="${esc(productLink(p))}" class="product-open" aria-label="Открыть ${esc(brandsOf(p).join(' × '))} ${esc(displayName(p))}">${esc(brandsOf(p).join(' × '))}</a>${campaignBadge(p)||(window.ProductPricing.discount(p)?'<span class="card-sale-badge">SALE</span>':'')}</h3><div class="card-name-row"><p>${esc(displayName(p))}${p.color_member_ids?` · ${p.color_member_ids.length} ${pluralRu(p.color_member_ids.length,'цвет','цвета','цветов')}`:""}</p></div><div class="card-size">${sizesOf(p).length?`${ProductSizes.variantLabel(p,sizesOf(p).length>1)}: ${esc(sizesOf(p).join(" · "))}`:"Размер уточняйте"}</div><div class="price">${priceMarkup(p)}</div><div class="card-footer"><div class="card-meta">${conditionBadge(p,true)}</div>${availabilityLabel(p)!=='В наличии'?'<div class="catalog-status '+(p.reserved?'is-reserved':onOrder(p)?'on-order':'')+'">'+availabilityLabel(p)+'</div>':''}<div class="card-delivery">Доставка ${deliveryLabel(p)}</div></div></article>`}
 function appendCatalogueRows(){
   if(catalogueRendered>=catalogueRows.length)return;
@@ -249,9 +249,10 @@ let homeBagModel='',homeBagGroups=new Map(),homeRenderedRows,homeRenderedPicks;
 function homeProductCard(p){
   const en=window.SiteLanguage?.language==='en',id=esc(p.id),brand=esc(brandsOf(p).join(' × ')),name=esc(displayName(p));
   const price=money(p)?priceMarkup(p):(en?'Price on request':'Цена по запросу');
+  const full=imageOf(p),cover=typeof catalogCoverURL==='function'?catalogCoverURL(full,SUPABASE_URL):full;
   return `<article class="home-product" role="listitem">
     <a class="home-product-link" data-home-product="${id}" href="${esc(productLink(p))}">
-      <span class="home-product-photo"><img src="${esc(imageOf(p))}" alt="" loading="lazy" decoding="async"></span>
+      <span class="home-product-photo"><img src="${esc(cover)}"${cover!==full?' data-full-cover="'+esc(full)+'"':''} alt="" loading="lazy" decoding="async"></span>
       <strong>${brand} ${campaignBadge(p)}</strong><span class="home-product-name">${name}</span><span class="home-product-price">${price}</span>
     </a>
     <button type="button" class="home-product-heart" data-home-heart="${id}" aria-label="${en?'Wishlist':'Виш-лист'}: ${brand} ${name}" aria-pressed="${isWishlisted(p)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button>
@@ -816,10 +817,13 @@ document.getElementById('offerItem').onclick=()=>{
   const text='Здравствуйте! Хочу предложить вещь для выкупа или продажи на комиссии через ваш магазин.';
   if(openManager(text))window.StoreAnalytics?.track('manager_sell');
 };
+function needsLiveListing(tab){
+  return window.SiteSEO?.serverRendered&&!lastCatalogLoadedAt&&!products.length&&['catalog','sale','hermes','chanel','watches','jewellery'].includes(tab);
+}
 function followInPlace(e){return !e.defaultPrevented&&!(e.button>0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)}
 document.addEventListener('click',event=>{
  const link=event.target.closest?.('[data-web-section]');
- if(!link||!followInPlace(event))return;
+ if(!link||!followInPlace(event)||needsLiveListing(link.dataset.webSection))return;
  event.preventDefault();
  if(link.closest('#catalogMenu'))setCatalogMenu(false);
  const tab=link.dataset.webSection;
@@ -828,7 +832,7 @@ document.addEventListener('click',event=>{
  if(tab==='sale'||tab==='home')window.scrollTo({top:0,behavior:'instant'});
 });
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=e=>{
- if(!followInPlace(e))return;e.preventDefault();
+ if(!followInPlace(e)||needsLiveListing(b.dataset.tab))return;e.preventDefault();
  const tab=b.dataset.tab;if(tab==='catalog'&&(state.department||state.tab==='hermes'||state.tab==='chanel'||state.tab==='watches'||state.tab==='jewellery'||state.tab==='outlet'||window.SiteSEO?.page?.kind==='brand')){state.brand=null;state.sale=false;state.saleCollection=null;state.product_condition=state.department=state.gender=state.fulfillment_status=state.category=state.size=null;state.search='';document.getElementById('search').value=''}
  setTab(tab);pressNavWithPaw(b);window.scrollTo({top:0,behavior:'instant'});
 });

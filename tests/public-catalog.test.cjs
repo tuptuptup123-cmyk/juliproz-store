@@ -6,8 +6,8 @@ function response(){return {headers:{},setHeader(k,v){this.headers[k]=v},status(
 test('100 concurrent cold visitors share one public upstream request',async()=>{
   let calls=0,release;const gate=new Promise(r=>release=r);
   const handler=createHandler({config,fetch:async(url,options)=>{
-    calls++;assert.match(url,/available=eq.true/);assert.match(url,/limit=500/);
-    assert.deepEqual(options.headers,{apikey:'public-anon'});
+    calls++;assert.match(url,/available=eq.true/);assert.match(url,/limit=1000/);
+    assert.deepEqual(options.headers,{apikey:'public-anon',Prefer:'count=exact'});
     await gate;return {ok:true,json:async()=>[{id:1,available:true,name:'Public',team_pick:true,internal_cost:9,client_email:'private@example.invalid'}]};
   }});
   const results=Array.from({length:100},response);
@@ -32,4 +32,19 @@ test('client parameters and write methods cannot change the public query',async(
   let calls=0;const handler=createHandler({config,fetch:async()=>{calls++;throw Error()}});
   for(const req of [{method:'POST',url:'/api/catalog'},{method:'GET',url:'/api/catalog?select=*'}]){const res=response();await handler(req,res);assert.ok([400,405].includes(res.code));assert.equal(res.headers['Cache-Control'],'no-store')}
   assert.equal(calls,0);
+});
+
+test('one counted request covers a normal catalogue and a smaller upstream limit is paginated',async()=>{
+ const rows=Array.from({length:794},(_,i)=>({id:900-i,created_at:'2026-11-30T00:00:00Z',available:true}));
+ for(const cap of [1000,300]){
+  let calls=0,offset=0;
+  const handler=createHandler({config,fetch:async url=>{
+   const u=new URL(url);assert.equal(u.searchParams.get('limit'),'1000');
+   if(offset)assert.ok(u.searchParams.get('or').includes('id.lt.'+rows[offset-1].id));
+   const remaining=rows.length-offset,page=rows.slice(offset,offset+cap);offset+=page.length;calls++;
+   return Response.json(page,{headers:{'Content-Range':'0-'+(page.length-1)+'/'+remaining}});
+  }});
+  const res=response();await handler({method:'GET',url:'/api/catalog'},res);
+  assert.equal(res.code,200);assert.equal(res.body.length,rows.length);assert.equal(calls,Math.ceil(rows.length/cap));
+ }
 });

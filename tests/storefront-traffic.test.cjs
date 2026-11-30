@@ -69,3 +69,13 @@ test('the first screen exposes live recommended product links before scripts and
  const unsafe=site.render(template,'catalog',null,'ru',[{...rows[0],image_url:'https://other.invalid/private.png',first_photo:null,name:'<test>'}]);
  assert.doesNotMatch(unsafe,/<img src="https:\/\/other\.invalid|<test>/);
 });
+
+test('the production dependency bundle preserves source order, followed by the app and first-visit notice',()=>{
+ const bundle=require('../server/storefront-scripts.cjs'),vm=require('node:vm');
+ const files=bundle.files(template);
+ assert.equal(files[0],'site-translations.js');assert.equal(files.at(-1),'mobile-navigation.js');
+ assert.ok(!files.includes('app.js'));assert.equal(new Set(files).size,files.length);
+ new vm.Script(files.map(file=>fs.readFileSync(require.resolve('../'+file),'utf8')).join('\n;\n'));
+ const html=bundle.combine(template,'test');assert.ok(html.indexOf('defer src="/storefront-runtime.js')<html.indexOf('defer src="app.js'));
+ assert.ok(html.includes('defer src="catalog-notice.js'));assert.ok(!html.includes('defer src="site-translations.js'));
+});
