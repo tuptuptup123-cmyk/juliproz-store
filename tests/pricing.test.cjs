@@ -89,14 +89,14 @@ test('Chanel, Hermès and Chrome Hearts keep 10% off in every basket tier',()=>{
  for(const brand of ['Hermès','Hermes','Chanel','Chrome Hearts']){
   for(const rate of [30,40,50]){
    const p={brand,price:125,original_price:600,fulfillment_status:'in_stock',campaign_sale:true};
-   assert.equal(pricing.offer(p,rate,pricing.saleSchedule.startsAt).price,113);
+   assert.equal(pricing.offer(p,rate,pricing.saleSchedule.startsAt).price,540);
    assert.equal(pricing.offer({...p,on_commission:true},rate,pricing.saleSchedule.startsAt).price,125);
   }
  }
 });
 
 test('Dior and its collaborations keep 10% with multiple pieces or a Story',()=>{
- for(const [brand,price] of [['Dior',113],['Dior × Stone Island',113],['Stone Island x Dior',113],['Prada x Dior',113]]){
+ for(const [brand,price] of [['Dior',855],['Dior × Stone Island',855],['Stone Island x Dior',855],['Prada x Dior',855]]){
   for(const rate of [30,40,50]){
    const p={brand,price:125,original_price:950,fulfillment_status:'in_stock',campaign_sale:true};
    assert.equal(pricing.offer(p,rate,pricing.saleSchedule.startsAt).price,price);
@@ -133,35 +133,20 @@ test('campaign cards and checkout use the same reference price',()=>{
  assert.equal(render({...item,on_commission:true},30,startsAt),null);
 });
 
-test('new fixed brands and the Dior advent calendar keep their own percentages at all tiers',()=>{
- const base={price:125,currency:'EUR',available:true,fulfillment_status:'in_stock',campaign_sale:true};
- for(const [brand,id,rate] of [['Chanel',25,10],['Dior',542,10],['Dior',15,10],['Dior × Stone Island',879,10],['Brioni',302,30],['Moncler × Mercedes-Benz',285,30],['Nike',277,30],['Kith × BMW',131,30],['On',213,30],['On × Kith',215,30],['On × Loewe',355,30],['Palm Angels',338,30],['Prada',33,30],['Rimowa',93,30],['Zilli',208,30],['Salomon × Maison Margiela',323,30],['Louis Vuitton',837,10],['Hermès',18,10],['Hermès',49,10],['Chrome Hearts',12,10]]){
-  for(const tier of [30,40,50]){
-   const p={...base,brand,id};
-   assert.equal(pricing.fixedRate(p),rate);
-   assert.equal(pricing.offer(p,tier,pricing.saleSchedule.startsAt).price,Math.round(125*(100-rate)/100));
+test('all other participating brands follow basket tiers, including former fixed offers',()=>{
+ const item={price:100,original_price:125,currency:'EUR',available:true,fulfillment_status:'in_stock',campaign_sale:true};
+ for(const brand of ['Louis Vuitton','Brioni','Moncler × Mercedes-Benz','Nike','Kith × BMW','On × Loewe','Palm Angels','Prada','Rimowa','Zilli','Salomon × Maison Margiela','Saint Laurent','Amiri']){
+  const p={...item,brand,name:brand==='Saint Laurent'?'Лоферы Le Loafer':'Test'};
+  assert.equal(pricing.fixedDeal(p),null);
+  for(const rate of [30,40,50]){
+   assert.equal(pricing.offer(p,rate,pricing.saleSchedule.startsAt).price,Math.round(125*(100-rate)/100));
   }
- }
- for(const brand of ['Adidas','Burberry','Givenchy','Kiton','Lacoste','Maison Margiela']){
-  for(const tier of [30,40,50]){
-   const p={...base,brand};
-   assert.equal(pricing.fixedDeal(p),null);
-   assert.equal(pricing.offer(p,tier,pricing.saleSchedule.startsAt).price,Math.round(125*(100-tier)/100));
-  }
- }
-});
-
-test('Saint Laurent loafers keep 30% while the brand’s other pieces follow the cart tier',()=>{
- const item={id:34,brand:'Saint Laurent',name:'Лоферы Le Loafer',price:990,fulfillment_status:'in_stock',campaign_sale:true};
- for(const tier of [30,40,50]){
-  assert.equal(pricing.offer(item,tier,pricing.saleSchedule.startsAt).price,693);
-  assert.equal(pricing.offer({...item,name:'Джинсы'},tier,pricing.saleSchedule.startsAt).tier_percent,tier);
  }
 });
 
 test('only the selected pre-owned LV bag can qualify and still respects inventory restrictions',()=>{
  const bag={id:207,brand:'Louis Vuitton',name:'Сумка Avenue Sling Bag',category:'Сумки',product_condition:'pre_owned',available:true,fulfillment_status:'in_stock',campaign_sale:true,price:1000};
- assert.equal(pricing.offer(bag,50,pricing.saleSchedule.startsAt).price,900);
+ assert.equal(pricing.offer(bag,50,pricing.saleSchedule.startsAt).price,500);
  for(const change of [{id:208},{brand:'Chanel'},{product_condition:'new'},{on_commission:true},{reserved:true},{fulfillment_status:'on_order'},{available:false}]){
   assert.equal(pricing.qualifies({...bag,...change}),false);
  }

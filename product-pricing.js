@@ -42,23 +42,11 @@
     chanel:{label:'Chanel',rate:10},
     hermes:{label:'Hermès',rate:10},
     'chrome hearts':{label:'Chrome Hearts',rate:10},
-    'louis vuitton':{label:'Louis Vuitton',rate:10},
-    brioni:{label:'Brioni',rate:30},
-    moncler:{label:'Moncler',rate:30},
-    nike:{label:'Nike',rate:30},
-    on:{label:'On',rate:30},
-    'palm angels':{label:'Palm Angels',rate:30},
-    prada:{label:'Prada',rate:30},
-    rimowa:{label:'RIMOWA',rate:30},
-    zilli:{label:'Zilli',rate:30},
     dior:{label:'Dior',rate:10}
   };
   function fixedDeal(p){
-    const brands=String(p?.brand||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/\s*×\s*|\s+x\s+/).map(b=>b.trim());
+    const brands=String(p?.brand||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/\s*×\s*|\s+[xх]\s+/).map(b=>b.trim());
     if(brands.includes('dior'))return fixedBrands.dior;
-    if(brands.includes('saint laurent')&&/(?:лофер|\bloafers?\b)/i.test(String(p.name||'')))return {label:'Saint Laurent Le Loafer',rate:30};
-    if(brands.includes('salomon')&&brands.includes('maison margiela'))return {label:'Salomon × Maison Margiela',rate:30};
-    if(brands.includes('kith')&&brands.includes('bmw'))return {label:'Kith × BMW',rate:30};
     for(const brand of brands)if(Object.hasOwn(fixedBrands,brand))return fixedBrands[brand];
     return null;
   }
@@ -70,10 +58,9 @@
     if(!qualifies(p)||!percent||selling===null||saleSchedule.phase(now)==='ended'){
       return {...p,campaign_sale:false};
     }
-    const fixed=fixedRate(p);
-    // Fixed offers use the agreed selling price. Basket tiers use the crossed-out price.
-    const base=fixed?selling:Math.max(selling,amount(p.original_price,p.currency)??selling);
-    percent=fixed||percent;
+    // Apply exactly one rate to the reference price shown to the shopper.
+    const base=Math.max(selling,amount(p.original_price,p.currency)??selling);
+    percent=fixedRate(p)||percent;
     return {...p,price:Math.round(base*(100-percent)/100),original_price:base,price_basis:null,tier_percent:percent};
   }
   function campaignMarkup(p,format,escape,{rate=30,now=Date.now()}={}){
