@@ -117,7 +117,7 @@ a.home-sale-banner, .seo-landing a.home-sale-banner {
   font:500 clamp(1.75rem,4.5vw,3rem)/1.15 Roboto,Arial,sans-serif;
   letter-spacing:-.025em;
 }
-.sale-conditions{position:relative;max-width:100%;margin-top:6px;color:#111}
+.sale-conditions{width:min(27rem,100%);min-width:0;text-align:center;margin-top:6px;color:#111}
 .sale-conditions[open]{z-index:5}
 .sale-conditions summary{
   display:inline-flex;
@@ -139,7 +139,7 @@ a.home-sale-banner, .seo-landing a.home-sale-banner {
 .sale-conditions[open] summary{background:rgba(255,121,121,.10)}
 .sale-conditions summary::-webkit-details-marker{display:none}
 .sale-conditions summary:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.sale-conditions-surface{position:absolute;top:100%;left:50%;transform:translateX(-50%);width:min(27rem,calc(100vw - 3rem));box-sizing:border-box;padding-top:4px}
+.sale-conditions-surface{width:100%;box-sizing:border-box;padding-top:4px}
 .sale-conditions-box{box-sizing:border-box;padding:20px 24px;border:1px solid #ddd;border-radius:16px;background:#fff;color:#111;box-shadow:0 12px 34px #0003;text-align:left;font:400 1rem/1.45 Roboto,Arial,sans-serif}
 .sale-conditions-box h2{margin:0 0 12px;font:600 1.13rem/1.3 Roboto,Arial,sans-serif;letter-spacing:normal}
 .sale-conditions-box dl,.sale-conditions-box dd{margin:0}
@@ -153,7 +153,7 @@ a.home-sale-banner, .seo-landing a.home-sale-banner {
 .sale-fixed-terms dt{font-size:1rem;margin-bottom:4px}
 .sale-fixed-terms dd{font-weight:400}
 @media(max-width:600px),(hover:none){
- .sale-conditions-surface{position:static;transform:none;width:min(26rem,100%);padding-top:4px}
+ 
  .sale-conditions-box{padding:16px}
  .sale-conditions-box dl>div{grid-template-columns:3.65rem minmax(0,1fr);gap:6px}
 }
