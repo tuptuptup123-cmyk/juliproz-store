@@ -141,7 +141,7 @@ function priceMarkup(p,rate=30,now=Date.now()){p=window.ProductPricing.offer(p,r
 function imageOf(p){return photosOf(p)[0]||""}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
 function matchesAvailability(p){return !state.fulfillment_status||(state.fulfillment_status==='on_order'?onOrder(p):!onOrder(p)&&!p.reserved&&ProductSizes.stockUnits(p)>0)}
-function matchesSale(p){return !state.sale||(window.SaleCollections?window.SaleCollections.matches(p,state.saleCollection):Boolean(window.ProductPricing.discount(window.ProductPricing.offer(p))))}
+function matchesSale(p){return !state.sale||(window.SaleCollections?window.SaleCollections.matches(p,state.saleCollection):window.ProductPricing.saleListing(p))}
 function matchesGender(p){return taxonomy.matchesGender(p,state.gender)&&(!state.department||taxonomy.matchesDepartment(p,state.department))}
 function matchesModel(p){const model=window.CatalogSEO?.models.find(m=>m.slug===state.model);return !model||window.CatalogSEO.matches(model,p)}
 function matchesContext(p,except){
@@ -650,7 +650,7 @@ function cartOfferControls(quote){
   const en=window.SiteLanguage?.language==='en';
   const fixed=fixedOfferLabels(quote).map(label=>`<p>${label}</p>`).join('');
   if(!quote.rate)return fixed;
-  const rateLabel=quote.rate===50?(en?'After Story verification':'После проверки сторис'):(en?'Discount on sale items':'Скидка на вещи из SALE');
+  const rateLabel=quote.rate===50?(en?'After Story verification':'После проверки сторис'):(quote.fixedRates.length?(en?'Other sale items':'Другие вещи из SALE'):(en?'Discount on sale items':'Скидка на вещи из SALE'));
   return `${fixed}<p>${rateLabel} <b>−${quote.rate}%</b></p><label class="cart-story"><input type="checkbox" data-cart-story ${storyRequested?'checked':''} ${checkoutBusy?'disabled':''}> ${en?'I tagged @juli.proz in my Story':'В моей сторис есть отметка @juli.proz'}</label><p class="checkout-note">${en?'Send the Story link or screenshot to our team to confirm 50% off.':'Для скидки 50% пришлите менеджеру ссылку или скриншот сторис.'}</p>`;
 }
 function cartQuoteText(quote){

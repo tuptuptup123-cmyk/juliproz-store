@@ -66,7 +66,7 @@ test('a half-price campaign keeps cents in the visible price, cart and percentag
 });
 
 test('cart campaign tiers use the displayed selling price, never the retail reference or a stacked discount',()=>{
- const item={price:124.9,original_price:400,currency:'EUR',campaign_sale:true};
+ const item={price:124.9,original_price:400,currency:'EUR',fulfillment_status:'in_stock',campaign_sale:true};
  const {startsAt,endsAt}=pricing.saleSchedule;
  for(const [units,story,rate,price] of [[1,false,30,87.50],[2,false,40,75],[3,false,40,75],[1,true,50,62.50],[3,true,50,62.50]]){
   assert.equal(pricing.cartRate(units,story),rate);
@@ -86,7 +86,7 @@ test('cart campaign tiers use the displayed selling price, never the retail refe
 test('Hermès and Chrome Hearts have a fixed price in every basket tier',()=>{
  for(const brand of ['Hermès','Hermes','Chrome Hearts']){
   for(const rate of [30,40,50]){
-   const p={brand,price:125,original_price:600,campaign_sale:true};
+   const p={brand,price:125,original_price:600,fulfillment_status:'in_stock',campaign_sale:true};
    assert.equal(pricing.offer(p,rate,pricing.saleSchedule.startsAt).price,106.25);
    assert.equal(pricing.offer({...p,on_commission:true},rate,pricing.saleSchedule.startsAt).price,125);
   }
@@ -96,8 +96,17 @@ test('Hermès and Chrome Hearts have a fixed price in every basket tier',()=>{
 test('Dior and Dior × Stone Island keep 30% with multiple pieces or a Story',()=>{
  for(const brand of ['Dior','Dior × Stone Island']){
   for(const rate of [30,40,50]){
-   const p={brand,price:125,original_price:950,campaign_sale:true};
+   const p={brand,price:125,original_price:950,fulfillment_status:'in_stock',campaign_sale:true};
    assert.equal(pricing.offer(p,rate,pricing.saleSchedule.startsAt).price,87.5);
   }
+ }
+});
+
+test('campaign visibility follows the current public stock, sale status and product type',()=>{
+ const item={campaign_sale:true,available:true,fulfillment_status:'in_stock',brand:'Dior',category:'Обувь',price:250,size:'38',stock_quantities:{'38':1}};
+ assert.ok(pricing.qualifies(item));
+ for(const changed of [{fulfillment_status:'on_order'},{reserved:true},{on_commission:true},{category:'Сумки'},{name:'Сумка Dior'},{category:'Рюкзак'},{stock_quantities:{'38':0}},{stock_quantities:{'37':1}}]){
+  assert.equal(pricing.qualifies({...item,...changed}),false);
+  assert.equal(pricing.offer({...item,...changed},50,pricing.saleSchedule.startsAt).price,250);
  }
 });

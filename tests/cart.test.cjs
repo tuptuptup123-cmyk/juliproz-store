@@ -51,7 +51,7 @@ assert.equal(run('availabilityLabel(products[0])'),'Нет в наличии');a
 run("state.tab='catalog';state.fulfillment_status='in_stock';state.category=null;state.search='';state.product_condition=null");assert.equal(run('filtered().length'),0);
 run("products[0].stock_quantities={'One Size':1}");assert.equal(run('filtered().length'),1);run('products[0].reserved=true');assert.equal(run('filtered().length'),0);
 run("state.fulfillment_status=null;products[0].reserved=false;products[0].stock_quantities={'One Size':0};products[0].fulfillment_status='on_order';openProduct(78)");assert.equal(run('availabilityLabel(products[0])'),'Под заказ');assert.doesNotMatch(get('productContent').innerHTML,/data-action="add-cart"[^>]*disabled/);
-run("products=[{id:1,available:true,price:80,original_price:100,product_condition:'pre_owned',brand:'Gucci',category:'Обувь'},{id:2,available:true,price:100,original_price:null,brand:'Chanel',category:'Сумки'},{id:3,available:true,price:100,original_price:80,brand:'Dior',category:'Сумки'}];state.sale=true;state.tab='catalog';state.fulfillment_status=null;state.product_condition=null;state.gender=null;state.category=null;state.brand=null;state.size=null;state.search=''");
+run("products=[{id:1,available:true,price:80,original_price:100,campaign_sale:true,fulfillment_status:'in_stock',product_condition:'pre_owned',brand:'Gucci',category:'Обувь'},{id:2,available:true,price:100,original_price:null,brand:'Chanel',category:'Сумки'},{id:3,available:true,price:100,original_price:80,brand:'Dior',category:'Сумки'}];state.sale=true;state.tab='catalog';state.fulfillment_status=null;state.product_condition=null;state.gender=null;state.category=null;state.brand=null;state.size=null;state.search=''");
 assert.deepEqual(JSON.parse(run('JSON.stringify(filtered().map(p=>p.id))')),[1]);assert.deepEqual(JSON.parse(run('JSON.stringify(valuesFor("brand"))')),['Все','Gucci']);
 run("state.product_condition='pre_owned'");assert.equal(run('filtered().length'),1);get('reset').onclick();assert.equal(run('state.sale'),false);assert.equal(run('filtered().length'),3);
 // Sorting uses euro current prices, preserves catalogue order, and keeps missing prices last.
@@ -92,8 +92,8 @@ rows=[{id:903,brand:'Loro Piana',name:'Кепка',size:'L',price:400,original_p
 assert.doesNotMatch(get('cartContent').innerHTML,/discount-badge/);assert.equal(run('window.ProductPricing.discount(cart[0].product).percent'),30);assert.equal(run('cart[0].product.price'),400);assert.equal(run('cart[0].product.original_price'),571);assert.equal(run('cartTotals().totals[0].price'),400);
 // Quotes sent to the manager keep the conditional Story tier distinct from an approved discount.
 run("window.ProductPricing.saleSchedule.phase=()=>'live'");
-rows=[{id:950,brand:'Gucci',name:'Test',size:'',price:125,original_price:550,currency:'EUR',available:true,campaign_sale:true,stock_quantities:{'':3}},
- {id:951,brand:'Gucci',name:'Commission',size:'',price:300,currency:'EUR',available:true,on_commission:true,stock_quantities:{'':1}}];
+rows=[{id:950,fulfillment_status:'in_stock',brand:'Gucci',name:'Test',size:'',price:125,original_price:550,currency:'EUR',available:true,campaign_sale:true,stock_quantities:{'':3}},
+ {id:951,fulfillment_status:'in_stock',brand:'Gucci',name:'Commission',size:'',price:300,currency:'EUR',available:true,on_commission:true,stock_quantities:{'':1}}];
 context.fixture=rows;
 run('products=fixture;cart=[];storyRequested=false;openProduct(950);addToCart()');
 assert.equal(run('cartTotals().totals[0].price'),87.5);
