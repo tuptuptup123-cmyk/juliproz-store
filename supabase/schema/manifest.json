@@ -19,7 +19,7 @@
     "supabase/migrations/20261110042810_track_public_product_seo_updates.sql",
     "supabase/migrations/20261130043000_storefront_inbox.sql",
     "supabase/migrations/20261130044500_campaign_sale.sql",
-    "supabase/migrations/20261130190500_product_photo_lookup_indexes.sql"
+    "supabase/migrations/20261130151157_product_photo_lookup_indexes.sql"
   ],
   "postDeployment": [
     "supabase/rollout/private-product-photos.sql"
