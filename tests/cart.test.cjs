@@ -124,11 +124,11 @@ rows=[
  {id:112,brand:'Chrome Hearts',name:'Horseshoe Paris',size:'XXL',price:715}
 ].map(p=>({...p,available:true,fulfillment_status:'in_stock',campaign_sale:true,currency:'EUR',stock_quantities:{[p.size]:1}}));
 context.fixture=rows;run('products=fixture;cart=[];storyRequested=false;for(const p of fixture){openProduct(p.id);addToCart()}');
-assert.equal(run('cartTotals().totals[0].price'),1430);
+assert.equal(run('cartTotals().totals[0].price'),1274);
 run('storyRequested=true;renderCart()');
-assert.deepEqual(JSON.parse(run('JSON.stringify(cartTotals().lines.map(l=>l.price))')),[260,395,644]);
-assert.equal(run('cartTotals().totals[0].price'),1299);
-assert.match(run('cartQuoteText(cartTotals())'),/1\s299/);
+assert.deepEqual(JSON.parse(run('JSON.stringify(cartTotals().lines.map(l=>l.price))')),[225,300,644]);
+assert.equal(run('cartTotals().totals[0].price'),1169);
+assert.match(run('cartQuoteText(cartTotals())'),/1\s169/);
 // Static Sell and empty Cart must not access hidden catalogue card data.
 run("cart=[];products=[{id:999,get name(){throw Error('Hidden catalogue was rendered')}}];setTab('sell');setTab('services');setTab('cart');state.favorites.clear();setTab('favorites')");assert.equal(run('state.tab'),'favorites');
 console.log('PASS cart: sizes, quantities, euro totals, persistence, changed-price confirmation, unavailable sizes, network failures, wishlist independent of filters, corrupt storage');

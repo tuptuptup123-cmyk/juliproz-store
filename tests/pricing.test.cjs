@@ -65,14 +65,14 @@ test('EUR prices round each unit before calculating the cart total',()=>{
  assert.equal(pricing.unitAmount({...item,campaign_sale:false}),63);
 });
 
-test('cart campaign tiers apply once to the crossed-out price',()=>{
+test('cart campaign tiers apply once to the pre-sale selling price',()=>{
  const item={price:124.9,original_price:400,currency:'EUR',fulfillment_status:'in_stock',campaign_sale:true};
  const {startsAt,endsAt}=pricing.saleSchedule;
- for(const [units,story,rate,price] of [[1,false,30,280],[2,false,30,280],[3,false,40,240],[4,false,40,240],[1,true,50,200],[3,true,50,200]]){
+ for(const [units,story,rate,price] of [[1,false,30,88],[2,false,30,88],[3,false,40,75],[4,false,40,75],[1,true,50,63],[3,true,50,63]]){
   assert.equal(pricing.cartRate(units,story),rate);
   for(const now of [startsAt-1,startsAt]){
    const result=pricing.offer(item,rate,now);
-   assert.equal(result.price,price);assert.equal(result.original_price,400);
+   assert.equal(result.price,price);assert.equal(result.original_price,125);
   }
  }
  for(const now of [endsAt,endsAt+1]){
@@ -89,14 +89,14 @@ test('Chanel, Hermès and Chrome Hearts keep 10% off in every basket tier',()=>{
  for(const brand of ['Hermès','Hermes','Chanel','Chrome Hearts']){
   for(const rate of [30,40,50]){
    const p={brand,price:125,original_price:600,fulfillment_status:'in_stock',campaign_sale:true};
-   assert.equal(pricing.offer(p,rate,pricing.saleSchedule.startsAt).price,540);
+   assert.equal(pricing.offer(p,rate,pricing.saleSchedule.startsAt).price,113);
    assert.equal(pricing.offer({...p,on_commission:true},rate,pricing.saleSchedule.startsAt).price,125);
   }
  }
 });
 
 test('Dior and its collaborations keep 10% with multiple pieces or a Story',()=>{
- for(const [brand,price] of [['Dior',855],['Dior × Stone Island',855],['Stone Island x Dior',855],['Prada x Dior',855]]){
+ for(const [brand,price] of [['Dior',113],['Dior × Stone Island',113],['Stone Island x Dior',113],['Prada x Dior',113]]){
   for(const rate of [30,40,50]){
    const p={brand,price:125,original_price:950,fulfillment_status:'in_stock',campaign_sale:true};
    assert.equal(pricing.offer(p,rate,pricing.saleSchedule.startsAt).price,price);
@@ -118,10 +118,10 @@ test('campaign cards and checkout use the same reference price',()=>{
  const {startsAt,endsAt}=pricing.saleSchedule;
  const format=p=>'€ '+pricing.unitAmount(p);
  const render=(p,rate,now)=>pricing.campaignMarkup(p,format,s=>s,{rate,now});
- for(const [rate,final] of [[30,399],[40,342],[50,285]]){
+ for(const [rate,final] of [[30,350],[40,300],[50,250]]){
   for(const now of [startsAt-1,startsAt]){
    const html=render(item,rate,now);
-   assert.deepEqual(html.match(/€ [\d.]+/g),['€ 570','€ '+final]);
+   assert.deepEqual(html.match(/€ [\d.]+/g),['€ 500','€ '+final]);
    assert.ok(html.includes(`−${rate}% уже в цене`));
    assert.doesNotMatch(html,/После старта SALE|When SALE starts/);
    assert.equal(pricing.unitAmount(pricing.offer(item,rate,now)),final);
@@ -143,7 +143,7 @@ test('all other participating brands follow basket tiers, including former fixed
   const p={...item,brand,name:brand==='Saint Laurent'?'Лоферы Le Loafer':'Test'};
   assert.equal(pricing.fixedDeal(p),null);
   for(const rate of [30,40,50]){
-   assert.equal(pricing.offer(p,rate,pricing.saleSchedule.startsAt).price,Math.round(125*(100-rate)/100));
+   assert.equal(pricing.offer(p,rate,pricing.saleSchedule.startsAt).price,Math.round(100*(100-rate)/100));
   }
  }
 });
