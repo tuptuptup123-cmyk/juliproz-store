@@ -20,7 +20,7 @@ test('resolves only a public product and constructs a photo card without client 
  assert.equal(card.caption,'Hermès — Haccess\nЦена: € 14\u00a0500\nАртикул: 501\nhttps://t.me/JuliProzBot/shop?startapp=p_501');
  assert.equal(card.reply_markup.inline_keyboard[0][0].url,'https://t.me/JuliProzBot/shop?startapp=p_501');
  assert.doesNotMatch(JSON.stringify(card),/PRIVATE|purchase_price|evil/);assert.ok(call.url.includes('available=eq.true'));assert.equal(call.options.redirect,'error');assert.equal(call.options.headers.Authorization,undefined);
- assert.equal(new URL(call.url).searchParams.get('select'),'id,brand,name,image_url,available,price,currency,category,size,stock_quantities,fulfillment_status,reserved,on_commission,campaign_sale');
+ assert.equal(new URL(call.url).searchParams.get('select'),'id,brand,name,image_url,available,price,currency,category,product_condition,size,stock_quantities,fulfillment_status,reserved,on_commission,campaign_sale');
 });
 test('card uses the current public euro price with storefront rounding and price-on-request fallback',async()=>{
  for(const [change,expected] of [

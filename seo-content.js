@@ -50,7 +50,11 @@
     <dl><div><dt>−30%</dt><dd>${en?'1 or 2 sale items':'1–2 вещи из SALE'}</dd></div>
     <div><dt>−40%</dt><dd>${en?'3 or more sale items in your cart':'От 3 вещей из SALE в корзине'}</dd></div>
     <div><dt>−50%</dt><dd>${en?'For a Story about the sale':'За сторис о распродаже'}<span>${story} <a href="${origin}/">juliproz.com</a>. ${proof}</span></dd></div></dl>
-    <footer>${en?'Dior, including Dior × Stone Island, stays at 30% off. Hermès and Chrome Hearts stay at 15% off.':'У Dior, включая Dior × Stone Island, фиксированная скидка 30%. У Hermès и Chrome Hearts — 15%.'}</footer>
+    <footer><strong>${en?'Fixed discounts':'Фиксированные скидки'}</strong>
+     <div><b>10%</b> · ${en?'Chanel and the Dior Advent Calendar':'Chanel и адвент-календарь Dior'}</div>
+     <div><b>15%</b> · Hermès, Chrome Hearts, Louis Vuitton</div>
+     <div><b>30%</b> · Brioni, Dior, Kith × BMW, Moncler, Nike, On, Palm Angels, Prada, RIMOWA</div>
+     <div>${en?'Dior × Stone Island also has a fixed 30% discount. On × Loewe follows the regular sale tiers.':'У Dior × Stone Island также 30%. Для On × Loewe действуют общие условия акции.'}</div></footer>
    </div></div></details>`;
  }
  function salePage(lang,phase=saleSchedule.phase()){
