@@ -3,12 +3,15 @@
 // Only the same public fields and anonymous permissions used by the storefront.
 const FIELDS='id,created_at,brand,name,name_en,description_en,category,size,price,currency,image_url,available,fulfillment_status,gender,description,photos,reserved,product_condition,stock_quantities,on_commission,original_price,wear_condition,team_pick,campaign_sale';
 const keys=FIELDS.split(',');
+function publicProduct(row){
+  return Object.fromEntries(keys.filter(key=>Object.hasOwn(row,key)).map(key=>[key,row[key]]));
+}
 function createHandler({config=require('../config.js'),fetch:fetcher=globalThis.fetch}={}){
   // Coalesce simultaneous cold requests on one instance; no durable process cache.
   let pending=null;
   async function read(){
     const rows=await require('../catalog-reader.js').read({largePage:true,url:config.url,key:config.key,fields:FIELDS,fetch:fetcher,signal:AbortSignal.timeout(12000)});
-    return rows.map(p=>Object.fromEntries(keys.filter(k=>Object.hasOwn(p,k)).map(k=>[k,p[k]])));
+    return rows.map(publicProduct);
   }
   return async(req,res)=>{
     res.setHeader('Cache-Control','no-store');
@@ -23,4 +26,4 @@ function createHandler({config=require('../config.js'),fetch:fetcher=globalThis.
     }catch{return res.status(503).json({error:'Catalogue temporarily unavailable'})}
   };
 }
-module.exports={createHandler,FIELDS};
+module.exports={createHandler,FIELDS,publicProduct};

@@ -8,7 +8,12 @@ const rows=[
  ...[301,302].map(id=>({id,brand:'Brioni',name:'Футболка',category:'Футболки',size:id===301?'XXL':'XL',price:500,currency:'EUR',available:true,stock_quantities:{[id===301?'XXL':'XL']:1}})),
  ...[388,297].map(id=>({id,brand:'Loro Piana',name:'Кепка',category:'Головной убор',size:'M',price:350,currency:'EUR',available:true,stock_quantities:{M:1}}))
 ];
-const request=async url=>{const id=new URL(url).searchParams.get('id');return Response.json(id?rows.filter(p=>'eq.'+p.id===id):rows)};
+const request=async url=>{
+ const filter=new URL(url).searchParams.get('id');
+ if(!filter)return Response.json(rows);
+ const ids=filter.startsWith('in.(')?filter.slice(4,-1).split(','):[filter.slice(3)];
+ return Response.json(rows.filter(row=>ids.includes(String(row.id))));
+};
 const site=require('../server/site-page.cjs').createHandler({request}),product=require('../server/product-page.cjs').createHandler({request}),legal=require('../server/legal-page.cjs').createHandler();
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2'};
 const server=http.createServer((req,res)=>{

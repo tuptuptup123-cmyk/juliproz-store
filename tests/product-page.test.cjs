@@ -26,6 +26,23 @@ test('product HTML includes canonical, public metadata and safe JSON-LD without 
  const schema=JSON.parse(html.match(/type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);assert.equal(schema.offers.price,150);assert.equal(schema.offers.availability,'https://schema.org/InStock');assert.doesNotMatch(html,/PRIVATE|purchase_cost|<script>alert/);
  assert.match(html,/id="serverProduct"/);
 });
+test('direct product HTML embeds only public purchasing data and active group members',async()=>{
+ const products=[
+  {...product,id:301,brand:'Brioni',size:'XXL',name:'Coat </script>',price:300},
+  {...product,id:302,brand:'Brioni',size:'XL',available:false},
+  {...product,id:99}
+ ];
+ let query;
+ const handler=createHandler({request:async url=>{query=new URL(url).searchParams;return Response.json(products)},readTemplate:async()=>template});
+ const result={setHeader(){},end(body){this.body=body}};
+ await handler({method:'GET',url:'/api/product-page?id=301'},result);
+ assert.equal(result.statusCode,200);assert.equal(query.get('id'),'in.(301,302)');assert.equal(query.get('available'),'eq.true');
+ const payload=JSON.parse(result.body.match(/id="productDetailData" type="application\/json">([^<]*)<\/script>/)[1]);
+ assert.deepEqual(payload.map(p=>p.id),[301]);assert.equal(payload[0].name,'Coat </script>');assert.equal(payload[0].price,300);
+ assert.doesNotMatch(result.body,/PRIVATE|purchase_cost|preload[^>]*api\/catalog/);
+ await handler({method:'GET',url:'/api/product-page?id=302'},result);
+ assert.equal(result.statusCode,404);assert.doesNotMatch(result.body,/productDetailData|Coat/);
+});
 test('price on request never invents an offer and on-order stock uses preorder',()=>{
  const schema=p=>JSON.parse(render(template,p).match(/type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
  assert.equal(schema({...product,price:null}).offers,undefined);assert.equal(schema({...product,fulfillment_status:'on_order'}).offers.availability,'https://schema.org/PreOrder');

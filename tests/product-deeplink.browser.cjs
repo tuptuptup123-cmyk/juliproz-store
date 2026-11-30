@@ -4,9 +4,45 @@ const root=path.resolve(__dirname,'..'),engine=process.env.QA_BROWSER||'chromium
 const base={id:501,brand:'Hermès',name:'Haccess Etoupe PM',category:'Сумки',size:'One Size',price:14500,currency:'EUR',available:true,fulfillment_status:'in_stock',gender:'men',stock_quantities:{'One Size':1},on_commission:true,team_pick:true,description:'Описание вещи. '.repeat(100),image_url:'images/brands/hermes-birkin.png'};
 const rows=[base,...Array.from({length:12},(_,i)=>({...base,id:600+i,brand:i%2?'Rolex':'Chrome Hearts',name:'Background '+i,on_commission:false}))];
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.woff2':'font/woff2'};
+async function checkEarlyPurchase(browser,openCart){
+ const product={...base,size:'M; L',stock_quantities:{M:2,L:1}};
+ const pageHTML=require('../server/product-page.cjs').render(fs.readFileSync(path.join(root,'index.html'),'utf8'),product);
+ const context=await browser.newContext({viewport:{width:390,height:844},reducedMotion:'reduce'});
+ try{
+  await context.addInitScript(()=>{localStorage.setItem('jpAnalyticsConsent','declined');localStorage.setItem('jpAntiScamSeenV1','1')});
+  let release;const gate=new Promise(resolve=>{release=resolve});
+  await context.route('**/*',async route=>{
+   const url=new URL(route.request().url());
+   if(url.pathname==='/api/catalog'){await gate;return route.fulfill({json:[product,...rows.slice(1)]})}
+   if(url.hostname!=='www.juliproz.com')return route.fulfill({body:''});
+   if(url.pathname==='/product/501')return route.fulfill({contentType:'text/html',body:pageHTML});
+   const file=path.resolve(root,'.'+url.pathname);
+   if(!file.startsWith(root+path.sep)||!fs.existsSync(file))return route.fulfill({status:404,body:''});
+   return route.fulfill({contentType:types[path.extname(file)]||'application/octet-stream',path:file});
+  });
+  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const pending=page.waitForRequest(r=>new URL(r.url()).pathname==='/api/catalog');
+  await page.goto('https://www.juliproz.com/product/501',{waitUntil:'domcontentloaded'});await pending;
+  await page.locator('[data-size="L"]').click();await page.locator('[data-action="add-cart"]').click();
+  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.jpCart).map(x=>[x.id,x.size,x.quantity])),[['501','L',1]]);
+  const add=page.locator('[data-action="add-cart"]');
+  if(openCart)await page.locator('#productModal [data-tab="cart"]').click();
+  else await add.focus();
+  release();await page.waitForFunction(()=>lastCatalogLoadedAt>0);
+  if(openCart){
+   await page.locator('#cartContent .cart-item').waitFor();assert.equal(await page.locator('#productModal').isVisible(),false);
+  }else{
+   await page.locator('#productContent [data-related]').first().waitFor();
+   assert.equal(await page.locator('[data-size="L"]').getAttribute('aria-pressed'),'true');
+   assert.equal(await add.evaluate(el=>el===document.activeElement),true);
+  }
+  assert.deepEqual(errors,[]);console.log('PASS direct purchase with catalog held, retains '+(openCart?'cart navigation':'size and focus'));
+ }finally{await context.close()}
+}
 (async()=>{
  const browser=await playwright[engine].launch();
  try{
+  for(const openCart of [false,true])await checkEarlyPurchase(browser,openCart);
   for(const width of [320,390,768,1440])for(const telegram of [false,true]){
    const context=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce'});
    const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));

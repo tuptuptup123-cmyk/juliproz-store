@@ -19,6 +19,7 @@ const SUPABASE_URL=window.STORE_CONFIG.url;
 const SUPABASE_KEY=window.STORE_CONFIG.key;
 
 let products=[];
+let onlyDetailRows=false;
 let selectedProduct=null;
 let selectedSize=null;
 let navigationRevision=0;
@@ -28,22 +29,15 @@ const sizesOf=p=>p?.color_catalog_sizes||ProductSizes.parse(p?.size).filter(size
 function brioniSizeGroup(rows=products){return ProductSizes.brioniSizeGroup(rows)}
 // Owner-confirmed colour variants. The three other Loro cap models stay separate.
 // Every colour keeps its original row, photo, size, stock and checkout destination.
-function loroColorDefinitions(){return [
-  {id:'388',label:'Красный'},{id:'297',label:'Тёмно-бирюзовый'},
-  {id:'299',label:'Синий'},{id:'303',label:'Пыльно-розовый'},
-  {id:'304',label:'Бордовый'},{id:'305',label:'Зелёный'},
-  {id:'306',label:'Тёмно-синий'},{id:'394',label:'Бирюзовый'},
-  {id:'396',label:'Персиковый'},{id:'397',label:'Лиловый'}
-]}
 function loroColorGroup(rows=products){
-  const members=loroColorDefinitions().map(option=>({option,product:rows.find(p=>String(p.id)===option.id)})).filter(x=>x.product&&x.product.available!==false);
+  const members=ProductSizes.loroColorDefinitions().map(option=>({option,product:rows.find(p=>String(p.id)===option.id)})).filter(x=>x.product&&x.product.available!==false);
   if(members.length<2||members.some(x=>x.product.brand!=='Loro Piana'))return null;
   const first=members[0].product,same=['category','price','currency','original_price','product_condition','wear_condition','gender','fulfillment_status','on_commission'];
   if(members.some(x=>same.some(key=>String(x.product[key]??'')!==String(first[key]??''))))return null;
   return {id:members.some(x=>x.option.id==='388')?'388':members[0].option.id,members};
 }
 function colorGroupFor(id){const group=loroColorGroup();return group?.members.some(x=>x.option.id===String(id))?group:null}
-function colorLabel(id){return loroColorDefinitions().find(x=>x.id===String(id))?.label||''}
+function colorLabel(id){return ProductSizes.loroColorDefinitions().find(x=>x.id===String(id))?.label||''}
 function catalogueProducts(){
   // Colour variants keep their own catalogue cards; the detail selector connects them.
   const group=brioniSizeGroup();
@@ -343,6 +337,11 @@ function render(){
   document.getElementById("filterSummary").classList.toggle("hidden",!isCatalogTab()||Boolean(editorial)||!document.getElementById("filterSummary").textContent);
   window.StoreAnalytics?.view?.(['chanel','watches','jewellery'].includes(state.tab)?'catalog':state.tab,isCatalogTab()?state.category:null);
   if(inHome)renderHomeCollections();
+  if(onlyDetailRows&&(isCatalogTab()||showSaleGrid||state.tab==='favorites')){
+    count.textContent='Загружаем наличие…';
+    if(!document.getElementById('retryProducts'))grid.innerHTML='<div class="empty">Загружаем товары…</div>';
+    return;
+  }
   if(showSaleGrid){
     renderCatalogueRows(filtered(),'');
     return;
@@ -509,14 +508,22 @@ async function loadProducts(quiet=false){
   }
   try{
     const rows=await fetchCatalogue();
-    const changed=JSON.stringify(products)!==JSON.stringify(rows);products=rows;lastCatalogLoadedAt=Date.now();saveCatalogueCache(rows);
+    const changed=onlyDetailRows||JSON.stringify(products)!==JSON.stringify(rows);onlyDetailRows=false;products=rows;lastCatalogLoadedAt=Date.now();saveCatalogueCache(rows);
     if(changed||!quiet)render();
     window.SiteSEO?.ready();
     if(changed)syncOpenProductGallery();
     const params=new URLSearchParams(location.search);
     const start=window.Telegram?.WebApp?.initDataUnsafe?.start_param||params.get("tgWebAppStartParam")||params.get("startapp");
     const id=/^\/product\/([1-9]\d*)\/?$/.exec(location.pathname)?.[1]||params.get("product")||(start?.startsWith("p_")?start.slice(2):null);
-    if(id&&firstLoad&&requestedNavigation===navigationRevision) await openLinkedProduct(id);
+    if(firstLoad&&openedServerProduct&&selectedProduct){
+      const currentId=selectedProduct.variant_ids?.[selectedSize]||selectedProduct.id;
+      if(!products.some(row=>String(row.id)===String(currentId)))await openLinkedProduct(currentId);
+      else{
+        const layout=document.querySelector('#productContent .product-layout');
+        layout?.querySelector('.related-products')?.remove();
+        layout?.insertAdjacentHTML('beforeend',relatedMarkup(selectedProduct));
+      }
+    }else if(id&&firstLoad&&!openedServerProduct&&requestedNavigation===navigationRevision)await openLinkedProduct(id);
     document.getElementById('serverProduct')?.remove?.();firstLoad=false;
   }catch(e){
     if(quiet)return;
@@ -818,7 +825,7 @@ document.getElementById('offerItem').onclick=()=>{
   if(openManager(text))window.StoreAnalytics?.track('manager_sell');
 };
 function needsLiveListing(tab){
-  return window.SiteSEO?.serverRendered&&!lastCatalogLoadedAt&&!products.length&&['catalog','sale','hermes','chanel','watches','jewellery'].includes(tab);
+  return window.SiteSEO?.serverRendered&&!lastCatalogLoadedAt&&(!products.length||onlyDetailRows)&&['catalog','sale','hermes','chanel','watches','jewellery'].includes(tab);
 }
 function followInPlace(e){return !e.defaultPrevented&&!(e.button>0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)}
 document.addEventListener('click',event=>{
@@ -907,6 +914,24 @@ document.addEventListener('sale-phase-change',()=>{
 const cachedCatalogue=readCatalogueCache();
 if(cachedCatalogue)products=cachedCatalogue;
 render();
+function openServerProduct(){
+  const id=/^\/product\/([1-9]\d*)\/?$/.exec(location.pathname)?.[1];
+  const data=document.getElementById('productDetailData');
+  if(!id||!data?.textContent)return false;
+  let rows;
+  try{rows=JSON.parse(data.textContent)}catch{return false}
+  const ids=ProductSizes.detailVariantIds(id);
+  if(!Array.isArray(rows)||!rows.some(row=>String(row?.id)===id)||
+     rows.some(row=>!row||row.available!==true||!ids.includes(String(row.id))))return false;
+  products=rows.concat(products.filter(row=>!ids.includes(String(row.id))));
+  onlyDetailRows=!cachedCatalogue;
+  openProduct(id,true);
+  window.SiteSEO?.ready();
+  document.getElementById('serverProduct')?.remove();
+  data.remove();
+  return true;
+}
+const openedServerProduct=openServerProduct();
 loadProducts(Boolean(cachedCatalogue));
 
 // Retry transient image failures once per URL, then show an explicit status.

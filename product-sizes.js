@@ -61,6 +61,19 @@
     const label=variantLabel(p,values.length>1),english={Размер:'Size',Размеры:'Sizes',Цвет:'Colour',Цвета:'Colours'};
     return ' · '+(language==='en'?english[label]:label)+': '+translate(values.join(' / '));
   }
+function loroColorDefinitions(){return [
+  {id:'388',label:'Красный'},{id:'297',label:'Тёмно-бирюзовый'},
+  {id:'299',label:'Синий'},{id:'303',label:'Пыльно-розовый'},
+  {id:'304',label:'Бордовый'},{id:'305',label:'Зелёный'},
+  {id:'306',label:'Тёмно-синий'},{id:'394',label:'Бирюзовый'},
+  {id:'396',label:'Персиковый'},{id:'397',label:'Лиловый'}
+]}
+  function detailVariantIds(id){
+    const brioni=['301','302'];
+    if(brioni.includes(id))return brioni;
+    const colors=loroColorDefinitions().map(option=>option.id);
+    return colors.includes(id)?colors:[id];
+  }
 function brioniSizeGroup(rows){
   const xl=rows.find(p=>String(p.id)==='302'),xxl=rows.find(p=>String(p.id)==='301');
   if(!xl||!xxl||[xl,xxl].some(p=>p.available===false||p.reserved)||xl.brand!=='Brioni'||xxl.brand!=='Brioni'||xl.size!=='XL'||xxl.size!=='XXL')return null;
@@ -68,6 +81,6 @@ function brioniSizeGroup(rows){
   if(same.some(key=>String(xl[key]??'')!==String(xxl[key]??'')))return null;
   return {...xl,team_pick:xl.team_pick===true||xxl.team_pick===true,size:'XL; XXL',stock_quantities:{XL:stockFor(xl,'XL'),XXL:stockFor(xxl,'XXL')},variant_ids:{XL:'302',XXL:'301'}};
 }
-  root.ProductSizes={brioniSizeGroup,seoSuffix,variantLabel,parse:parseSizes,serialize:serializeSizes,compare:compare,normalize:normalize,stockFor,stockUnits,cartLimit,normalizeLegacyCart};
+  root.ProductSizes={detailVariantIds,loroColorDefinitions,brioniSizeGroup,seoSuffix,variantLabel,parse:parseSizes,serialize:serializeSizes,compare:compare,normalize:normalize,stockFor,stockUnits,cartLimit,normalizeLegacyCart};
   if(typeof module==='object')module.exports=root.ProductSizes;
 })(typeof window==='object'?window:globalThis);
