@@ -28,17 +28,40 @@
   function qualifies(p){
     if(!p?.campaign_sale||p.available===false||p.reserved||p.on_commission||p.fulfillment_status!=='in_stock')return false;
     if(!['EUR','€'].includes(p.currency||'EUR'))return false;
-    if(['сумка','сумки','рюкзак','рюкзаки','bags'].includes(String(p.category||'').trim().toLowerCase()))return false;
-    if(/^(сумк|сумоч|косметичк|клатч|шоппер|тоут|рюкзак)/i.test(String(p.name||'').trim()))return false;
+    // The owner included this specific pre-owned Avenue Sling Bag in the campaign.
+    const bagException=String(p.id)==='207'&&p.brand==='Louis Vuitton'&&p.product_condition==='pre_owned';
+    if(!bagException){
+      if(['сумка','сумки','рюкзак','рюкзаки','bags'].includes(String(p.category||'').trim().toLowerCase()))return false;
+      if(/^(сумк|сумоч|косметичк|клатч|шоппер|тоут|рюкзак)/i.test(String(p.name||'').trim()))return false;
+    }
     if(p.stock_quantities==null)return true;
     const sizes=typeof module==='object'?require('./product-sizes.js'):(root.ProductSizes||globalThis.ProductSizes);
     return sizes?.stockUnits(p)>0;
   }
-  function fixedRate(p){
-    const brands=String(p?.brand||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/\s*[×]\s*/);
-    if(brands.some(b=>b.trim()==='hermes'||b.trim()==='chrome hearts'))return 15;
-    return brands.some(b=>b.trim()==='dior')?30:0;
+  const fixedBrands={
+    chanel:{label:'Chanel',rate:10},
+    hermes:{label:'Hermès',rate:15},
+    'chrome hearts':{label:'Chrome Hearts',rate:15},
+    'louis vuitton':{label:'Louis Vuitton',rate:15},
+    brioni:{label:'Brioni',rate:30},
+    moncler:{label:'Moncler',rate:30},
+    nike:{label:'Nike',rate:30},
+    on:{label:'On',rate:30},
+    'palm angels':{label:'Palm Angels',rate:30},
+    prada:{label:'Prada',rate:30},
+    rimowa:{label:'RIMOWA',rate:30},
+    zilli:{label:'Zilli',rate:30},
+    dior:{label:'Dior',rate:30}
+  };
+  function fixedDeal(p){
+    const brands=String(p?.brand||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/\s*×\s*/).map(b=>b.trim());
+    if(brands.includes('salomon')&&brands.includes('maison margiela'))return {label:'Salomon × Maison Margiela',rate:30};
+    if(brands.includes('kith')&&brands.includes('bmw'))return {label:'Kith × BMW',rate:30};
+    if(String(p?.id)==='542'&&brands.includes('dior'))return {label:'Dior Advent Calendar',rate:10};
+    for(const brand of brands)if(Object.hasOwn(fixedBrands,brand))return fixedBrands[brand];
+    return null;
   }
+  function fixedRate(p){return fixedDeal(p)?.rate||0}
   // The database keeps the pre-campaign selling price and its previous reference price.
   function offer(p,percent=30,now=Date.now()){
     if(!p?.campaign_sale)return p;
@@ -100,6 +123,6 @@
     if(original==null)return;
     if(current==null||!Number.isFinite(original)||!Number.isFinite(current)||current<0||original<=current||amount(original,currency)<=amount(current,currency))throw Error('Цена до скидки должна быть выше текущей цены после округления. Укажите обе цены или очистите поле «Цена до скидки».');
   }
-  root.ProductPricing={amount,unitAmount,euros,discount,markup,validate,saleSchedule,qualifies,fixedRate,offer,cardOffer,campaignMarkup,cartRate,saleListing};
+  root.ProductPricing={amount,unitAmount,euros,discount,markup,validate,saleSchedule,qualifies,fixedRate,fixedDeal,offer,cardOffer,campaignMarkup,cartRate,saleListing};
   if(typeof module==='object')module.exports=root.ProductPricing;
 })(typeof window==='object'?window:globalThis);

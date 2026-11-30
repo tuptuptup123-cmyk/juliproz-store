@@ -442,7 +442,7 @@ function cartLimit(p,size=''){return ProductSizes.cartLimit(p,size,cart)}
 function cartCount(){return cart.reduce((n,x)=>n+x.quantity,0)}
 function cartProduct(row){return products.find(p=>String(p.id)===row.id)||row.product}
 function liveCartProduct(row){const p=products.find(p=>String(p.id)===row.id);return p&&p.available!==false&&(row.size?sizesOf(p).includes(row.size):sizesOf(p).length===0)?p:null}
-function cartSnapshot(p){const snapshot=Object.fromEntries(['id','brand','name','category','price','currency','image_url','photos','size','fulfillment_status','reserved','stock_quantities','original_price','on_commission','campaign_sale'].map(k=>[k,['price','original_price'].includes(k)?window.ProductPricing.amount(p[k],p.currency):p[k]]));snapshot.price_basis=p.price_basis||{price:p.price,original_price:p.original_price};return snapshot}
+function cartSnapshot(p){const snapshot=Object.fromEntries(['id','brand','name','category','product_condition','price','currency','image_url','photos','size','fulfillment_status','reserved','stock_quantities','original_price','on_commission','campaign_sale'].map(k=>[k,['price','original_price'].includes(k)?window.ProductPricing.amount(p[k],p.currency):p[k]]));snapshot.price_basis=p.price_basis||{price:p.price,original_price:p.original_price};return snapshot}
 function saveCart(){cartRevision++;try{localStorage.setItem('jpCart',JSON.stringify(cart))}catch{document.getElementById('cartStatus').textContent='Корзина доступна в этом сеансе. Браузер не разрешил сохранить её.'}}
 function setTab(tab){
   if(['home','about'].includes(tab)&&isTelegramStore())return;
@@ -486,38 +486,35 @@ function addToCart(){
 function cartTotals(rows=cart,now=Date.now()){
   const pricing=window.ProductPricing;
   let units=0,cents=0,unknown=false,hasPrice=false,hasTier=false;
-  const fixedRates=new Set();
+  const fixedLabels=new Set();
   const live=pricing.saleSchedule.phase(now)==='live';
   const items=rows.map(row=>{
     const p=cartProduct(row),current=liveCartProduct(row);
     const eligible=live&&pricing.qualifies(current)&&!current.reserved&&cartLimit(current,row.size)>=row.quantity;
+    const fixed=eligible?pricing.fixedDeal(p):null;
     if(eligible){
       units+=row.quantity;
-      const fixed=pricing.fixedRate(p);
-      if(fixed)fixedRates.add(fixed);else hasTier=true;
+      if(fixed)fixedLabels.add(fixed.label+' −'+fixed.rate+'%');else hasTier=true;
     }
-    return {row,p,eligible};
+    return {row,p,eligible,fixed};
   });
   const rate=hasTier?pricing.cartRate(units,storyRequested):0;
-  const lines=items.map(({row,p,eligible})=>{
-    const rowRate=eligible?(pricing.fixedRate(p)||rate):0;
+  const lines=items.map(({row,p,eligible,fixed})=>{
+    const rowRate=eligible?(fixed?.rate||rate):0;
     const offer=pricing.offer(p,rowRate,now);
     const price=['EUR','€'].includes(p.currency||'EUR')?pricing.unitAmount(offer):null;
     if(price==null)unknown=true;
     else {cents+=Math.round(price*100)*row.quantity;hasPrice=true}
     return {rate:rowRate,price};
   });
-  return {totals:hasPrice?[{currency:'EUR',price:cents/100}]:[],unknown,rate,active:units>0,fixedRates:[...fixedRates],lines,now};
-}
-function fixedOfferLabels(quote){
-  return quote.fixedRates.map(rate=>rate===15?'Hermès / Chrome Hearts −15%':'Dior −30%');
+  return {totals:hasPrice?[{currency:'EUR',price:cents/100}]:[],unknown,rate,active:units>0,fixedLabels:[...fixedLabels],lines,now};
 }
 function cartOfferControls(quote){
   if(!quote.active)return '';
   const en=window.SiteLanguage?.language==='en';
-  const fixed=fixedOfferLabels(quote).map(label=>`<p>${label}</p>`).join('');
+  const fixed=quote.fixedLabels.map(label=>`<p>${label}</p>`).join('');
   if(!quote.rate)return fixed;
-  const rateLabel=quote.rate===50?(en?'After Story verification':'После проверки сторис'):(quote.fixedRates.length?(en?'Other sale items':'Другие вещи из SALE'):(en?'Discount on sale items':'Скидка на вещи из SALE'));
+  const rateLabel=quote.rate===50?(en?'After Story verification':'После проверки сторис'):(quote.fixedLabels.length?(en?'Other sale items':'Другие вещи из SALE'):(en?'Discount on sale items':'Скидка на вещи из SALE'));
   return `${fixed}<p>${rateLabel} <b>−${quote.rate}%</b></p><label class="cart-story"><input type="checkbox" data-cart-story ${storyRequested?'checked':''} ${checkoutBusy?'disabled':''}> ${en?'I shared the sale in my Story':'Сторис о распродаже опубликована'}</label><p class="checkout-note">${en?'Post a screenshot of our website in your Story, announce the sale and add a link to juliproz.com. Send the Story link or a screenshot to our team for verification.':'Опубликуйте в сторис скриншот сайта, напишите о распродаже и добавьте ссылку на juliproz.com. Пришлите менеджеру ссылку на сторис или её скриншот.'}</p>`;
 }
 function cartQuoteText(quote){
@@ -526,7 +523,7 @@ function cartQuoteText(quote){
   const rate=!quote.rate?'':quote.rate===50?(en?'Requested 50% off for sharing the sale with a website screenshot and link, pending Story verification':'Запрос на −50% за публикацию распродажи со скриншотом и ссылкой на сайт, требуется проверка сторис'):(en?'Discount on sale items':'Скидка на вещи из SALE')+' −'+quote.rate+'%';
   const sum=window.ProductPricing.euros(quote.totals[0]?.price,en?'en-GB':'ru-RU');
   const label=quote.unknown?(en?'Priced items':'Сумма товаров с указанной ценой'):(en?'Total':'Итого');
-  return '\n\n'+[rate,...fixedOfferLabels(quote)].filter(Boolean).join('\n')+(sum?'\n'+label+' '+sum:'')+(quote.unknown?'\n'+(en?'Our team will confirm the prices on request.':'Цены по запросу уточнит менеджер.'):'');
+  return '\n\n'+[rate,...quote.fixedLabels].filter(Boolean).join('\n')+(sum?'\n'+label+' '+sum:'')+(quote.unknown?'\n'+(en?'Our team will confirm the prices on request.':'Цены по запросу уточнит менеджер.'):'');
 }
 function renderCart(){
   const normalized=ProductSizes.normalizeLegacyCart(cart,cartProduct);cart=normalized.rows;let adjusted=normalized.changed;for(const row of cart){const limit=cartLimit(cartProduct(row),row.size);if(limit>0&&row.quantity>limit){row.quantity=limit;adjusted=true}}if(adjusted){saveCart();document.getElementById('cartStatus').textContent='Количество обновлено в соответствии с остатком товара.'}

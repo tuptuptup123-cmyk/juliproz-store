@@ -6,7 +6,7 @@ const config=require('../config.js'),{photo}=require('./public-product-image.cjs
 async function productCard(reply,request=fetch,now=Date.now()){
  const id=String(reply.product_id||'');
  if(reply.method!=='sendProductCard'||!Number.isSafeInteger(reply.chat_id)||reply.chat_id<=0||!/^\d{1,16}$/.test(id)||Number(id)<=0||!Number.isSafeInteger(Number(id)))throw Error('Invalid product request');
- const response=await request(config.url+'/rest/v1/products?select=id,brand,name,image_url,available,price,currency,category,size,stock_quantities,fulfillment_status,reserved,on_commission,campaign_sale&id=eq.'+id+'&available=eq.true&limit=1',{
+ const response=await request(config.url+'/rest/v1/products?select=id,brand,name,image_url,available,price,currency,category,product_condition,size,stock_quantities,fulfillment_status,reserved,on_commission,campaign_sale&id=eq.'+id+'&available=eq.true&limit=1',{
   headers:{apikey:config.key},redirect:'error',signal:AbortSignal.timeout(5000)
  });
  if(!response.ok)throw Error('Catalogue unavailable');
