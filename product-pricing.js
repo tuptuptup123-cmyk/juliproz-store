@@ -50,6 +50,20 @@
     percent=fixedRate(p)||percent;
     return {...p,price:Math.round(base*(100-percent))/100,original_price:base,price_basis:null,tier_percent:percent};
   }
+  // Cards can preview the upcoming price. Checkout always uses the actual clock.
+  function cardOffer(p,rate=30,now=Date.now()){
+    return offer(p,rate,Math.max(now,saleSchedule.startsAt));
+  }
+  function campaignMarkup(p,format,escape,{rate=30,now=Date.now(),lang='ru'}={}){
+    if(!p?.campaign_sale||!rate)return null;
+    const display=cardOffer(p,rate,now);
+    if(!display.tier_percent)return null;
+    const first=Math.max(display.original_price,amount(p.original_price,p.currency)??0);
+    const original=escape(format({...display,price:first})),final=escape(format(display));
+    const upcoming=now<saleSchedule.startsAt;
+    const note=upcoming?`<small class="sale-preview-label">${lang==='en'?'When SALE starts':'После старта SALE'}</small> `:'';
+    return `<span class="sale-price"><del class="price-original">${original}</del><span class="price-current">${note}${final}</span></span>`;
+  }
   function saleListing(p,now=Date.now()){
     if(saleSchedule.phase(now)!=='ended')return qualifies(p);
     return p?.available!==false&&Boolean(discount(p));
@@ -88,6 +102,6 @@
     if(original==null)return;
     if(current==null||!Number.isFinite(original)||!Number.isFinite(current)||current<0||original<=current||amount(original,currency)<=amount(current,currency))throw Error('Цена до скидки должна быть выше текущей цены после округления. Укажите обе цены или очистите поле «Цена до скидки».');
   }
-  root.ProductPricing={amount,unitAmount,euros,discount,markup,validate,saleSchedule,qualifies,fixedRate,offer,cartRate,saleListing};
+  root.ProductPricing={amount,unitAmount,euros,discount,markup,validate,saleSchedule,qualifies,fixedRate,offer,cardOffer,campaignMarkup,cartRate,saleListing};
   if(typeof module==='object')module.exports=root.ProductPricing;
 })(typeof window==='object'?window:globalThis);

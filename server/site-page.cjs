@@ -11,7 +11,13 @@ function render(template,kind,slug,lang,rows=[],selection={},now=Date.now()){
  if(kind==='home')schemas.push({'@context':'https://schema.org','@type':'WebSite','@id':seo.origin+'/#website',name:'JULI.PROZ',url:seo.origin+'/',inLanguage:['ru','en'],publisher:{'@id':seo.origin+'/#organization'}});
  if(kind!=='home')schemas.push({'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{'@type':'ListItem',position:1,name:'JULI.PROZ',item:seo.url('/',lang)},{'@type':'ListItem',position:2,name:page.heading[lang],item:seo.url(page.path,lang)}]});
  if(filtered.length)schemas.push({'@context':'https://schema.org','@type':'ItemList',itemListElement:filtered.map((p,i)=>({'@type':'ListItem',position:i+1,url:seo.url('/product/'+p.id,lang)}))});
- const cards=filtered.map(p=>{const title=[p.brand,seo.productCopy(p,'name',lang)].filter(Boolean).join(' — '),display=pricing.offer(p,30,now),amount=pricing.unitAmount(display);const sale=kind==='sale',old=display.tier_percent?display.original_price:null;return `<li>${sale?'<span class="campaign-sale-badge">SALE</span> ':''}<a href="${seo.url('/product/'+p.id,lang)}">${e(title)}</a><p>${e(seo.translate(p.size||'',lang))}${amount===null?'':` · ${e(amount)} €`}${old===null?'':` <del class="price-original">${e(old)} €</del>`}</p></li>`}).join('');
+ const cards=filtered.map(p=>{
+  const title=[p.brand,seo.productCopy(p,'name',lang)].filter(Boolean).join(' — ');
+  const campaignPrice=pricing.campaignMarkup(p,item=>pricing.unitAmount(item)+' €',e,{now,lang});
+  const regular=pricing.unitAmount(pricing.offer(p,30,now));
+  const price=campaignPrice??(regular===null?'':e(regular)+' €');
+  return `<li>${kind==='sale'?'<span class="campaign-sale-badge">SALE</span> ':''}<a href="${seo.url('/product/'+p.id,lang)}">${e(title)}</a><p>${e(seo.translate(p.size||'',lang))}${price?' · '+price:''}</p></li>`;
+ }).join('');
  const extra=kind==='home'?homeBuyer.render(lang,'server-',now):'';
  const editorial=['services','sell'].includes(kind)?discovery.commercial(kind,lang):kind==='jewellery'?discovery.jewellery(lang,'server-'):kind==='watches'?discovery.watches(lang,'server-'):kind==='outlet'?discovery.outlet(lang,'server-',page.outletFind):kind==='brand'?discovery.brand(slug,lang,'server-'):'';
  const intro=kind==='sale'?seo.salePage(lang,seo.saleSchedule.phase(now)):kind==='model'?`<h1 class="seo-catalog-heading">${e(page.heading[lang])}</h1>`:kind==='catalog'?(selection.sale?'':`<h1 class="seo-catalog-heading">${e(taxonomy.departmentTitle(selection,lang)||page.heading[lang])}</h1>`):editorial||`<h1>${e(page.heading[lang])}</h1><p>${e(page.intro[lang])}</p>`;
