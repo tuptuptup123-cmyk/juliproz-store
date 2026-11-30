@@ -111,6 +111,12 @@ a.home-sale-banner, .seo-landing a.home-sale-banner {
 .sale-page-intro > :is(.sale-countdown,p) { margin-top: 18px; }
 #webSalePage .sale-page-intro h1,.seo-landing .sale-page-intro h1{margin:0;font:400 clamp(64px,11vw,116px)/.98 "Playfair Display",Georgia,serif;letter-spacing:-.045em;color:#fff}
 #webSalePage .sale-page-intro p,.seo-landing .sale-page-intro p{margin:18px 0 0;font:400 16px/1.5 Roboto,Arial,sans-serif;color:#e6dfe4}
+#webSalePage .sale-page-intro .sale-range,.seo-landing .sale-page-intro .sale-range{
+  margin:12px 0 0;
+  color:#fff;
+  font:500 clamp(1.75rem,4.5vw,3rem)/1.15 Roboto,Arial,sans-serif;
+  letter-spacing:-.025em;
+}
 .home-buyer-request h2,.home-buyer-faq h2{font:400 clamp(27px,3vw,40px)/1.2 "Playfair Display",Georgia,serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
 .home-buyer-request p,.home-buyer-faq p{font:300 15px/1.65 Roboto,Arial,sans-serif;color:#686268;margin:0}
 .home-buyer-request{border-radius:var(--jp-panel-radius,18px);display:flex;align-items:center;justify-content:space-between;gap:28px;padding:30px 32px;background:#f1e0e9}

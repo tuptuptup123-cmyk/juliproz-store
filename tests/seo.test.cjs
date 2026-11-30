@@ -103,6 +103,13 @@ test('Balenciaga campaign lists public offers in both languages until the deadli
   for(const phase of ['upcoming','live','ended']){
    assert.doesNotMatch(salePage(lang,phase),/16:00|шэньчж|shenzhen|24\s*(?:час|hours)|30 ноября|1 декабря|November|December/i);
   }
+  const range=lang==='en'?'30% to 50% off':'От 30 до 50%';
+  for(const phase of ['upcoming','live']){
+   assert.ok(salePage(lang,phase).includes('<p class="sale-range">'+range+'</p>'));
+   assert.ok(salePage(lang,phase).indexOf(range)<salePage(lang,phase).indexOf('role="timer"'));
+   assert.doesNotMatch(salePage(lang,phase),/Hermès|Chrome Hearts|juli\.proz/i);
+  }
+  assert.ok(!salePage(lang,'ended').includes(range));
   assert.ok(promotion.render(lang,'',saleSchedule.startsAt-1).includes(link));
   assert.ok(promotion.render(lang,'',saleSchedule.endsAt-1).includes(link));
   assert.ok(!promotion.render(lang,'',saleSchedule.endsAt).includes(link));
