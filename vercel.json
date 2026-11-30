@@ -52,7 +52,7 @@
       ]
     }
   ],
-  "buildCommand": "node scripts/configure-telegram.cjs && node scripts/build-public.cjs",
+  "buildCommand": "node scripts/configure-telegram.cjs && node scripts/build-public.cjs && node scripts/prepare-catalog-covers.cjs",
   "outputDirectory": "dist",
   "rewrites": [
     {
@@ -306,6 +306,9 @@
     }
   ],
   "functions": {
+    "api/catalog-cover.js": {
+      "includeFiles": "private-catalog-covers/covers.json"
+    },
     "api/product-photo.js": {
       "includeFiles": "private-product-assets/**"
     },

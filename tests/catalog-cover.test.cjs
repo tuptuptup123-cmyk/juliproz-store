@@ -22,7 +22,7 @@ test('each new GET rechecks publication even for browser 304s, and hiding a prod
  const b=await run(handler,'shop/cover.png',{headers:{'if-none-match':a.headers.ETag}});assert.equal(b.statusCode,304);assert.equal(calls[1][1]['If-None-Match'],tag);
  status=200;tag='"v2"';const changed=await run(handler);assert.notEqual(changed.headers.ETag,a.headers.ETag);
  status=404;const hidden=await run(handler,'shop/cover.png',{headers:{'if-none-match':changed.headers.ETag}});assert.equal(hidden.statusCode,404);assert.equal(hidden.body,undefined);
- assert.equal(conversions,2);assert.equal(calls.length,4);
+ assert.equal(conversions,2);assert.equal(calls.length,5);
 });
 test('overlapping reads for one cover share work, bad sources cannot be requested, and temporary errors fall back',async()=>{
  let calls=0,finish;
@@ -49,4 +49,44 @@ test('a small published WebP keeps its original bytes without being encoded agai
  const handler=createHandler({request:async()=>new Response(bytes,{headers:{'content-type':'image/webp'}}),transform:async()=>{throw Error('unexpected resize')}});
  const res=await run(handler,'shop/tiny.webp');
  assert.equal(res.statusCode,200);assert.deepEqual(res.body,bytes);
+});
+
+test('a prepared cover needs only a live HEAD, is replaced when changed and is withheld when hidden',async()=>{
+ const encoded=Buffer.from('prepared webp');
+ const asset='shop/front.png',methods=[];
+ const prepared=()=>({[asset]:{originalTag:'"v1"',etag:'"prepared"',bytes:encoded.toString('base64')}});
+ let status=200,tag='"v1"',conversions=0;
+ const handler=createHandler({prepared,request:async(url,options)=>{
+  methods.push(options.method);
+  return new Response(options.method==='HEAD'||status!==200?null:'new bytes',{status,headers:{etag:tag,'content-type':'image/png'}});
+ },transform:async bytes=>{conversions++;return bytes}});
+ const first=await run(handler,asset);
+ assert.deepEqual(first.body,encoded);assert.deepEqual(methods,['HEAD']);assert.equal(conversions,0);
+ status=304;
+ assert.equal((await run(handler,asset,{headers:{'if-none-match':'"prepared"'}})).statusCode,304);
+ status=403;
+ assert.equal((await run(handler,asset)).statusCode,404);
+ status=200;tag='"v2"';
+ const changed=await run(handler,asset);assert.equal(changed.body.toString(),'new bytes');assert.equal(conversions,1);
+ assert.deepEqual(methods,['HEAD','HEAD','HEAD','HEAD','GET']);
+});
+
+test('failed live validation never exposes prepared photo bytes',async()=>{
+ const handler=createHandler({prepared:()=>({'hidden.png':{originalTag:'"x"',etag:'"tiny"',bytes:'YQ=='}}),request:async()=>new Response(null,{status:503})});
+ const response=await run(handler,'hidden.png');assert.equal(response.statusCode,302);assert.equal(response.headers['Cache-Control'],'no-store');assert.equal(response.body,undefined);
+});
+
+test('prepared photos remain small when simultaneous conversions fill all four slots',async()=>{
+ let release;
+ const pending=new Promise(resolve=>{release=resolve});
+ const prepared=()=>({'shop/ready.webp':{originalTag:'"ready"',etag:'"small"',bytes:'YQ=='}});
+ const handler=createHandler({prepared,request:async(url,options)=>{
+  if(options.method==='HEAD')return new Response(null,{status:304});
+  await pending;return new Response(null,{status:404});
+ }});
+ const reads=Array.from({length:4},(_,i)=>run(handler,'shop/'+i+'.png'));
+ assert.equal((await run(handler,'shop/extra.png')).statusCode,302);
+ const hit=await run(handler,'shop/ready.webp');
+ assert.equal(hit.statusCode,200);assert.equal(hit.body.toString(),'a');
+ release();await Promise.all(reads);
 });

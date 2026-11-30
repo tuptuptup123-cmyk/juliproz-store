@@ -71,4 +71,4 @@ function createHandler({request=fetch,readTemplate=()=>fs.readFile(path.join(__d
   return require('./public-response.cjs')(req,res,html,{staticPage:['home','services','sell'].includes(kind),expiresAt:nextChange})
  }catch{res.statusCode=503;res.setHeader('Retry-After','30');res.end('Catalogue temporarily unavailable')}
 }}
-module.exports={createHandler,render};
+module.exports={createHandler,render,coverFields};

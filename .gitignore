@@ -11,6 +11,7 @@ dist/
 !.env.example
 
 private-product-assets/
+private-catalog-covers/
 
 # Local encrypted exports are stored outside source control.
 /secure-backups/

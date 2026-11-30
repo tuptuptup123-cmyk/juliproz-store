@@ -1,8 +1,11 @@
 'use strict';
 const {createHash}=require('node:crypto');
+const fs=require('node:fs');
+const path=require('node:path');
 const config=require('../config.js');
 const maxInput=8*1024*1024;
-const maxPending=4;
+const maxConversions=4;
+const maxPending=20;
 const maxEntries=24;
 
 async function readImage(response){
@@ -24,23 +27,10 @@ async function resize(bytes){
   .autoOrient().resize({width:448,height:512,fit:'inside',withoutEnlargement:true})
   .webp({quality:76,alphaQuality:82,effort:2}).toBuffer();
 }
-function createHandler({request=fetch,transform=resize}={}){
- const cache=new Map(),pending=new Map();
- async function load(asset,source){
-  const saved=cache.get(asset);
-  // This anonymous gateway checks current publication before sending bytes or a 304.
-  const upstream=await request(source,{headers:saved?{'If-None-Match':saved.originalTag}:{},redirect:'error',signal:AbortSignal.timeout(6000)});
-  if(upstream.status===304&&saved)return saved;
-  if(!upstream.ok){
-   await upstream.body?.cancel();
-   if([401,403,404].includes(upstream.status)){cache.delete(asset);return {status:404}}
-   return {redirect:source+'?forceFunctionRegion=eu-west-1'};
-  }
-  const tag=upstream.headers.get('etag');
-  if(saved&&tag===saved.originalTag){await upstream.body?.cancel();return saved}
+async function encodeCover(upstream,transform=resize){
   const type=(upstream.headers.get('content-type')||'').split(';')[0].toLowerCase();
   if(!['image/png','image/jpeg','image/webp'].includes(type)||Number(upstream.headers.get('content-length'))>maxInput){
-   await upstream.body?.cancel();return {redirect:source};
+   await upstream.body?.cancel();return null;
   }
   const original=await readImage(upstream);
   const webp=type==='image/webp'&&original.toString('ascii',0,4)==='RIFF'&&original.toString('ascii',8,12)==='WEBP';
@@ -49,13 +39,51 @@ function createHandler({request=fetch,transform=resize}={}){
    const resized=await transform(original);
    if(!webp||resized.length<original.length)bytes=resized;
   }
-  const image={bytes,originalTag:tag,etag:'"'+createHash('sha256').update(bytes).digest('hex')+'"'};
-  cache.delete(asset);
-  if(tag&&bytes.length<=512*1024){
-   if(cache.size>=maxEntries)cache.delete(cache.keys().next().value);
-   cache.set(asset,image);
+  return {bytes,originalTag:upstream.headers.get('etag'),etag:'"'+createHash('sha256').update(bytes).digest('hex')+'"'};
+}
+function readPrepared(){
+ const file=path.join(__dirname,'../private-catalog-covers/covers.json');
+ try{return JSON.parse(fs.readFileSync(file,'utf8'))}catch{return {}}
+}
+function createHandler({request=fetch,transform=resize,prepared=readPrepared}={}){
+ const cache=new Map(),pending=new Map();
+ let manifest,conversions=0;
+ function preparedCover(asset){
+  manifest??=prepared();
+  const entry=manifest[asset];
+  return entry?{...entry,bytes:Buffer.from(entry.bytes,'base64'),prepared:true}:null;
+ }
+ async function unavailable(response,asset,source){
+  await response.body?.cancel();
+  if([401,403,404].includes(response.status)){cache.delete(asset);return {status:404}}
+  return {redirect:source+'?forceFunctionRegion=eu-west-1'};
+ }
+ async function load(asset,source){
+  const fetchOriginal=(method,headers={})=>request(source,{method,headers,redirect:'error',signal:AbortSignal.timeout(6000)});
+  const saved=cache.get(asset)||preparedCover(asset);
+  if(saved){
+   // Recheck both publication and the original version, including for client 304s.
+   const check=await fetchOriginal('HEAD',{'If-None-Match':saved.originalTag});
+   if(check.status===304)return saved;
+   if(!check.ok)return unavailable(check,asset,source);
+   await check.body?.cancel();
+   if(check.headers.get('etag')===saved.originalTag)return saved;
+   cache.delete(asset);
   }
-  return image;
+  // Prepared covers need only a header check. Bound expensive downloads and conversions separately.
+  if(conversions>=maxConversions)return {redirect:source};
+  conversions++;
+  try{
+   const response=await fetchOriginal('GET');
+   if(!response.ok)return unavailable(response,asset,source);
+   const image=await encodeCover(response,transform);
+   if(!image)return {redirect:source};
+   if(image.originalTag&&image.bytes.length<=512*1024){
+    if(cache.size>=maxEntries)cache.delete(cache.keys().next().value);
+    cache.set(asset,image);
+   }
+   return image;
+  }finally{conversions--}
  }
  return async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
@@ -75,10 +103,11 @@ function createHandler({request=fetch,transform=resize}={}){
   if(result.redirect)return redirect(result.redirect);
   res.setHeader('Cache-Control','private, no-cache, must-revalidate');
   res.setHeader('ETag',result.etag);
+  if(result.prepared)res.setHeader('Server-Timing','cover;desc="prepared"');
   if(req.headers['if-none-match']===result.etag)return end(304);
   res.setHeader('Content-Type','image/webp');
   res.setHeader('Content-Length',String(result.bytes.length));
   res.statusCode=200;res.end(req.method==='HEAD'?undefined:result.bytes);
  };
 }
-module.exports={createHandler};
+module.exports={createHandler,encodeCover};
