@@ -63,12 +63,13 @@
     percent=fixedRate(p)||percent;
     return {...p,price:Math.round(base*(100-percent)/100),original_price:base,price_basis:null,tier_percent:percent};
   }
-  function campaignMarkup(p,format,escape,{rate=30,now=Date.now()}={}){
+  function campaignMarkup(p,format,escape,{rate=30,now=Date.now(),lang='ru'}={}){
     if(!p?.campaign_sale||!rate)return null;
     const display=offer(p,rate,now);
     if(!display.tier_percent)return null;
     const original=escape(format({...display,price:display.original_price})),final=escape(format(display));
-    return `<span class="sale-price"><del class="price-original">${original}</del><span class="price-current">${final}</span></span>`;
+    const included=lang==='en'?`${display.tier_percent}% off included`:`−${display.tier_percent}% уже в цене`;
+    return `<span class="sale-price"><del class="price-original">${original}</del><span class="price-current">${final}</span><small class="sale-included">${included}</small></span>`;
   }
   function saleListing(p,now=Date.now()){
     if(saleSchedule.phase(now)!=='ended')return qualifies(p);
