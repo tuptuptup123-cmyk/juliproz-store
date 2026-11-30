@@ -31,8 +31,9 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  await sale.click();await page.waitForURL(url=>url.pathname==='/sale');
  assert.equal(await sale.getAttribute('aria-current'),'page');
  const salePage=page.locator('#webSalePage'),clock=salePage.locator('[role=timer]');
- assert.equal((await salePage.innerText()).trim(),'SALE');
- assert.ok(await clock.isHidden());
+ assert.equal(await salePage.locator('h1').innerText(),'SALE');
+ assert.equal(await clock.innerText(),'24 hours');
+ assert.ok(await clock.isVisible());
  await page.clock.fastForward('10:00');
  await clock.waitFor();
  function seconds(digits){return digits.split(':').reduce((value,part)=>value*60+Number(part),0)}
