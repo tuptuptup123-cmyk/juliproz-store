@@ -66,19 +66,21 @@
   // The database keeps the pre-campaign selling price and its previous reference price.
   function offer(p,percent=30,now=Date.now()){
     if(!p?.campaign_sale)return p;
-    const base=amount(p.price,p.currency);
-    if(!qualifies(p)||!percent||base===null||saleSchedule.phase(now)==='ended'){
+    const selling=unitAmount(p);
+    if(!qualifies(p)||!percent||selling===null||saleSchedule.phase(now)==='ended'){
       return {...p,campaign_sale:false};
     }
-    percent=fixedRate(p)||percent;
+    const fixed=fixedRate(p);
+    // Fixed offers use the agreed selling price. Basket tiers use the crossed-out price.
+    const base=fixed?selling:Math.max(selling,amount(p.original_price,p.currency)??selling);
+    percent=fixed||percent;
     return {...p,price:Math.round(base*(100-percent)/100),original_price:base,price_basis:null,tier_percent:percent};
   }
   function campaignMarkup(p,format,escape,{rate=30,now=Date.now()}={}){
     if(!p?.campaign_sale||!rate)return null;
     const display=offer(p,rate,now);
     if(!display.tier_percent)return null;
-    const first=Math.max(display.original_price,amount(p.original_price,p.currency)??0);
-    const original=escape(format({...display,price:first})),final=escape(format(display));
+    const original=escape(format({...display,price:display.original_price})),final=escape(format(display));
     return `<span class="sale-price"><del class="price-original">${original}</del><span class="price-current">${final}</span></span>`;
   }
   function saleListing(p,now=Date.now()){

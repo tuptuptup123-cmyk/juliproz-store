@@ -65,14 +65,14 @@ test('EUR prices round each unit before calculating the cart total',()=>{
  assert.equal(pricing.unitAmount({...item,campaign_sale:false}),63);
 });
 
-test('cart campaign tiers use the displayed selling price, never the retail reference or a stacked discount',()=>{
+test('cart campaign tiers apply once to the crossed-out price',()=>{
  const item={price:124.9,original_price:400,currency:'EUR',fulfillment_status:'in_stock',campaign_sale:true};
  const {startsAt,endsAt}=pricing.saleSchedule;
- for(const [units,story,rate,price] of [[1,false,30,88],[2,false,30,88],[3,false,40,75],[4,false,40,75],[1,true,50,63],[3,true,50,63]]){
+ for(const [units,story,rate,price] of [[1,false,30,280],[2,false,30,280],[3,false,40,240],[4,false,40,240],[1,true,50,200],[3,true,50,200]]){
   assert.equal(pricing.cartRate(units,story),rate);
   for(const now of [startsAt-1,startsAt]){
    const result=pricing.offer(item,rate,now);
-   assert.equal(result.price,price);assert.equal(result.original_price,125);
+   assert.equal(result.price,price);assert.equal(result.original_price,400);
   }
  }
  for(const now of [endsAt,endsAt+1]){
@@ -113,12 +113,12 @@ test('campaign visibility follows the current public stock, sale status and prod
  }
 });
 
-test('campaign cards show just the first and final prices while checkout uses the second price',()=>{
+test('campaign cards and checkout use the same reference price',()=>{
  const item={brand:'Amiri',price:500,original_price:570,currency:'EUR',fulfillment_status:'in_stock',campaign_sale:true};
  const {startsAt,endsAt}=pricing.saleSchedule;
  const format=p=>'€ '+pricing.unitAmount(p);
  const render=(p,rate,now)=>pricing.campaignMarkup(p,format,s=>s,{rate,now});
- for(const [rate,final] of [[30,350],[40,300],[50,250]]){
+ for(const [rate,final] of [[30,399],[40,342],[50,285]]){
   for(const now of [startsAt-1,startsAt]){
    const html=render(item,rate,now);
    assert.deepEqual(html.match(/€ [\d.]+/g),['€ 570','€ '+final]);
