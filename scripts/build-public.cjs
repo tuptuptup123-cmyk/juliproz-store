@@ -9,7 +9,10 @@ fs.copyFileSync(path.join(out,'apple-touch-icon.png'),path.join(out,'apple-touch
 require('./minify-public-css.cjs')(out);
 const template=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const scripts=require('../server/storefront-scripts.cjs').files(template);
-fs.writeFileSync(path.join(out,'storefront-runtime.js'),scripts.map(name=>fs.readFileSync(path.join(out,name),'utf8')).join('\n;\n'));
+const concatenate=names=>names.map(name=>fs.readFileSync(path.join(out,name),'utf8')).join('\n;\n');
+// Older open pages may still request the dependency-only bundle.
+fs.writeFileSync(path.join(out,'storefront-runtime.js'),concatenate(scripts.slice(0,scripts.indexOf('app.js'))));
+fs.writeFileSync(path.join(out,'storefront-shop.js'),'window.StorefrontEntryStarted=true;\n'+concatenate(scripts));
 const styles=require('../server/storefront-css.cjs').files(template);
 fs.writeFileSync(path.join(out,'storefront.css'),styles.map(name=>fs.readFileSync(path.join(out,name),'utf8')).join('\n'));
 fs.copyFileSync(path.join(root,'admin-redirect.html'),path.join(out,'admin.html'));
