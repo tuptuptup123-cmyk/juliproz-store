@@ -293,7 +293,12 @@ function renderHomeCollections(){
   bags.querySelector('.home-bag-filters').innerHTML=Array.from(homeBagGroups.keys(),name=>`<button type="button" data-bag-model="${esc(name)}">${esc(name)}</button>`).join('');
   selectHomeBag(bags,homeBagGroups.has(homeBagModel)?homeBagModel:homeBagGroups.keys().next().value);
 }
-document.getElementById('homeBuyerContent')?.addEventListener('home-content-updated',()=>{if(state.tab==='home')renderHomeCollections()});
+document.getElementById('homeBuyerContent')?.addEventListener('home-content-updated',()=>{
+  if(state.tab==='home'){
+    renderHomeCollections();
+    observeHomeCatalogBoundary();
+  }
+});
 document.getElementById('homeBuyerContent')?.addEventListener('click',event=>{
   const button=event.target.closest('button'),section=event.target.closest('[data-home-collection]');
   if(!section)return;
@@ -388,6 +393,7 @@ function setCatalogMenu(open, focusAfterClose=null){
   document.getElementById('openCatalogMenu').setAttribute('aria-expanded',String(open));
   document.getElementById('openProductMenu')?.setAttribute('aria-expanded',String(open));
   if(open){
+    startDeferredHomeCatalog();
     menu.classList.remove('hidden','is-closing');
     if(document.body?.style)document.body.style.overflow='hidden';
     document.querySelector('main')?.toggleAttribute?.('inert',true);
@@ -507,6 +513,22 @@ async function fetchCatalogue(){
   return CatalogReader.read({url:SUPABASE_URL,key:SUPABASE_KEY,fields:CATALOG_FIELDS});
 }
 let catalogLoading=false,firstLoad=true,lastCatalogLoadedAt=0;
+let homeCatalogObserver=null;
+function observeHomeCatalogBoundary(){
+  if(!homeCatalogObserver)return;
+  homeCatalogObserver.disconnect();
+  const lastCategory=document.querySelector('#homeBuyerContent .home-category-card:last-child');
+  if(lastCategory)homeCatalogObserver.observe(lastCategory);
+  else startDeferredHomeCatalog();
+}
+function startDeferredHomeCatalog(){
+  if(!homeCatalogObserver)return;
+  homeCatalogObserver.disconnect();
+  homeCatalogObserver=null;
+  const cached=readCatalogueCache();
+  if(cached){products=cached;render()}
+  loadProducts(Boolean(cached));
+}
 async function loadProducts(quiet=false){
   if(catalogLoading)return;catalogLoading=true;const requestedNavigation=navigationRevision;
   if(!quiet){
@@ -517,6 +539,7 @@ async function loadProducts(quiet=false){
     const rows=await fetchCatalogue();
     const changed=onlyDetailRows||JSON.stringify(products)!==JSON.stringify(rows);onlyDetailRows=false;products=rows;lastCatalogLoadedAt=Date.now();saveCatalogueCache(rows);
     if(changed||!quiet)render();
+    if(state.tab==='home'&&document.getElementById('openCatalogMenu')?.getAttribute?.('aria-expanded')==='true')renderCatalogMenu();
     window.SiteSEO?.ready();
     if(changed)syncOpenProductGallery();
     const params=new URLSearchParams(location.search);
@@ -591,6 +614,7 @@ function setTab(tab,options={}){
   navigationRevision++;
   state.tab=tab;selectedProduct=null;selectedSize=null;hideProductModal();productReturnFocus=null;
   document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false')});render();
+  if(tab!=='home')startDeferredHomeCatalog();
 }
 const wishlistClicks=new Map();
 function syncOutletWishlist(){
@@ -693,7 +717,13 @@ async function checkoutCart(){
   const requestedRevision=cartRevision,requestedNavigation=navigationRevision;
   const requested=JSON.stringify(cart.map(x=>[x.id,x.size,x.quantity]));
   try{
-    const ids=[...new Set(cart.map(x=>x.id))];const response=await fetch(`${SUPABASE_URL}/rest/v1/products?select=${CATALOG_FIELDS}&id=in.(${ids.map(encodeURIComponent).join(',')})&available=eq.true`,{headers:{apikey:SUPABASE_KEY},signal:AbortSignal.timeout(20000)});
+    const ids=[...new Set(cart.map(row=>row.id))].map(encodeURIComponent).join(',');
+    const signal=AbortSignal.timeout(20000);
+    let response=await fetch('/api/cart-items?ids='+ids,{cache:'no-store',signal});
+    // Older deployments and standalone static storefronts may lack the same-origin handler.
+    if(response.status===404){
+      response=await fetch(`${SUPABASE_URL}/rest/v1/products?select=${CATALOG_FIELDS}&id=in.(${ids})&available=eq.true`,{headers:{apikey:SUPABASE_KEY},signal});
+    }
     if(!response.ok)throw Error();const fresh=await response.json();if(!Array.isArray(fresh))throw Error();
     if(requestedNavigation!==navigationRevision){status.textContent='Оформление отменено. Нажмите «Оформить» в корзине, чтобы продолжить.';return}
     if(requestedRevision!==cartRevision||requested!==JSON.stringify(cart.map(x=>[x.id,x.size,x.quantity]))){status.textContent='Корзина изменилась. Нажмите «Оформить» ещё раз.';return}
@@ -928,9 +958,10 @@ document.addEventListener('sale-phase-change',()=>{
     if(label)label.innerHTML=priceMarkup(selectedProduct);
     syncProductAddress();
   }
-  loadProducts(true);
+  if(!homeCatalogObserver)loadProducts(true);
 });
-const cachedCatalogue=readCatalogueCache();
+const deferHomeCatalog=state.tab==='home'&&typeof IntersectionObserver==='function';
+const cachedCatalogue=deferHomeCatalog?null:readCatalogueCache();
 if(cachedCatalogue)products=cachedCatalogue;
 render();
 function openServerProduct(){
@@ -951,7 +982,12 @@ function openServerProduct(){
   return true;
 }
 const openedServerProduct=openServerProduct();
-loadProducts(Boolean(cachedCatalogue));
+if(deferHomeCatalog){
+  homeCatalogObserver=new IntersectionObserver(entries=>{
+    if(entries.some(entry=>entry.isIntersecting))startDeferredHomeCatalog();
+  });
+  observeHomeCatalogBoundary();
+}else loadProducts(Boolean(cachedCatalogue));
 
 // Retry transient image failures once per URL, then show an explicit status.
 const productImageAttempts=new WeakMap();
@@ -986,7 +1022,7 @@ function handleProductImageLoad(e){
 }
 document.addEventListener('error',handleProductImageError,true);
 document.addEventListener('load',handleProductImageLoad,true);
-function refreshCatalogOnReturn(){if(Date.now()-lastCatalogLoadedAt>=60000)loadProducts(true)}
+function refreshCatalogOnReturn(){if(!homeCatalogObserver&&Date.now()-lastCatalogLoadedAt>=60000)loadProducts(true)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshCatalogOnReturn()});
 window.addEventListener?.('focus',refreshCatalogOnReturn);
 // Long-lived Telegram views also receive edits without closing or reloading.
