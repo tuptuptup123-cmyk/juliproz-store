@@ -4,7 +4,8 @@ fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out);
 // index.html is a server template: staging it as a static asset would shadow the home rewrite.
 require('./build-home-critical.cjs');
 const files=['storefront-styles.js','storefront-theme.css','storefront-inbox.js','catalog-seo.js','catalog-seo.css','storefront-motion.css','storefront-motion.js','storefront-shell.js','product-copy.js','sale-collections.js','discovery-pages.js','discovery-pages.css','home-buyer.js','home-buyer.css','seo-content.js','site-seo.js','robots.txt','mobile-navigation.js','telegram-entry.js','admin-redirect.js','runtime-errors.js','fonts.css','style.css','app.js','catalog-notice.js','site-language.js','site-translations.js','product-translations.js','config.js','image-policy.js','product-framing.js','catalog-taxonomy.js','product-sizes.js','catalog-reader.js','telegram-sdk.js','manager-contact.js','manager-contact.css','product-sharing.js','product-sharing.css','product-pricing.js','analytics.js'];
-for(const name of [...files,'fonts']){const source=path.join(root,name);fs.cpSync(source,path.join(out,name),{recursive:true});}
+for(const name of [...files,'fonts','favicon.ico','apple-touch-icon.png']){const source=path.join(root,name);fs.cpSync(source,path.join(out,name),{recursive:true});}
+fs.copyFileSync(path.join(out,'apple-touch-icon.png'),path.join(out,'apple-touch-icon-precomposed.png'));
 require('./minify-public-css.cjs')(out);
 const template=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const scripts=require('../server/storefront-scripts.cjs').files(template);

@@ -336,7 +336,10 @@ function render(){
   document.querySelector(".catalog-head")?.classList.toggle("hidden",inCart||inSell||inServices||inWebPage);
   document.getElementById("filterSummary").classList.toggle("hidden",!isCatalogTab()||Boolean(editorial)||!document.getElementById("filterSummary").textContent);
   window.StoreAnalytics?.view?.(['chanel','watches','jewellery'].includes(state.tab)?'catalog':state.tab,isCatalogTab()?state.category:null);
-  if(inHome)renderHomeCollections();
+  if(inHome){
+    window.HomeBuyer?.mount?.();
+    renderHomeCollections();
+  }
   if(onlyDetailRows&&(isCatalogTab()||showSaleGrid||state.tab==='favorites')){
     count.textContent='Загружаем наличие…';
     if(!document.getElementById('retryProducts'))grid.innerHTML='<div class="empty">Загружаем товары…</div>';
