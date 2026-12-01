@@ -13,6 +13,22 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port,browser=await chromium.launch();try{
  for(const width of [320,390,1280]){
  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});await context.route('**/api/catalog',r=>r.fulfill({json:products}));await context.route('**/rest/v1/products?**',r=>r.fulfill({json:products}));await context.route('https://juliproz-store.vercel.app/images/**',r=>r.fulfill({path:root+'/images/brands/hermes-birkin.png',contentType:'image/png'}));await context.route('**/api/analytics',r=>r.fulfill({status:204}));await context.addInitScript(()=>{localStorage.setItem('jpAnalyticsConsent','declined');localStorage.setItem('jpAntiScamSeenV1','1')});
+ if(width===390){
+  const first=await context.newPage(),catalogRequests=[];
+  await first.setViewportSize({width:390,height:640});
+  first.on('request',req=>{if(new URL(req.url()).pathname==='/api/catalog')catalogRequests.push(req.url())});
+  await first.goto(origin+'/');
+  await first.locator('#homeBuyerContent .home-category-card').last().waitFor();
+  await first.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.equal(await first.locator('link[rel=preload][href="/api/catalog"]').count(),0);
+  assert.equal(catalogRequests.length,0,'First screen does not download the full catalogue');
+  const loaded=first.waitForResponse(r=>new URL(r.url()).pathname==='/api/catalog');
+  await first.locator('#homeBuyerContent .home-category-card').last().scrollIntoViewIfNeeded();
+  await loaded;
+  await first.waitForFunction(()=>lastCatalogLoadedAt>0);
+  assert.equal(catalogRequests.length,1,'Approaching the collections reads the catalogue once');
+  await first.close();
+ }
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  async function checkHomeAccessibility(language){
   await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')});
