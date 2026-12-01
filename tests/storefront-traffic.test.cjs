@@ -79,3 +79,26 @@ test('the production dependency bundle preserves source order, followed by the a
  const html=bundle.combine(template,'test');assert.ok(html.indexOf('defer src="/storefront-runtime.js')<html.indexOf('defer src="app.js'));
  assert.ok(html.includes('defer src="catalog-notice.js'));assert.ok(!html.includes('defer src="site-translations.js'));
 });
+
+test('fresh catalogue reads update cached markup for prices, photos, visibility and the sale boundary',async()=>{
+ const schedule=require('../product-pricing.js').saleSchedule;
+ const row={id:12345,brand:'Dior',category:'Обувь',name:'Running shoe',name_en:'Running shoe',size:'38',available:true,
+  price:100,currency:'EUR',campaign_sale:true,fulfillment_status:'in_stock',image_url:'https://juliproz-store.vercel.app/images/first.webp'};
+ let rows=[row],reads=0,broken=false;
+ const handler=site.createHandler({readTemplate:async()=>template,request:async()=>{reads++;if(broken)throw Error('offline');return Response.json(rows)}});
+ async function page(lang='ru',query=''){const res=response();await handler({method:'GET',url:'/api/site-page?page=catalog&lang='+lang+query},res);return res}
+ const originalNow=Date.now;
+ try{
+  Date.now=()=>schedule.startsAt+100;
+  const first=await page(),same=await page();
+  assert.equal(first.body,same.body);assert.equal(reads,2);
+  assert.match(first.body,/first\.webp/);assert.notEqual((await page('en')).body,first.body);
+  assert.doesNotMatch((await page('ru','&category=bags')).body,/Running shoe/);
+  rows=[{...row,price:200,image_url:'https://juliproz-store.vercel.app/images/second.webp'}];
+  const changed=await page();assert.notEqual(changed.headers.ETag,first.headers.ETag);
+  assert.match(changed.body,/second\.webp/);assert.doesNotMatch(changed.body,/first\.webp/);
+  Date.now=()=>schedule.endsAt+100;assert.notEqual((await page()).body,changed.body);
+  broken=true;assert.equal((await page()).statusCode,503);
+  broken=false;rows=[];assert.doesNotMatch((await page()).body,/Running shoe/);
+ }finally{Date.now=originalNow}
+});

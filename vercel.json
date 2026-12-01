@@ -319,7 +319,7 @@
       "includeFiles": "{index.html,site-translations.js,product-translations.js,product-copy.js,site-language.js}"
     },
     "api/site-page.js": {
-      "includeFiles": "{index.html,site-translations.js,product-translations.js,product-copy.js,site-language.js}"
+      "includeFiles": "{index.html,home-critical.css,site-translations.js,product-translations.js,product-copy.js,site-language.js}"
     },
     "api/legal-page.js": {
       "includeFiles": "{terms.html,privacy.html,site-translations.js,product-translations.js,product-copy.js,site-language.js}"

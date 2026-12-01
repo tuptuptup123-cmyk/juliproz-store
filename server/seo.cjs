@@ -7,6 +7,7 @@ const sandbox={window:{},URL,URLSearchParams};vm.createContext(sandbox);
 for(const file of ['site-translations.js','product-translations.js','product-copy.js','site-language.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),sandbox,{filename:file,timeout:1000});
 const translate=(value,lang)=>lang==='en'?sandbox.window.SiteLanguage.english(value):String(value??'');
 function alternatives(route){return ['ru','en','x-default'].map(lang=>`<link rel="alternate" hreflang="${lang}" href="${content.url(route,lang==='en'?'en':'ru')}">`).join('')}
+let homeCriticalCSS;
 function decorate(template,page,lang,schemas=[],{catalogPreview=false,salePreview=false}={}){
  const canonical=content.url(page.path,lang),title=page.title[lang],description=page.description[lang];
  const lateSchemas=catalogPreview?schemas.filter(s=>s['@type']==='ItemList'):[];
@@ -21,10 +22,15 @@ function decorate(template,page,lang,schemas=[],{catalogPreview=false,salePrevie
   if(/^[a-f0-9]{40}$/.test(release||'')){
    template=require('./storefront-css.cjs').combineLinks(template,release);
    template=require('./storefront-scripts.cjs').combine(template,release);
-   if(catalogPreview){
+   if(catalogPreview||page.kind==='home'){
     const css=`/storefront.css?v=${release}`;
+    let critical='';
+    if(page.kind==='home'){
+     homeCriticalCSS??=fs.readFileSync(path.join(__dirname,'../home-critical.css'),'utf8');
+     critical='<style>'+homeCriticalCSS+'\nhtml[data-server-view="landing"] body>:not(#serverLanding):not(script):not(style){display:none!important}</style>';
+    }
     template=template.replace(`<link rel="stylesheet" href="${css}">`,
-     `<link rel="stylesheet" href="${css}" media="print" data-storefront-deferred><script defer src="/storefront-styles.js"></script><noscript><link rel="stylesheet" href="${css}"></noscript>`);
+     ()=>critical+`<link rel="stylesheet" href="${css}" media="print" data-storefront-deferred><script defer src="/storefront-styles.js"></script><noscript><link rel="stylesheet" href="${css}"></noscript>`);
    }
   }
  }

@@ -3,6 +3,7 @@ const fs=require('node:fs/promises'),path=require('node:path'),seo=require('./se
 const fields='id,created_at,available,brand,name,name_en,gender,category,size,price,currency,fulfillment_status,reserved,product_condition,stock_quantities,original_price,on_commission,campaign_sale';
 const coverFields=fields+',team_pick,wear_condition,image_url,first_photo:photos->>0';
 const outletFields=fields+',image_url,photos,description,description_en';
+const {createHash}=require('node:crypto');
 const {escape:e}=seo;
 const catalogSEO=require('../catalog-seo.js');
 const homeBuyer=require('../home-buyer.js'),discovery=require('../discovery-pages.js'),saleCollections=require('../sale-collections.js');
@@ -42,10 +43,26 @@ function render(template,kind,slug,lang,rows=[],selection={},now=Date.now()){
 function createHandler({request=fetch,readTemplate=()=>fs.readFile(path.join(__dirname,'../index.html'),'utf8')}={}){
  // The same anonymous listing read can serve simultaneous pages. Never reuse a settled
  // read: a subsequent navigation must see products that were just hidden.
- const pendingListings=new Map();
+ const pendingListings=new Map(), renderedListings=new Map();
+ let templatePromise;
+ function templateForRelease(){
+  // A deployment's template is immutable. A failed disk read must still be retryable.
+  return templatePromise??=Promise.resolve().then(readTemplate).catch(error=>{templatePromise=null;throw error});
+ }
+ function renderListing(snapshot,template,kind,slug,lang,selection,now){
+  const key=JSON.stringify([kind,['brand','model'].includes(kind)?slug:null,lang,selection,seo.saleSchedule.phase(now)]);
+  const saved=renderedListings.get(key);
+  if(saved&&saved.revision===snapshot.revision)return saved.html;
+  const html=render(template,kind,slug,lang,snapshot.rows,selection,now);
+  // Retain a bounded set of public pages. Each hit has already verified every displayed field.
+  if(!saved&&renderedListings.size>=8)renderedListings.delete(renderedListings.keys().next().value);
+  if(Buffer.byteLength(html)<=1024*1024)renderedListings.set(key,{revision:snapshot.revision,html});
+  return html;
+ }
  function readListing(columns){
   if(!pendingListings.has(columns)){
    const pending=reader.read({largePage:true,url:config.url,key:config.key,fields:columns,fetch:request,signal:AbortSignal.timeout(12000)})
+    .then(rows=>({rows,revision:createHash('sha256').update(JSON.stringify(rows)).digest('hex')}))
     .finally(()=>pendingListings.delete(columns));
    pendingListings.set(columns,pending);
   }
@@ -59,15 +76,20 @@ function createHandler({request=fetch,readTemplate=()=>fs.readFile(path.join(__d
  try{
   const now=Date.now();
   const selection={...saleCollections.fromSearch(input.search),...taxonomy.catalogFilters(input.search)};
-  let rows=(kind==='sale'&&seo.saleSchedule.phase(now)!=='ended')||['brand','model','catalog','watches','jewellery'].includes(kind)?await readListing(openingCatalog(kind,selection)||kind==='sale'?coverFields:fields):[];
+  const readStarted=performance.now();
+  const snapshot=(kind==='sale'&&seo.saleSchedule.phase(now)!=='ended')||['brand','model','catalog','watches','jewellery'].includes(kind)?await readListing(openingCatalog(kind,selection)||kind==='sale'?coverFields:fields):null;
+  const readMs=performance.now()-readStarted;
+  let rows=[];
   if(kind==='outlet'){
    // One public item is enough for the editorial example; do not fetch the full catalogue here.
    // If it cannot be verified, keep the service page available without a stale offer.
    try{const r=await request(config.url+'/rest/v1/products?select='+outletFields+'&id=eq.'+discovery.outletReference.id+'&available=eq.true&limit=1',{headers:{apikey:config.key},redirect:'error',signal:AbortSignal.timeout(5000)});if(r.ok){const data=await r.json();if(Array.isArray(data))rows=data}}catch{}
   }
-  const template=await readTemplate();
-  const html=render(template,kind,slug,lang,rows,selection,now);
-  const nextChange=['home','sale'].includes(kind)?seo.saleSchedule.nextChange(now):null;
+  const template=await templateForRelease();
+  const renderTime=Date.now(),renderStarted=performance.now();
+  const html=snapshot?renderListing(snapshot,template,kind,slug,lang,selection,renderTime):render(template,kind,slug,lang,rows,selection,renderTime);
+  if(snapshot)res.setHeader('Server-Timing',`catalog;dur=${readMs.toFixed(1)}, html;dur=${(performance.now()-renderStarted).toFixed(1)}`);
+  const nextChange=['home','sale'].includes(kind)?seo.saleSchedule.nextChange(renderTime):null;
   return require('./public-response.cjs')(req,res,html,{staticPage:['home','services','sell'].includes(kind),expiresAt:nextChange})
  }catch{res.statusCode=503;res.setHeader('Retry-After','30');res.end('Catalogue temporarily unavailable')}
 }}
