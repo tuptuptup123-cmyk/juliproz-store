@@ -10,6 +10,7 @@ function files(template){
 function combine(template,release){
  const src='/storefront-runtime.js?v='+release;
  return template.replace(group,'<script defer src="'+src+'"></script>')
+  .replace(/<script defer src="app\.js(?:\?[^"]*)?">/,'<script defer src="app.js?v='+release+'">')
   .replace('</head>','<link rel="preload" as="script" href="'+src+'"></head>');
 }
 module.exports={files,combine};

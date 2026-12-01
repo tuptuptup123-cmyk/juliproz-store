@@ -76,7 +76,9 @@ test('the production dependency bundle preserves source order, followed by the a
  assert.equal(files[0],'site-translations.js');assert.equal(files.at(-1),'mobile-navigation.js');
  assert.ok(!files.includes('app.js'));assert.equal(new Set(files).size,files.length);
  new vm.Script(files.map(file=>fs.readFileSync(require.resolve('../'+file),'utf8')).join('\n;\n'));
- const html=bundle.combine(template,'test');assert.ok(html.indexOf('defer src="/storefront-runtime.js')<html.indexOf('defer src="app.js'));
+ const html=bundle.combine(template,'test');
+ assert.match(html,/<script defer src="app\.js\?v=test"><\/script>/);
+ assert.ok(html.indexOf('defer src="/storefront-runtime.js')<html.indexOf('defer src="app.js'));
  assert.ok(html.includes('defer src="catalog-notice.js'));assert.ok(!html.includes('defer src="site-translations.js'));
 });
 
