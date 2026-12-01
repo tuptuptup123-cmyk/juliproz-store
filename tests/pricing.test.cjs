@@ -155,3 +155,9 @@ test('only the selected pre-owned LV bag can qualify and still respects inventor
   assert.equal(pricing.qualifies({...bag,...change}),false);
  }
 });
+
+test('the selected Chanel 25 Mini keeps its fixed discount for every cart tier',()=>{
+ const bag={id:475,brand:'Chanel',category:'Сумки',price:6600,available:true,fulfillment_status:'in_stock',campaign_sale:true};
+ for(const rate of [30,40,50])assert.equal(pricing.offer(bag,rate,pricing.saleSchedule.startsAt).price,5940);
+ for(const change of [{id:476},{campaign_sale:false},{reserved:true},{on_commission:true}])assert.equal(pricing.qualifies({...bag,...change}),false);
+});
