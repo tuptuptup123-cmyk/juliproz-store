@@ -26,6 +26,8 @@ test('published homepage includes its initial styles and a native fallback while
   assert.match(html,/<style>[^<]*\.home-category-card[^<]*<\/style>/);
   assert.ok(html.includes('href="'+full+'" media="print" data-storefront-deferred'));
   assert.ok(html.includes('<noscript><link rel="stylesheet" href="'+full+'"></noscript>'));
+  const promotion=require('../home-buyer.js').render('en','server-',require('../product-pricing.js').saleSchedule.startsAt);
+  assert.match(promotion,/<a class="home-sale-banner" href="\/sale\?lang=en" data-no-translate>/);
  }finally{if(previous===undefined)delete process.env.VERCEL_GIT_COMMIT_SHA;else process.env.VERCEL_GIT_COMMIT_SHA=previous}
 });
 
