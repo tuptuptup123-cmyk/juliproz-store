@@ -1,5 +1,5 @@
 'use strict';
-const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const site=require('../server/site-page.cjs'),css=require('../server/storefront-css.cjs');
 const template=fs.readFileSync(require.resolve('../index.html'),'utf8');
 function response(){return {headers:{},setHeader(k,v){this.headers[k]=v},end(body){this.body=body}}}
@@ -38,17 +38,18 @@ test('production stylesheet replaces exactly the native sheets in their initial 
 
 test('overlapping anonymous photo checks coalesce without retaining visibility decisions or mixing admin requests',async()=>{
  let handler,finish,visible=true;
- let checks=0;
- const context={URL,Response,AbortSignal,Deno:{serve:f=>handler=f,env:{get:()=> 'https://example.test'}},fetch:async(url,o)=>{
+ let checks=0,signalStarted;
+ const started=new Promise(resolve=>{signalStarted=resolve});
+ const context={env:{get:()=> 'https://example.test'},fetch:async(url,o)=>{
   if(!url.includes('/rest/'))return new Response(null,{headers:{'Content-Type':'image/webp'}});
   checks++;
-  if(!o.headers.Authorization&&checks===1)await new Promise(resolve=>{finish=resolve});
+  if(!o.headers.Authorization&&checks===1){signalStarted();await new Promise(resolve=>{finish=resolve})}
   return new Response(JSON.stringify(visible?[{id:1}]:[]));
  }};
- vm.runInNewContext(fs.readFileSync(require.resolve('../supabase/functions/product-photo/index.ts'),'utf8'),context);
+ handler=require('../supabase/functions/product-photo/handler.mjs').createPhotoHandler(context.env,context.fetch);
  const url='https://example.test/functions/v1/product-photo/item.webp?forceFunctionRegion=eu-west-1';
  const pending=Array.from({length:100},()=>handler(new Request(url)));
- assert.equal(checks,1);
+ await started;assert.equal(checks,1);
  assert.equal((await handler(new Request(url,{headers:{Authorization:'Bearer example'}}))).status,200);
  assert.equal(checks,2);finish();
  for(const res of await Promise.all(pending))assert.equal(res.status,200);
@@ -103,4 +104,31 @@ test('fresh catalogue reads update cached markup for prices, photos, visibility 
   broken=true;assert.equal((await page()).statusCode,503);
   broken=false;rows=[];assert.doesNotMatch((await page()).body,/Running shoe/);
  }finally{Date.now=originalNow}
+});
+
+test('overlapping storage photos use one live publication lookup and a subsequent hide blocks conditional reads',async()=>{
+ const base='https://example.test',prefix=base+'/storage/v1/object/public/product-photos/';
+ const files=Array.from({length:8},(_,index)=>'products/photo-'+index+'.webp');
+ let visible=true,checks=0,storageReads=0;
+ const env={get:key=>key==='SUPABASE_URL'?base:'fixture'};
+ const handle=require('../supabase/functions/product-photo/handler.mjs').createPhotoHandler(env,async(url,options)=>{
+  if(url.includes('/rest/')){
+   checks++;
+   const query=new URL(url).searchParams;
+   assert.equal(query.get('available'),'eq.true');
+   assert.equal(options.headers.Authorization,undefined);
+   if(!visible)return Response.json([]);
+   assert.equal(query.get('select'),'image_url,photos');
+   for(const file of files)assert.ok(query.get('or').includes(prefix+file));
+   return Response.json([{image_url:prefix+files[0],photos:files.slice(1).map(file=>prefix+file)}]);
+  }
+  storageReads++;return new Response(null,{headers:{'Content-Type':'image/webp',ETag:'"photo-v1"'}});
+ });
+ const photo=file=>base+'/functions/v1/product-photo/'+file;
+ const responses=await Promise.all(files.map(file=>handle(new Request(photo(file)))));
+ assert.ok(responses.every(r=>r.status===200));assert.equal(checks,1);
+ visible=false;
+ const hidden=await handle(new Request(photo(files[0]),{headers:{'If-None-Match':'"photo-v1"'}}));
+ assert.equal(hidden.status,404);assert.equal(hidden.headers.get('cache-control'),'no-store');
+ assert.equal(checks,2);assert.equal(storageReads,8);
 });

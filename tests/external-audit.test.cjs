@@ -64,8 +64,8 @@ test('static photo gateway never reads files for hidden/unreferenced/unsafe asse
 });
 test('storage photo gateway checks publication before using service credentials',async()=>{
  let handler,visible=false;const calls=[],asset='11111111-1111-4111-8111-111111111111/photo.webp';
- const context={Deno:{serve:f=>handler=f,env:{get:k=>({SUPABASE_URL:'https://test.invalid',SUPABASE_ANON_KEY:'public',SUPABASE_SERVICE_ROLE_KEY:'server-secret'}[k])}},URL,Response,AbortSignal,fetch:async(u,o)=>{calls.push({u,o});return u.includes('/rest/')?new Response(JSON.stringify(visible?[{id:1}]:[])):o.headers['If-None-Match']==='"image-v1"'?new Response(null,{status:304,headers:{ETag:'"image-v1"'}}):new Response('image',{headers:{'Content-Type':'image/webp',ETag:'"image-v1"'}})}};
- vm.runInNewContext(fs.readFileSync('supabase/functions/product-photo/index.ts','utf8'),context);
+ const context={env:{get:k=>({SUPABASE_URL:'https://test.invalid',SUPABASE_ANON_KEY:'public',SUPABASE_SERVICE_ROLE_KEY:'server-secret'}[k])},fetch:async(u,o)=>{calls.push({u,o});return u.includes('/rest/')?new Response(JSON.stringify(visible?[{id:1}]:[])):o.headers['If-None-Match']==='"image-v1"'?new Response(null,{status:304,headers:{ETag:'"image-v1"'}}):new Response('image',{headers:{'Content-Type':'image/webp',ETag:'"image-v1"'}})}};
+ handler=require('../supabase/functions/product-photo/handler.mjs').createPhotoHandler(context.env,context.fetch);
  let r=await handler(new Request('https://test.invalid/functions/v1/product-photo/'+asset));assert.equal(r.status,404);assert.equal(calls.length,1);
  visible=true;r=await handler(new Request('https://test.invalid/functions/v1/product-photo/'+asset));assert.equal(r.status,200);assert.equal(calls.at(-1).o.headers.Authorization,'Bearer server-secret');assert.doesNotMatch(await r.text(),/server-secret/);
  r=await handler(new Request('https://test.invalid/functions/v1/product-photo/'+asset,{headers:{'If-None-Match':'"image-v1"'}}));assert.equal(r.status,304);assert.equal(r.headers.get('Cache-Control'),'private, no-cache, must-revalidate');
