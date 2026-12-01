@@ -9,8 +9,10 @@ function run(handler,asset='shop/cover.png',options={}){
 }
 test('thumbnail URL accepts only supported covers from the public gateway',()=>{
  const local='https://juliproz-store.vercel.app/images/shop/coat.webp';
- assert.equal(catalogCoverURL(local,base,true),'/images/shop/coat.webp');
+ assert.equal(catalogCoverURL(local,base,true),'/catalog/images/shop/coat.webp');
  assert.equal(catalogCoverURL(local,base),local);
+ const rewrite=require('../vercel.json').rewrites.find(rule=>rule.source==='/catalog/images/:path*');
+ assert.equal(rewrite.destination,'/api/product-photo?path=:path*&view=cover');
  const invalid=local.replace('/shop/','/../');
  assert.equal(catalogCoverURL(invalid,base,true),invalid);
  const cover=base+'/functions/v1/product-photo/shop/cover.png';

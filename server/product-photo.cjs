@@ -12,25 +12,29 @@ function createHandler({fetch:request=fetch,readFile=fs.readFile,root=path.resol
   if(!['GET','HEAD'].includes(req.method))return deny(405);
   const input=new URL(req.url,'https://store.invalid'),asset=input.searchParams.get('path');
   if(!asset||input.searchParams.getAll('path').length!==1||!manifest.has(asset)||!/^[A-Za-z0-9_/-]+\.(?:webp|png|jpe?g)$/.test(asset))return deny(404);
+  const views=input.searchParams.getAll('view');
+  if(views.length>1||(views.length===1&&views[0]!=='cover'))return deny(404);
+  const cover=views.length===1;
+  const file=cover?asset+'.cover.webp':asset;
   const auth=req.headers.authorization;
   if(auth&&(typeof auth!=='string'||!/^Bearer [A-Za-z0-9._-]+$/.test(auth)||auth.length>8192))return deny(401);
   try{
    if(!await published(asset,auth))return deny(404);
-   let meta=!auth&&metadata.get(asset),bytes;
+   let meta=!auth&&metadata.get(file),bytes;
    if(!meta){
-    bytes=await readFile(path.join(root,asset));
+    bytes=await readFile(path.join(root,file));
     meta={length:bytes.length};
     if(!auth){
      meta.etag='"'+crypto.createHash('sha256').update(bytes).digest('hex')+'"';
-     metadata.set(asset,meta);
+     metadata.set(file,meta);
     }
    }
    if(!auth){
     res.setHeader('ETag',meta.etag);res.setHeader('Cache-Control','private, no-cache, must-revalidate');
     if(req.headers['if-none-match']===meta.etag)return deny(304);
    }
-   if(req.method!=='HEAD'&&!bytes)bytes=await readFile(path.join(root,asset));
-   res.setHeader('Content-Type',/\.png$/.test(asset)?'image/png':/\.webp$/.test(asset)?'image/webp':'image/jpeg');
+   if(req.method!=='HEAD'&&!bytes)bytes=await readFile(path.join(root,file));
+   res.setHeader('Content-Type',cover?'image/webp':/\.png$/.test(asset)?'image/png':/\.webp$/.test(asset)?'image/webp':'image/jpeg');
    res.setHeader('Content-Length',String(meta.length));res.statusCode=200;res.end(req.method==='HEAD'?undefined:bytes);
   }catch(error){res.setHeader('Cache-Control','no-store');return deny(error.status===401?401:503)}
  };

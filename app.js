@@ -236,7 +236,7 @@ function renderCatalogueRows(rows,empty){
   grid.innerHTML='';appendCatalogueRows();
   if(catalogueRendered>=rows.length)return;
   catalogueMore=document.createElement('button');catalogueMore.type='button';catalogueMore.className='catalogue-more';catalogueMore.textContent='Показать ещё';catalogueMore.onclick=appendCatalogueRows;grid.appendChild(catalogueMore);
-  catalogueObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))appendCatalogueRows()},{rootMargin:'800px'});
+  catalogueObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))appendCatalogueRows()},{rootMargin:'2000px 0px'});
   catalogueObserver.observe(catalogueMore);
 }
 let homeBagModel='',homeBagGroups=new Map(),homeRenderedRows,homeRenderedPicks;
@@ -821,7 +821,7 @@ function heroPhoto(full,alt){
 }
 function detailThumbnail(full,alt=''){
   if(!full)return '';
-  const src=typeof catalogCoverURL!=='function'?full:catalogCoverURL(full,SUPABASE_URL);
+  const src=typeof catalogCoverURL!=='function'?full:catalogCoverURL(full,SUPABASE_URL,true);
   const fallback=src!==full?' data-full-cover="'+esc(full)+'"':'';
   return `<img src="${esc(src)}"${fallback} alt="${esc(alt)}" loading="lazy" decoding="async" fetchpriority="low">`;
 }
@@ -1005,7 +1005,7 @@ function handleProductImageError(e){
  const parent=img.parentElement,src=img.getAttribute('src'),previous=productImageAttempts.get(img);
  if(img.hasAttribute?.('srcset')&&img.closest('.hero')){img.removeAttribute('srcset');return}
  const original=img.getAttribute('data-full-cover');
- if(original&&src!==original&&(src?.startsWith('/api/catalog-cover?')||src?.startsWith('/images/'))&&safeProductImage(original)){
+ if(original&&src!==original&&(src?.startsWith('/api/catalog-cover?')||src?.startsWith('/images/')||src?.startsWith('/catalog/images/'))&&safeProductImage(original)){
   img.src=original;return;
  }
  const base=previous?.retry===src?previous.original:src;

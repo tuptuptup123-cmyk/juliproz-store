@@ -110,4 +110,4 @@ function createHandler({request=fetch,transform=resize,prepared=readPrepared}={}
   res.statusCode=200;res.end(req.method==='HEAD'?undefined:result.bytes);
  };
 }
-module.exports={createHandler,encodeCover};
+module.exports={createHandler,encodeCover,resize};
