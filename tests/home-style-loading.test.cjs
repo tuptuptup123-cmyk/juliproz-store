@@ -28,3 +28,13 @@ test('published homepage includes its initial styles and a native fallback while
   assert.ok(html.includes('<noscript><link rel="stylesheet" href="'+full+'"></noscript>'));
  }finally{if(previous===undefined)delete process.env.VERCEL_GIT_COMMIT_SHA;else process.env.VERCEL_GIT_COMMIT_SHA=previous}
 });
+
+test('a failed stylesheet with an unreadable CSSOM keeps the server links on screen',async()=>{
+ const vm=require('node:vm');
+ const link={media:'print',sheet:{get cssRules(){throw Error('SecurityError')}},addEventListener(){}};
+ const scope={window:{},document:{querySelectorAll:()=>[link]},requestAnimationFrame:cb=>cb()};
+ vm.runInNewContext(fs.readFileSync(path.join(root,'storefront-styles.js'),'utf8'),scope);
+ const state=scope.window.StorefrontStyles;
+ await assert.rejects(state.promise);
+ assert.equal(state.ready,false);assert.equal(state.failed,true);assert.equal(link.media,'print');
+});
