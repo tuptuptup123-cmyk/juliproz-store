@@ -28,8 +28,9 @@
   function qualifies(p){
     if(!p?.campaign_sale||p.available===false||p.reserved||p.on_commission||p.fulfillment_status!=='in_stock')return false;
     if(!['EUR','€'].includes(p.currency||'EUR'))return false;
-    // The owner included this specific pre-owned Avenue Sling Bag in the campaign.
-    const bagException=String(p.id)==='207'&&p.brand==='Louis Vuitton'&&p.product_condition==='pre_owned';
+    // Individually approved bags participate only while eligible for the campaign.
+    const bagException=(String(p.id)==='207'&&p.brand==='Louis Vuitton'&&p.product_condition==='pre_owned')
+      ||(String(p.id)==='475'&&p.brand==='Chanel');
     if(!bagException){
       if(['сумка','сумки','рюкзак','рюкзаки','bags'].includes(String(p.category||'').trim().toLowerCase()))return false;
       if(/^(сумк|сумоч|косметичк|клатч|шоппер|тоут|рюкзак)/i.test(String(p.name||'').trim()))return false;
