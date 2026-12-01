@@ -1039,6 +1039,7 @@ html[data-server-view] .brand,html[data-server-view] main.app,html[data-server-v
 .cart-summary .purchase-terms-link{display:inline-flex;align-items:center;min-height:44px;margin-top:4px;color:var(--ink);font-size:13px;text-underline-offset:4px}
 .cart-summary .purchase-terms-link:focus-visible{outline:2px solid var(--brand-blue);outline-offset:3px}
 
+body:has(#catalogMenu:not(.hidden)) #analyticsConsent,
 body:has(#catalogAntiScam[open]) #analyticsConsent{visibility:hidden;pointer-events:none}
 
 /* Pink action buttons have a neutral resting border; keyboard focus stays explicit. */

@@ -8,12 +8,28 @@ let browser;
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
  browser=await chromium.launch();
- async function prepare(context,delay=0){
+ async function prepare(context,delay=0,declineAnalytics=true){
   await context.route('**/api/catalog',r=>r.fulfill({json:[product]}));
   await context.route('https://telegram.org/**',r=>r.abort());
   await context.route('**/rest/v1/products?**',async r=>{if(delay)await new Promise(resolve=>setTimeout(resolve,delay));return r.fulfill({json:[product]})});
-  await context.addInitScript(()=>localStorage.setItem('jpAnalyticsConsent','declined'));
+  if(declineAnalytics)await context.addInitScript(()=>localStorage.setItem('jpAnalyticsConsent','declined'));
  }
+ const firstVisit=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ await prepare(firstVisit,0,false);
+ const firstPage=await firstVisit.newPage();
+ await firstPage.goto(origin+'/?tab=catalog');
+ await firstPage.locator('#acknowledgeAntiScam').click();
+ const consent=firstPage.locator('#analyticsConsent');
+ await consent.waitFor();
+ await firstPage.locator('#openCatalogMenu').click();
+ assert.ok(await consent.isHidden(),'The consent prompt stays outside the open filter menu');
+ await firstPage.locator('#showMenuProducts').click();
+ await consent.waitFor();
+ assert.equal(await firstPage.evaluate(()=>localStorage.getItem('jpAnalyticsConsent')),null);
+ await firstPage.locator('#analyticsDecline').click();
+ assert.equal(await firstPage.evaluate(()=>localStorage.getItem('jpAnalyticsConsent')),'declined');
+ await firstVisit.close();
+ console.log('First visit PASS: filters can be applied before choosing analytics preferences');
  for(const width of [320,360,390,430,768,1280]){
   const context=await browser.newContext({viewport:{width,height:844},reducedMotion:'reduce'});await prepare(context);const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.clock.setFixedTime(new Date('2026-12-02T12:00:00+08:00'));
