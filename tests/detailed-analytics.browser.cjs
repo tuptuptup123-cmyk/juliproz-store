@@ -12,11 +12,16 @@ const server=http.createServer((req,res)=>{let p=new URL(req.url,'http://localho
   await page.route('**/api/analytics',r=>{events.push(r.request().postDataJSON());return r.fulfill({status:202,json:{accepted:true}})});
   await page.goto(base+'/?tab=catalog');await page.locator('[data-id="991001"]').waitFor();assert.equal(events.length,0);
   await page.locator('#openCatalogMenu').click();await page.locator('[data-menu-type=category][data-menu-value="Обувь"]').click();await page.locator('#closeCatalogMenu').click();assert.equal(events.length,0);
-  await page.evaluate(()=>StoreAnalytics.showChoices());await page.locator('#analyticsAccept').click();await page.waitForResponse(r=>r.url().endsWith('/api/analytics')&&r.request().postDataJSON().event==='category_view');
+  await page.evaluate(()=>StoreAnalytics.showChoices());await Promise.all([
+   page.waitForResponse(r=>r.url().endsWith('/api/analytics')&&r.request().postDataJSON().event==='category_view'),
+   page.locator('#analyticsAccept').click()
+  ]);
   assert.equal(events.filter(e=>e.event==='category_view').length,1);assert.equal(events.find(e=>e.event==='category_view').category,'Обувь');
   await page.evaluate(()=>{render();render();render();SiteLanguage.set('en')});await page.waitForTimeout(80);assert.equal(events.filter(e=>e.event==='category_view').length,1);
-  await page.locator('#openCatalogMenu').click();await page.locator('[data-menu-group=category]').click();await page.locator('[data-menu-type=category][data-menu-value="Сумки"]').click();await page.locator('#closeCatalogMenu').click();await page.locator('[data-id="991002"] .product-open').click();await page.locator('[data-action=add-cart]').click();
-  await page.waitForResponse(r=>r.url().endsWith('/api/analytics')&&r.request().postDataJSON().event==='cart_add');
+  await page.locator('#openCatalogMenu').click();await page.locator('[data-menu-group=category]').click();await page.locator('[data-menu-type=category][data-menu-value="Сумки"]').click();await page.locator('#closeCatalogMenu').click();await page.locator('[data-id="991002"] .product-open').click();await Promise.all([
+   page.waitForResponse(r=>r.url().endsWith('/api/analytics')&&r.request().postDataJSON().event==='cart_add'),
+   page.locator('[data-action=add-cart]').click()
+  ]);
   assert.equal(events.filter(e=>e.event==='category_view').length,2);assert.equal(events.find(e=>e.event==='product_view').product_id,991002);assert.equal(events.find(e=>e.event==='cart_add').product_id,991002);assert.ok(events.every(e=>e.channel==='website'));
   await page.evaluate(()=>StoreAnalytics.setConsent(false));const count=events.length;await page.locator('#backProduct').click();await require('./site-action-helper.cjs').clickSiteTab(page,'services');await page.waitForTimeout(80);assert.equal(events.length,count);
   await page.route('**/rest/v1/rpc/store_analytics_summary',r=>{const q=r.request().postDataJSON();queries.push(q);return r.fulfill({json:q.p_channel==='website'?report:{channel:q.p_channel,visitors:3,daily:[],products:[]}})});

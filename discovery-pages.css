@@ -29,7 +29,7 @@
 .discovery-breadcrumb a{display:inline-flex;align-items:center;min-height:32px}
 .discovery-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center;padding-bottom:36px}
 .discovery-hero-copy{min-width:0}
-.discovery-eyebrow{font-size:10px;letter-spacing:.12em;color:#797979}
+.discovery-eyebrow{font-size:10px;letter-spacing:.12em;color:#666}
 .discovery-hero-copy>p{max-width:540px}
 .discovery-hero-copy>.discovery-button{margin-top:28px}
 .discovery-hero-photo{background:#f8f7f5;overflow:hidden;aspect-ratio:1.18}
@@ -57,12 +57,14 @@
 .discovery-categories .discovery-model{border-top:1px solid #e4e4e4;padding-top:22px}
 .discovery-features{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px;list-style:none;padding:0;margin:26px 0 0}
 .discovery-features>div,.discovery-features>li{border-top:1px solid #e4e4e4;padding:24px 0 0}
-.discovery-number{display:block;font:400 32px/1 "Playfair Display",Georgia,serif;color:#c298b1;margin-bottom:20px}
+.discovery-number{display:block;font:400 32px/1 "Playfair Display",Georgia,serif;color:#956980;margin-bottom:20px}
 .discovery-request{background:#f6eaf1;display:flex;gap:36px;align-items:center;justify-content:space-between;padding:30px 34px;margin:42px 0}
 .discovery-request>div{max-width:740px}.discovery-request h2{font-size:30px;margin-bottom:12px}.discovery-request>.discovery-button{flex-shrink:0}
 .discovery-stock-heading{margin-top:36px}.discovery-stock-heading h2{margin-bottom:10px}.discovery-stock-heading p{margin-bottom:20px}
 .discovery-channels{display:flex;align-items:center;gap:20px;background:#f6eaf1;padding:26px 30px;margin:0 0 40px}
-.discovery-channels>div{flex:1}.discovery-channels h2{font-size:30px;margin-bottom:10px}.discovery-channels>a{display:inline-flex;gap:28px;align-items:center;justify-content:space-between;border:1px solid #ac9da6;min-height:48px;padding:12px 18px;font:400 16px/1.35 "Playfair Display",Georgia,serif}
+.discovery-channels>div{flex:1}
+.discovery-channels>div>p{color:#636363}
+.discovery-channels h2{font-size:30px;margin-bottom:10px}.discovery-channels>a{display:inline-flex;gap:28px;align-items:center;justify-content:space-between;border:1px solid #ac9da6;min-height:48px;padding:12px 18px;font:400 16px/1.35 "Playfair Display",Georgia,serif}
 .discovery-outlet-photo{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:6px;aspect-ratio:1.18;min-width:0}
 .discovery-outlet-photo img{width:100%;height:100%;min-height:0;object-fit:contain;background:#faf9f7;display:block}
 .discovery-outlet-photo img:first-child{grid-row:1/3}

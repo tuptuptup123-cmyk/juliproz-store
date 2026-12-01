@@ -382,7 +382,7 @@ function renderCatalogMenu(){
     return `<section class="menu-group"><button type="button" class="menu-group-toggle" data-menu-group="${type}" aria-expanded="${expanded}" aria-controls="menuChoices-${type}"><span>${label}<small>${esc(chosen||'Все')}</small></span><span class="menu-chevron" aria-hidden="true">+</span></button><div id="menuChoices-${type}" class="menu-accordion" ${expanded?'':'inert'}><div class="menu-choices">${choices}</div></div></section>`;
   }).join('');
 }
-function setCatalogMenu(open){
+function setCatalogMenu(open, focusAfterClose=null){
   const menu=document.getElementById('catalogMenu');
   if(menuCloseTimer!==null){clearTimeout(menuCloseTimer);menuCloseTimer=null}
   document.getElementById('openCatalogMenu').setAttribute('aria-expanded',String(open));
@@ -405,7 +405,8 @@ function setCatalogMenu(open){
     document.querySelector('.brand')?.toggleAttribute?.('inert',productOpen);
     document.querySelector('.bottom-nav')?.toggleAttribute?.('inert',false);
     document.getElementById('productModal').toggleAttribute?.('inert',false);
-    document.getElementById(document.getElementById('productModal').classList.contains('hidden')?'openCatalogMenu':'openProductMenu').focus?.();
+    const focusTarget=focusAfterClose||document.getElementById(productOpen?'openProductMenu':'openCatalogMenu');
+    focusTarget?.focus?.();
   };
   if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){finish();return}
   menu.classList.add('is-closing');menuCloseTimer=setTimeout(finish,280);
@@ -444,6 +445,9 @@ function showMoneyPaw(button){
   moneyPawTimer=setTimeout(()=>paw.classList.remove('is-presenting'),1050);
 }
 ['closeCatalogMenu','menuBackdrop'].forEach(id=>document.getElementById(id).onclick=()=>setCatalogMenu(false));
+document.getElementById('analyticsPreferences')?.addEventListener('click',()=>{
+  setCatalogMenu(false,document.getElementById('analyticsAccept'));
+});
 document.getElementById('showMenuProducts').onclick=()=>{setTab('catalog',{keepModel:true,model:state.model});setCatalogMenu(false)};
 document.querySelectorAll('[data-hot-brand]').forEach(b=>b.onclick=()=>{state.model=null;const brand=state.brand&&sameLabel(state.brand,b.dataset.hotBrand)?null:b.dataset.hotBrand;state.sale=false;state.saleCollection=null;state.product_condition=state.department=state.gender=state.fulfillment_status=state.category=state.size=null;state.search='';document.getElementById('search').value='';state.brand=brand;if(state.tab!=='catalog')setTab('catalog');else render()});
 document.querySelectorAll('[data-sale]').forEach(b=>b.onclick=()=>{
