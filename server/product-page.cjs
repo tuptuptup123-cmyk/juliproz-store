@@ -1,6 +1,7 @@
 'use strict';
 const fs=require('node:fs/promises'),path=require('node:path'),config=require('../config.js'),pricing=require('../product-pricing.js'),sizes=require('../product-sizes.js'),seo=require('./seo.cjs');
 const {escape,origin}=seo;
+const {catalogCoverURL}=require('../image-policy.js');
 const {FIELDS,publicProduct}=require('./public-catalog.cjs');
 const {photo}=require('./public-product-image.cjs'),catalogSEO=require('../catalog-seo.js');
 function render(template,p,lang='ru',now=Date.now(),variants=[p]){
@@ -23,7 +24,9 @@ function render(template,p,lang='ru',now=Date.now(),variants=[p]){
  const campaign=seo.saleSchedule.phase(now)!=='ended'&&require('../sale-collections.js').campaignItem(p);
  const visiblePrice=pricing.campaignMarkup(p,item=>pricing.unitAmount(item)+' €',escape,{now,lang})
   ??(price===null?(lang==='en'?'Price on request':'Цена по запросу'):escape(price)+' €');
- const article=`<article id="serverProduct" class="server-product" data-no-translate>${seo.nav(lang)}<nav class="seo-languages" aria-label="${lang==='en'?'Language':'Язык'}"><a lang="ru" href="${seo.url(route,'ru')}">RU</a><a lang="en" href="${seo.url(route,'en')}">EN</a></nav><h1>${escape(title)}</h1>${campaign?'<span class="campaign-sale-badge">SALE</span>':''}${catalogSEO.linksHTML(p,lang)}${images[0]?`<img src="${escape(images[0])}" alt="${escape(title)}" width="640" height="640">`:''}<p>${escape(description)}</p>${catalogSEO.factsHTML(p,lang,v=>seo.translate(v,lang))}<p>${escape(seo.translate(p.size||'',lang))}</p><p>${visiblePrice} · ${status}</p>${purchaseTerms}<a class="seo-contact" href="${lang==='en'?'https://wa.me/971585394347?text='+encodeURIComponent('Hello! I am interested in '+title+' '+canonical):'https://t.me/juliproz?text='+encodeURIComponent('Здравствуйте! Меня интересует '+title+' '+canonical)}">${lang==='en'?'Ask about this piece':'Уточнить у менеджера'}</a></article>`;
+ const cover=catalogCoverURL(images[0],config.url);
+ const preview=cover&&cover!==images[0]?` srcset="${escape(cover)}"`:'';
+ const article=`<article id="serverProduct" class="server-product" data-no-translate>${seo.nav(lang)}<nav class="seo-languages" aria-label="${lang==='en'?'Language':'Язык'}"><a lang="ru" href="${seo.url(route,'ru')}">RU</a><a lang="en" href="${seo.url(route,'en')}">EN</a></nav><h1>${escape(title)}</h1>${campaign?'<span class="campaign-sale-badge">SALE</span>':''}${catalogSEO.linksHTML(p,lang)}${images[0]?`<img src="${escape(images[0])}"${preview} alt="${escape(title)}" width="640" height="640" fetchpriority="high">`:''}<p>${escape(description)}</p>${catalogSEO.factsHTML(p,lang,v=>seo.translate(v,lang))}<p>${escape(seo.translate(p.size||'',lang))}</p><p>${visiblePrice} · ${status}</p>${purchaseTerms}<a class="seo-contact" href="${lang==='en'?'https://wa.me/971585394347?text='+encodeURIComponent('Hello! I am interested in '+title+' '+canonical):'https://t.me/juliproz?text='+encodeURIComponent('Здравствуйте! Меня интересует '+title+' '+canonical)}">${lang==='en'?'Ask about this piece':'Уточнить у менеджера'}</a></article>`;
  const detailRows=variants.filter(row=>row.available===true).map(row=>({
   ...publicProduct(row),image_url:photo(row.image_url),photos:(Array.isArray(row.photos)?row.photos:[]).map(photo).filter(Boolean)
  }));

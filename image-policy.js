@@ -13,8 +13,12 @@ function safeProductImage(value){
 function publicProductImage(value){if(!safeProductImage(value))return null;return value.replace('/storage/v1/object/public/product-photos/','/functions/v1/product-photo/')}
 
 // The full photo is retained on the product page. Listing covers use the storefront connection.
-function catalogCoverURL(image,origin){
+function catalogCoverURL(image,origin,websiteListing=false){
  if(typeof image!=='string')return image;
+ if(websiteListing&&image.startsWith('https://juliproz-store.vercel.app/images/')){
+  const path=image.slice('https://juliproz-store.vercel.app'.length);
+  if(/^\/images\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.(?:png|webp|jpe?g)$/i.test(path))return path;
+ }
  const prefix=origin+'/functions/v1/product-photo/';
  if(!image.startsWith(prefix))return image;
  const asset=image.slice(prefix.length);
