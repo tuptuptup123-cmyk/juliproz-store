@@ -29,7 +29,7 @@
 .discovery-breadcrumb a{display:inline-flex;align-items:center;min-height:32px}
 .discovery-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center;padding-bottom:36px}
 .discovery-hero-copy{min-width:0}
-.discovery-eyebrow{font-size:10px;letter-spacing:.12em;color:#797979}
+.discovery-eyebrow{font-size:10px;letter-spacing:.12em;color:#666}
 .discovery-hero-copy>p{max-width:540px}
 .discovery-hero-copy>.discovery-button{margin-top:28px}
 .discovery-hero-photo{background:#f8f7f5;overflow:hidden;aspect-ratio:1.18}
