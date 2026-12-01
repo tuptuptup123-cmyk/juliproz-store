@@ -71,16 +71,17 @@ test('the first screen exposes live recommended product links before scripts and
  assert.doesNotMatch(unsafe,/<img src="https:\/\/other\.invalid|<test>/);
 });
 
-test('the production dependency bundle preserves source order, followed by the app and first-visit notice',()=>{
+test('one production script executes dependencies, then the app and then the first-visit notice',()=>{
  const bundle=require('../server/storefront-scripts.cjs'),vm=require('node:vm');
  const files=bundle.files(template);
- assert.equal(files[0],'site-translations.js');assert.equal(files.at(-1),'mobile-navigation.js');
- assert.ok(!files.includes('app.js'));assert.equal(new Set(files).size,files.length);
+ assert.equal(files[0],'site-translations.js');
+ assert.deepEqual(files.slice(-3),['mobile-navigation.js','app.js','catalog-notice.js']);
+ assert.equal(new Set(files).size,files.length);
  new vm.Script(files.map(file=>fs.readFileSync(require.resolve('../'+file),'utf8')).join('\n;\n'));
  const html=bundle.combine(template,'test');
- assert.match(html,/<script defer src="app\.js\?v=test"><\/script>/);
- assert.ok(html.indexOf('defer src="/storefront-runtime.js')<html.indexOf('defer src="app.js'));
- assert.ok(html.includes('defer src="catalog-notice.js'));assert.ok(!html.includes('defer src="site-translations.js'));
+ assert.ok(html.includes('rel="preload" as="script" href="/storefront-shop.js?v=test"'));
+ assert.ok(html.includes('<script defer src="/storefront-shop.js?v=test" id="storefrontEntry">'));
+ assert.doesNotMatch(html,/<script defer src="(?:site-translations|app|catalog-notice)\.js/);
 });
 
 test('fresh catalogue reads update cached markup for prices, photos, visibility and the sale boundary',async()=>{
@@ -131,4 +132,18 @@ test('overlapping storage photos use one live publication lookup and a subsequen
  const hidden=await handle(new Request(photo(files[0]),{headers:{'If-None-Match':'"photo-v1"'}}));
  assert.equal(hidden.status,404);assert.equal(hidden.headers.get('cache-control'),'no-store');
  assert.equal(checks,2);assert.equal(storageReads,8);
+});
+
+test('the shell retries only an entry that never executed, retaining the release identifier',()=>{
+ const vm=require('node:vm'),source=fs.readFileSync(require.resolve('../storefront-shell.js'),'utf8');
+ for(const started of [true,false]){
+  const requests=[];let onReady;
+  const entry={src:'https://example.test/storefront-shop.js?v=release'};
+  const document={getElementById:id=>id==='storefrontEntry'?entry:null,
+   addEventListener:(type,fn,options)=>{assert.equal(type,'DOMContentLoaded');assert.equal(options.once,true);onReady=fn},
+   createElement:()=>({}),head:{appendChild:script=>requests.push(script.src)}};
+  vm.runInNewContext(source,{URL,document,window:{StorefrontEntryStarted:started}});
+  onReady();
+  assert.deepEqual(requests,started?[]:['https://example.test/storefront-shop.js?v=release&retry=1']);
+ }
 });

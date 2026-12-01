@@ -18,13 +18,13 @@ function decorate(template,page,lang,schemas=[],{catalogPreview=false,salePrevie
  const icons='<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">';
  const metadata=`<title>${escape(title)}</title><meta name="description" content="${escape(description)}"><link rel="canonical" href="${canonical}">${alternatives(page.path)}<meta property="og:type" content="${page.kind==='product'?'product':'website'}"><meta property="og:locale" content="${lang==='en'?'en_US':'ru_RU'}"><meta property="og:locale:alternate" content="${lang==='en'?'ru_RU':'en_US'}"><meta property="og:title" content="${escape(title)}"><meta property="og:description" content="${escape(description)}"><meta property="og:url" content="${canonical}"><meta property="og:image" content="${escape(page.image||content.origin+'/images/brand-paw.webp')}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${escape(page.image||content.origin+'/images/brand-paw.webp')}"><meta name="twitter:title" content="${escape(title)}"><meta name="twitter:description" content="${escape(description)}">${schemas.map(schema=>`<script type="application/ld+json">${json(schema)}</script>`).join('')}<script id="seoPageData" type="application/json">${json(page)}</script>`;
  if(page.kind!=='legal'){
-  if(page.kind!=='product'&&page.kind!=='home')template=template.replace('</head>','<link rel="preload" as="fetch" href="/api/catalog" crossorigin="anonymous"></head>');
+  if(!['product','home','services','sell'].includes(page.kind))template=template.replace('</head>','<link rel="preload" as="fetch" href="/api/catalog" crossorigin="anonymous"></head>');
   const release=process.env.VERCEL_GIT_COMMIT_SHA;
   if(/^[a-f0-9]{40}$/.test(release||'')){
    template=require('./storefront-css.cjs').combineLinks(template,release);
    template=require('./storefront-scripts.cjs').combine(template,release);
+   const css=`/storefront.css?v=${release}`;
    if(catalogPreview||page.kind==='home'){
-    const css=`/storefront.css?v=${release}`;
     let critical='';
     if(page.kind==='home'){
      homeCriticalCSS??=fs.readFileSync(path.join(__dirname,'../home-critical.css'),'utf8');
@@ -32,6 +32,9 @@ function decorate(template,page,lang,schemas=[],{catalogPreview=false,salePrevie
     }
     template=template.replace(`<link rel="stylesheet" href="${css}">`,
      ()=>critical+`<link rel="stylesheet" href="${css}" media="print" data-storefront-deferred><script defer src="/storefront-styles.js"></script><noscript><link rel="stylesheet" href="${css}"></noscript>`);
+   }else{
+    template=template.replace(`<link rel="stylesheet" href="${css}">`,
+     `<link rel="stylesheet" href="${css}" data-storefront-style><script defer src="/storefront-styles.js"></script>`);
    }
   }
  }

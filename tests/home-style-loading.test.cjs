@@ -31,12 +31,19 @@ test('published homepage includes its initial styles and a native fallback while
  }finally{if(previous===undefined)delete process.env.VERCEL_GIT_COMMIT_SHA;else process.env.VERCEL_GIT_COMMIT_SHA=previous}
 });
 
-test('a failed stylesheet with an unreadable CSSOM keeps the server links on screen',async()=>{
+for(const recovered of [true,false])test('stylesheet retries once and gates hydration on successful recovery: '+recovered,async()=>{
  const vm=require('node:vm');
- const link={media:'print',sheet:{get cssRules(){throw Error('SecurityError')}},addEventListener(){}};
- const scope={window:{},document:{querySelectorAll:()=>[link]},requestAnimationFrame:cb=>cb()};
+ const events={};
+ const replacement={addEventListener:(type,fn)=>{events[type]=fn}};
+ let retries=0;
+ const original={media:'print',href:'https://store.test/storefront.css?v=release',sheet:{get cssRules(){throw Error('SecurityError')}},
+  addEventListener(){},cloneNode:()=>replacement,replaceWith(){retries++}};
+ const scope={URL,window:{addEventListener(){}},document:{querySelectorAll:()=>[original]},requestAnimationFrame:cb=>cb()};
  vm.runInNewContext(fs.readFileSync(path.join(root,'storefront-styles.js'),'utf8'),scope);
  const state=scope.window.StorefrontStyles;
- await assert.rejects(state.promise);
- assert.equal(state.ready,false);assert.equal(state.failed,true);assert.equal(link.media,'print');
+ assert.equal(retries,1);assert.equal(new URL(replacement.href).searchParams.get('v'),'release');
+ assert.equal(new URL(replacement.href).searchParams.get('retry'),'1');
+ if(recovered){events.load();await state.promise;assert.equal(replacement.media,'all')}
+ else{events.error();await assert.rejects(state.promise)}
+ assert.equal(state.ready,recovered);assert.equal(state.failed,!recovered);assert.equal(retries,1);
 });

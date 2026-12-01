@@ -393,7 +393,7 @@ function setCatalogMenu(open, focusAfterClose=null){
   document.getElementById('openCatalogMenu').setAttribute('aria-expanded',String(open));
   document.getElementById('openProductMenu')?.setAttribute('aria-expanded',String(open));
   if(open){
-    startDeferredHomeCatalog();
+    startDeferredCatalog();
     menu.classList.remove('hidden','is-closing');
     if(document.body?.style)document.body.style.overflow='hidden';
     document.querySelector('main')?.toggleAttribute?.('inert',true);
@@ -513,17 +513,19 @@ async function fetchCatalogue(){
   return CatalogReader.read({url:SUPABASE_URL,key:SUPABASE_KEY,fields:CATALOG_FIELDS});
 }
 let catalogLoading=false,firstLoad=true,lastCatalogLoadedAt=0;
-let homeCatalogObserver=null;
+let homeCatalogObserver=null,catalogDeferred=false;
+function informationTab(tab){return ['services','sell','about'].includes(tab)}
 function observeHomeCatalogBoundary(){
   if(!homeCatalogObserver)return;
   homeCatalogObserver.disconnect();
   const lastCategory=document.querySelector('#homeBuyerContent .home-category-card:last-child');
   if(lastCategory)homeCatalogObserver.observe(lastCategory);
-  else startDeferredHomeCatalog();
+  else startDeferredCatalog();
 }
-function startDeferredHomeCatalog(){
-  if(!homeCatalogObserver)return;
-  homeCatalogObserver.disconnect();
+function startDeferredCatalog(){
+  if(!catalogDeferred)return;
+  catalogDeferred=false;
+  homeCatalogObserver?.disconnect();
   homeCatalogObserver=null;
   const cached=readCatalogueCache();
   if(cached){products=cached;render()}
@@ -614,7 +616,11 @@ function setTab(tab,options={}){
   navigationRevision++;
   state.tab=tab;selectedProduct=null;selectedSize=null;hideProductModal();productReturnFocus=null;
   document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===tab);b.setAttribute('aria-current',b.dataset.tab===tab?'page':'false')});render();
-  if(tab!=='home')startDeferredHomeCatalog();
+  if(catalogDeferred){
+    if(tab==='home'&&homeCatalogObserver)observeHomeCatalogBoundary();
+    else if(informationTab(tab))homeCatalogObserver?.disconnect();
+    else startDeferredCatalog();
+  }
 }
 const wishlistClicks=new Map();
 function syncOutletWishlist(){
@@ -958,10 +964,10 @@ document.addEventListener('sale-phase-change',()=>{
     if(label)label.innerHTML=priceMarkup(selectedProduct);
     syncProductAddress();
   }
-  if(!homeCatalogObserver)loadProducts(true);
+  if(!catalogDeferred)loadProducts(true);
 });
-const deferHomeCatalog=state.tab==='home'&&typeof IntersectionObserver==='function';
-const cachedCatalogue=deferHomeCatalog?null:readCatalogueCache();
+catalogDeferred=!isTelegramStore()&&(informationTab(state.tab)||(state.tab==='home'&&typeof IntersectionObserver==='function'));
+const cachedCatalogue=catalogDeferred?null:readCatalogueCache();
 if(cachedCatalogue)products=cachedCatalogue;
 render();
 function openServerProduct(){
@@ -982,11 +988,13 @@ function openServerProduct(){
   return true;
 }
 const openedServerProduct=openServerProduct();
-if(deferHomeCatalog){
+if(catalogDeferred){
+ if(typeof IntersectionObserver==='function'){
   homeCatalogObserver=new IntersectionObserver(entries=>{
-    if(entries.some(entry=>entry.isIntersecting))startDeferredHomeCatalog();
+    if(entries.some(entry=>entry.isIntersecting))startDeferredCatalog();
   });
-  observeHomeCatalogBoundary();
+  if(state.tab==='home')observeHomeCatalogBoundary();
+ }
 }else loadProducts(Boolean(cachedCatalogue));
 
 // Retry transient image failures once per URL, then show an explicit status.
@@ -1022,7 +1030,7 @@ function handleProductImageLoad(e){
 }
 document.addEventListener('error',handleProductImageError,true);
 document.addEventListener('load',handleProductImageLoad,true);
-function refreshCatalogOnReturn(){if(!homeCatalogObserver&&Date.now()-lastCatalogLoadedAt>=60000)loadProducts(true)}
+function refreshCatalogOnReturn(){if(!catalogDeferred&&Date.now()-lastCatalogLoadedAt>=60000)loadProducts(true)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshCatalogOnReturn()});
 window.addEventListener?.('focus',refreshCatalogOnReturn);
 // Long-lived Telegram views also receive edits without closing or reloading.
