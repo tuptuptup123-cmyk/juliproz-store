@@ -120,6 +120,10 @@
       "destination": "https://app.juliproz.com/:path*"
     },
     {
+      "source": "/catalog/images/:path*",
+      "destination": "/api/product-photo?path=:path*&view=cover"
+    },
+    {
       "source": "/images/:path*",
       "destination": "/api/product-photo?path=:path*"
     }

@@ -1005,7 +1005,7 @@ function handleProductImageError(e){
  const parent=img.parentElement,src=img.getAttribute('src'),previous=productImageAttempts.get(img);
  if(img.hasAttribute?.('srcset')&&img.closest('.hero')){img.removeAttribute('srcset');return}
  const original=img.getAttribute('data-full-cover');
- if(original&&src!==original&&(src?.startsWith('/api/catalog-cover?')||src?.startsWith('/images/'))&&safeProductImage(original)){
+ if(original&&src!==original&&(src?.startsWith('/api/catalog-cover?')||src?.startsWith('/images/')||src?.startsWith('/catalog/images/'))&&safeProductImage(original)){
   img.src=original;return;
  }
  const base=previous?.retry===src?previous.original:src;
