@@ -9,7 +9,7 @@ function run(handler,asset='shop/cover.png',options={}){
 }
 test('thumbnail URL accepts only supported covers from the public gateway',()=>{
  const local='https://juliproz-store.vercel.app/images/shop/coat.webp';
- assert.equal(catalogCoverURL(local,base,true),'/images/shop/coat.webp');
+ assert.equal(catalogCoverURL(local,base,true),'/images/shop/coat.webp?view=cover');
  assert.equal(catalogCoverURL(local,base),local);
  const invalid=local.replace('/shop/','/../');
  assert.equal(catalogCoverURL(invalid,base,true),invalid);

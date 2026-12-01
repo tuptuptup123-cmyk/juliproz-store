@@ -25,3 +25,7 @@ for(const file of ["index.html","admin.html"]){const target=path.join(out,file);
 
 // Only the WOFF2 files referenced by fonts.css are published.
 for(const name of fs.readdirSync(path.join(out,"fonts"))){if(name.endsWith(".woff"))fs.rmSync(path.join(out,"fonts",name));}
+
+// Derived catalogue covers stay alongside the gated originals, outside dist.
+require('./prepare-local-covers.cjs')(path.join(root,'private-product-assets'))
+ .catch(error=>{console.error(error.message);process.exitCode=1});

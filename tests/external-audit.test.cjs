@@ -72,3 +72,24 @@ test('storage photo gateway checks publication before using service credentials'
  visible=false;const count=calls.length;r=await handler(new Request('https://test.invalid/functions/v1/product-photo/'+asset,{headers:{'If-None-Match':'"image-v1"'}}));assert.equal(r.status,404);assert.equal(calls.length,count+1);assert.equal(r.headers.get('Cache-Control'),'no-store');
  r=await handler(new Request('https://test.invalid/functions/v1/product-photo/'+asset+'?download=1'));assert.equal(r.status,404);
 });
+
+test('catalogue thumbnails and originals have separate validators and recheck the same publication',async()=>{
+ const {createHandler}=require('../server/product-photo.cjs'),asset=require('../product-assets-manifest.json')[0];
+ const files=[],queries=[];let visible=true;
+ const handle=createHandler({root:'/fixtures',fetch:async url=>{queries.push(url);return Response.json(visible?[{id:1}]:[])},
+  readFile:async file=>{files.push(file);return Buffer.from(file.endsWith('.cover.webp')?'small':'original')}});
+ async function get(view='',etag){
+  const res=response();
+  await handle({method:'GET',url:'/api/product-photo?path='+encodeURIComponent(asset)+view,headers:etag?{'if-none-match':etag}:{}},res);
+  return res;
+ }
+ const original=await get(),small=await get('&view=cover',original.headers.ETag);
+ assert.equal(small.statusCode,200);assert.equal(small.body.toString(),'small');
+ assert.equal(small.headers['Content-Type'],'image/webp');assert.notEqual(original.headers.ETag,small.headers.ETag);
+ assert.deepEqual(files,['/fixtures/'+asset,'/fixtures/'+asset+'.cover.webp']);
+ assert.equal((await get('&view=cover',small.headers.ETag)).statusCode,304);
+ visible=false;
+ assert.equal((await get('&view=cover',small.headers.ETag)).statusCode,404);
+ assert.equal((await get('&view=cover&view=cover')).statusCode,404);
+ assert.equal(files.length,2);assert.equal(queries.length,4);assert.equal(new Set(queries).size,1);
+});

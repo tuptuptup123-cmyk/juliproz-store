@@ -17,7 +17,7 @@ function catalogCoverURL(image,origin,websiteListing=false){
  if(typeof image!=='string')return image;
  if(websiteListing&&image.startsWith('https://juliproz-store.vercel.app/images/')){
   const path=image.slice('https://juliproz-store.vercel.app'.length);
-  if(/^\/images\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.(?:png|webp|jpe?g)$/i.test(path))return path;
+  if(/^\/images\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.(?:png|webp|jpe?g)$/i.test(path))return path+'?view=cover';
  }
  const prefix=origin+'/functions/v1/product-photo/';
  if(!image.startsWith(prefix))return image;
