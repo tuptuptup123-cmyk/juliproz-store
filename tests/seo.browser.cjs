@@ -23,6 +23,7 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  const homeRequests=[];page.on('request',r=>{if(/\/images\/home-(boutique|lifestyle)(?:-\d+\.webp|\.jpg)/.test(r.url()))homeRequests.push(r.url())});
  await page.goto(origin+'/catalog?lang=en');await page.locator('html:not([data-server-view])').waitFor();
  assert.equal(homeRequests.length,0,'Hidden homepage photos must not download in the catalogue');
+ assert.equal(await page.locator('#homeBuyerContent img').count(),0,'Entering the catalogue does not mount hidden home photos');
  const sale=page.locator('.bottom-nav [data-tab=sale]'),about=page.locator('.bottom-nav [data-tab=about]');
  assert.equal(await page.locator('.bottom-nav a[href][data-tab]:visible').count(),7);
  assert.ok(await sale.isVisible());assert.ok(await about.isHidden());
@@ -71,6 +72,8 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
  await page.locator('.bottom-nav [data-tab=home]').click();
  await page.locator('.home-buyer-eyebrow').waitFor();
  assert.equal(homeRequests.length,0,'Home navigation does not request the removed photographs');
+ await page.locator('#homeBuyerContent .home-category-card img').first().evaluate(img=>img.decode());
+ assert.ok(await page.locator('#homeBuyerContent .home-category-card img').first().evaluate(img=>img.naturalWidth>0),'Home photos load when the visitor opens Home');
 
  await page.goto(origin+'/');await page.locator('html:not([data-server-view])').waitFor();await page.evaluate(()=>document.fonts.ready);
  assert.equal(await page.locator('#webHomeTitle').innerText(),'Поиск и выкуп люксовых вещей по миру');

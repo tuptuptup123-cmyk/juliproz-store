@@ -105,12 +105,19 @@
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(typeof document==='undefined')return;
  if(document.documentElement.dataset.storefront==='telegram')return;
+ api.mount=function(){
+  const el=document.getElementById('homeBuyerContent');
+  const language=root.SiteLanguage?.language||document.documentElement.lang;
+  if(!el||el.dataset.homeLanguage===language)return;
+  el.innerHTML=render(language);
+  el.dataset.homeLanguage=language;
+ };
  function update(){
-  const el=document.getElementById('homeBuyerContent');if(!el)return;
-  el.innerHTML=render(root.SiteLanguage?.language||document.documentElement.lang);
-  el.dispatchEvent(new Event('home-content-updated'));
+  if(document.getElementById('webHomePage')?.classList.contains('hidden'))return;
+  api.mount();
+  document.getElementById('homeBuyerContent')?.dispatchEvent(new Event('home-content-updated'));
  }
- update();document.addEventListener('site-language-change',update);
+ document.addEventListener('site-language-change',update);
  document.addEventListener('sale-phase-change',()=>{
   if(saleSchedule.phase()==='ended')document.querySelectorAll('.home-sale-banner').forEach(link=>link.remove());
  });
