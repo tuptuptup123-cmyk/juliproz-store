@@ -1,8 +1,9 @@
 'use strict';
 const config=require('../config.js');
-const {createPublicationCheck: createCheck}=require('../supabase/functions/product-photo/publication.mjs');
 
 function createPublicationCheck(request){
- return createCheck(request,config,'https://juliproz-store.vercel.app/images/');
+ const ready=import('../supabase/functions/product-photo/publication.mjs')
+  .then(({createPublicationCheck})=>createPublicationCheck(request,config,'https://juliproz-store.vercel.app/images/'));
+ return (asset,auth)=>ready.then(published=>published(asset,auth));
 }
 module.exports={createPublicationCheck};
