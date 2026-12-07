@@ -18,7 +18,7 @@ const server=http.createServer((req,res)=>{let p=new URL(req.url,'http://localho
   ]);
   assert.equal(events.filter(e=>e.event==='category_view').length,1);assert.equal(events.find(e=>e.event==='category_view').category,'Обувь');
   await page.evaluate(()=>{render();render();render();SiteLanguage.set('en')});await page.waitForTimeout(80);assert.equal(events.filter(e=>e.event==='category_view').length,1);
-  await page.locator('#openCatalogMenu').click();await page.locator('[data-menu-group=category]').click();await page.locator('[data-menu-type=category][data-menu-value="Сумки"]').click();await page.locator('#closeCatalogMenu').click();await page.locator('[data-id="991002"] .product-open').click();await Promise.all([
+  await page.locator('#openCatalogMenu').click();await page.locator('[data-menu-type=category][data-menu-value="Обувь"]').click();await page.locator('[data-menu-type=category][data-menu-value="Сумки"]').click();await page.locator('#closeCatalogMenu').click();await page.locator('[data-id="991002"] .product-open').click();await Promise.all([
    page.waitForResponse(r=>r.url().endsWith('/api/analytics')&&r.request().postDataJSON().event==='cart_add'),
    page.locator('[data-action=add-cart]').click()
   ]);

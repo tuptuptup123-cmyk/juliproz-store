@@ -48,9 +48,15 @@ run("products=[{id:51,product_condition:'pre_owned',on_commission:true,photos:[]
  assert.match(node('productContent').innerHTML,/7–10 рабочих дней/);
  run(`products=[{id:1,gender:'men',category:'Обувь',size:'43',fulfillment_status:'in_stock'},{id:2,gender:'women',category:'Обувь',size:'38',fulfillment_status:'in_stock'},{id:3,gender:'unisex',category:'Аксессуары',size:'XL',fulfillment_status:'on_order'},{id:4,gender:'men',category:'Аксессуары',size:'PM',fulfillment_status:'in_stock'}];state.gender='men';state.category='Аксессуары';state.size=null`);
  assert.deepEqual(Array.from(run('valuesFor("size")')),['Все','PM','XL']);assert.equal(run('filtered().length'),2);
- run(`state.size='XL';state.category='Обувь';reconcileFilters()`);assert.equal(run('state.size'),null);assert.deepEqual(Array.from(run('valuesFor("size")')),['Все','43']);
- run(`state.gender='women';reconcileFilters()`);assert.deepEqual(Array.from(run('valuesFor("size")')),['Все','38']);
- run(`state.fulfillment_status='on_order';reconcileFilters()`);assert.equal(run('state.category'),null);assert.equal(run('filtered()[0].id'),3);assert.deepEqual(Array.from(run('valuesFor("size")')),['Все','XL']);
+ // Keep explicit selections until the shopper removes them, even when no item matches.
+ run("state.size='XL';state.category='Обувь'");
+ assert.equal(run('filtered().length'),0);assert.ok(run("valuesFor('size').includes('XL')"));
+ run("setFilterValue('category',toggleOption(filterValue('category'),'Аксессуары'))");
+ assert.deepEqual(Array.from(run('filtered().map(p=>p.id)')),[3]);
+ run("setFilterValue('size',toggleOption(filterValue('size'),'43'))");
+ assert.deepEqual(Array.from(run('filtered().map(p=>p.id)')).sort(),[1,3]);
+ run("state.gender='women';state.fulfillment_status='on_order'");
+ assert.equal(run('filtered()[0].id'),3);
  assert.equal(run("displayName({brand:'Hermès',name:'Кроссовки Эрмес'})"),'Кроссовки');
  assert.equal(run("displayName({brand:'Cartier',name:'Очки Santos de Cartier'})"),'Очки Santos de Cartier');
  assert.equal(run("displayName({brand:'Balenciaga',name:'Брюки Balenciaga × eBay Printed Cotton Pants'})"),'Брюки Balenciaga × eBay Printed Cotton Pants');
