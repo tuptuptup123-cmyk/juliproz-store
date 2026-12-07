@@ -63,7 +63,8 @@
   const details=phase==='ended'
    ? `<p>${lang==='en'?'The sale has ended.':'Распродажа завершена.'}</p>`
    : `<p class="sale-range">${lang==='en'?'30% to 50% off':'От 30 до 50%'}</p>${saleConditions(lang)}${clock}`;
-  return `<div class="sale-page-intro"><h1>SALE</h1>${details}</div>`;
+  const brands=phase==='ended'?'':`<a class="sale-brand-filter" href="/catalog?sale=1${lang==='en'?'&amp;lang=en':''}#brands">${lang==='en'?'Filter by brand':'Выбрать бренды'}</a>`;
+  return `<div class="sale-page-intro"><h1>SALE</h1>${details}</div>${brands}`;
  }
  const api={origin,brands,pages,page,language,url,salePage,saleTimer,get saleSchedule(){return getSaleSchedule()}};root.SeoContent=api;if(typeof module==='object')module.exports=api;
 })(typeof window==='object'?window:globalThis);

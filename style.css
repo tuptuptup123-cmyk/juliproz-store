@@ -1118,3 +1118,5 @@ html[data-storefront="website"] :is(.jewellery-services > div, .buyer-education-
 .cart-story input[type=checkbox]{flex:0 0 auto;width:18px;height:18px;accent-color:#111}
 
 .sale-preview-label{display:block;font-size:.75rem;line-height:1.35;font-weight:400;color:var(--muted,#666)}
+
+.menu-choice[data-menu-type=brand]::before{border-radius:4px}
