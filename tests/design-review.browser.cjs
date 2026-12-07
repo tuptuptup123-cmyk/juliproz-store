@@ -39,7 +39,7 @@ for(const width of [390,1280]){
  assert.deepEqual(await page.evaluate(()=>valuesFor('category')),['Все','Головной убор','Обувь','Украшения']);
  const brands=await page.evaluate(()=>valuesFor('brand'));assert.equal(brands.filter(b=>b==='Amiri').length,1);assert.equal(brands.filter(b=>b==='Hermès').length,1);assert.equal(brands.filter(b=>b==='Loewe').length,1);
  await page.locator('#openCatalogMenu').click();await page.locator('[data-menu-type=category][data-menu-value="Головной убор"]').click();assert.deepEqual(await page.locator('#menuChoices-size .menu-choice').allTextContents(),['Все','One Size']);await page.locator('#showMenuProducts').click();assert.equal(await page.locator('.product').count(),2);
- await page.evaluate(()=>{state.category=null;state.brand='Loewe';render()});assert.equal(await page.locator('.product').count(),2);
+ await page.evaluate(()=>{state.category=null;state.brands=['Loewe'];render()});assert.equal(await page.locator('.product').count(),2);
  await page.goto('http://localhost:8786/admin.html');await page.evaluate(rows=>{sessionClock.start();session={cookie_session:true,session_id:'synthetic-session',aal:'aal2',amr:[{method:'totp',timestamp:Math.floor(Date.now()/1000)}],expires_at:Date.now()/1000+3600,user:{id:'synthetic'}};items=rows;$('authArea').classList.add('hidden');$('workspace').classList.remove('hidden');render()},aliases);
  assert.deepEqual(await page.locator('#categoryFilter option').allTextContents(),['Все категории','Головной убор','Обувь','Украшения']);
  await page.evaluate(()=>{$('categoryFilter').value='Головной убор';render()});assert.equal(await page.locator('#inventory article').count(),2);

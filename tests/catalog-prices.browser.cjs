@@ -98,7 +98,15 @@ const fixtures=[
   await page.waitForFunction(()=>!document.querySelector('.brand').classList.contains('menu-floating'));
   await page.locator('.product').first().scrollIntoViewIfNeeded();await page.screenshot({path:out+'/catalog-'+width+'.png'});
   await page.locator('#openCatalogMenu').click();const hot=await page.locator('.hot-brands').boundingBox(),sale=await page.locator('[data-sale]').boundingBox();assert.ok(hot.y+hot.height<=sale.y,'Hot brands are above SALE');if(width===390||width===1280)await page.screenshot({path:out+'/hot-brands-'+width+'.png'});
-  for(const [brand,id] of [['Hermès','900005'],['Chrome Hearts','900009']]){await page.locator('[data-hot-brand="'+brand+'"]').click();assert.equal(await page.locator('[data-hot-brand="'+brand+'"]').getAttribute('aria-pressed'),'true');await page.locator('#showMenuProducts').click();assert.equal(await page.locator('#grid .product').count(),1);assert.equal(await page.locator('#grid .product').getAttribute('data-id'),id);await page.locator('#openCatalogMenu').click();}
+  const hotSelections=[['Hermès','900005'],['Chrome Hearts','900009']];
+  const selectedIds=[];
+  for(const [brand,id] of hotSelections){
+    await page.locator('[data-hot-brand="'+brand+'"]').click();selectedIds.push(id);
+    assert.equal(await page.locator('[data-hot-brand="'+brand+'"]').getAttribute('aria-pressed'),'true');
+    await page.locator('#showMenuProducts').click();
+    assert.deepEqual((await page.locator('#grid .product').evaluateAll(cards=>cards.map(c=>c.dataset.id))).sort(),selectedIds.slice().sort());
+    await page.locator('#openCatalogMenu').click();
+  }
   await page.locator('#resetMenu').click();await page.locator('#showMenuProducts').click();
   await page.locator('[data-heart="900001"]').click();await page.locator('[data-tab="favorites"]').click();assert.equal(await page.locator('.product').count(),1);
   await page.locator('.product-open').click();

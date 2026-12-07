@@ -110,7 +110,7 @@
   }
   if(inCatalog&&['watches','jewellery'].includes(data.kind)&&state.tab!==data.kind){data={...content.pages.catalog,kind:'catalog'};updateURL('catalog',true);metadata()}
   if(inCatalog&&data.kind==='model'&&state.model!==data.modelSlug){data={...content.pages.catalog,kind:'catalog'};updateURL('catalog',true);metadata()}
-  if(inCatalog&&data.kind==='brand'&&state.brand!==data.brand){data={...content.pages.catalog,kind:'catalog'};updateURL('catalog',true);metadata()}
+  if(inCatalog&&data.kind==='brand'&&(state.brands?.length!==1||state.brands[0]!==data.brand)){data={...content.pages.catalog,kind:'catalog'};updateURL('catalog',true);metadata()}
   const intro=document.getElementById('seoCatalogIntro'),show=inCatalog&&data.kind!=='product'&&!(data.kind==='catalog'&&state.sale);
   if(intro){
    intro.hidden=!show;

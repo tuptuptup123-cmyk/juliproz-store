@@ -331,3 +331,5 @@ a.home-sale-banner, .seo-landing a.home-sale-banner {
   .home-collection-head { margin-bottom: 14px; }
   .home-bag-filters button { padding-inline: 15px; }
 }
+
+.sale-brand-filter{display:block;width:fit-content;margin:12px auto;padding:10px;color:inherit;text-underline-offset:3px}

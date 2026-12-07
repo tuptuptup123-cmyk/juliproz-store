@@ -20,7 +20,24 @@ let browser;
    if(width<=600)assert.ok(bounds.y>=0&&bounds.y+bounds.height<=nav.y,'phone sort choices stay above navigation');
    await page.locator('[data-sort="'+sort+'"]').click();assert.equal(await page.locator('.product').first().getAttribute('data-id'),first,sort+' order '+surface)}
   await page.locator('[data-id="42"] .product-open').click();assert.equal(await page.locator('#productContent .team-pick-badge').innerText(),'Выбор команды');await page.locator('#backProduct').click();
-  await page.evaluate(()=>{state.brand='Hermès';render()});assert.equal(await page.locator('.product').count(),1);assert.equal(await page.locator('.product').first().getAttribute('data-id'),'44');await page.locator('#reset').click();assert.equal(await page.locator('.product').first().getAttribute('data-id'),'42');
+  await page.locator('#openCatalogMenu').click();
+  await page.locator('[data-menu-group=brand]').click();
+  const brandOption=value=>page.locator('[data-menu-type=brand][data-menu-value="'+value+'"]');
+  await brandOption('Hermès').click();
+  assert.equal(await page.locator('.product').count(),1);
+  assert.equal(await page.locator('.product').first().getAttribute('data-id'),'44');
+  if(surface==='website'){
+    await brandOption('Gucci').click();
+    await brandOption('Chrome Hearts').click();
+    for(const name of ['Hermès','Gucci','Chrome Hearts'])assert.equal(await brandOption(name).getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('.product').count(),3);
+    await brandOption('Gucci').click();
+    assert.equal(await brandOption('Hermès').getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('.product').count(),2);
+  }
+  await page.locator('#resetMenu').click();
+  await page.locator('#showMenuProducts').click();
+  assert.equal(await page.locator('.product').first().getAttribute('data-id'),'42');
   // Removed/hidden choices cannot bypass the existing catalogue availability filter.
   rows[0].available=false;await page.evaluate(()=>loadProducts(true));assert.equal(await page.locator('[data-id="42"]').count(),0);rows[0].available=true;
   await page.reload();await page.locator('[data-id="42"] .team-pick-badge').waitFor();if(surface==='website'&&width===390){await page.locator('.masthead-inner [data-site-language=en]').click();await page.locator('[data-id="42"] .team-pick-badge').filter({hasText:'Team picks'}).waitFor();await page.locator('#catalogSort').click();assert.equal((await page.locator('[data-sort=recommended]').textContent()).replace(/\s/g,''),'Recommended✓')}
