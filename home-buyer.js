@@ -1,7 +1,7 @@
 /* Public homepage content, shared by the browser and the indexable HTML response. */
 (function(root){
  'use strict';
- const {saleSchedule,saleTimer}=typeof module==='object'&&module.exports?require('./seo-content.js'):root.SeoContent;
+ const {saleDisplayPhase,holidayBanner,saleTimer}=typeof module==='object'&&module.exports?require('./seo-content.js'):root.SeoContent;
  const copy={
   ru:{
    categories:['Для женщин','Для мужчин','Сумки','Часы'],categoriesLabel:'Разделы каталога',
@@ -87,13 +87,16 @@
    ${bags?`<a class="home-collection-link" href="/catalog?category=bags${en?'&amp;lang=en':''}">${en?'Shop all bags':'Смотреть все сумки'}</a>`:''}
   </section>`;
  }
- function render(language='ru',prefix='',now=Date.now()){
+ function render(language='ru',prefix='',now=Date.now(),homeIntro=''){
   const en=language==='en',c=copy[en?'en':'ru'],id=escape(prefix),contact=en?'https://wa.me/message/LX6SBE3QCQXKG1':'https://t.me/juliproz';
-  const promotion=saleSchedule.phase(now)==='ended'?'':`<a class="home-sale-banner" href="/sale${en?'?lang=en':''}" ${prefix==='server-'?'':'data-web-section="sale" '}data-no-translate><span class="home-sale-word">SALE</span><span class="home-sale-action">${en?'View sale':'Открыть'}</span>${saleTimer(language)}</a>`;
-  return promotion+`<nav class="home-buyer-categories" aria-label="${c.categoriesLabel}">${categories.map(({image,href},index)=>{
+  const phase=saleDisplayPhase(now);
+  const holiday=phase==='holiday';
+  const promotion=holiday?holidayBanner(language):phase==='ended'?'':`<a class="home-sale-banner" href="/sale${en?'?lang=en':''}" ${prefix==='server-'?'':'data-web-section="sale" '}data-no-translate><span class="home-sale-word">SALE</span><span class="home-sale-action">${en?'View sale':'Открыть'}</span>${saleTimer(language)}</a>`;
+  return (holiday?'':homeIntro)+promotion+`<nav class="home-buyer-categories" aria-label="${c.categoriesLabel}">${categories.map(({image,href},index)=>{
    const url=en?href+(href.includes('?')?'&':'?')+'lang=en':href;
    return `<a class="home-category-card" href="${escape(url)}"><img src="/images/home-categories/${image}.webp" width="1200" height="384" alt="" ${index===0?'loading="eager" fetchpriority="high"':'loading="lazy"'} decoding="async"><span>${c.categories[index]}</span></a>`;
   }).join('')}</nav>
+   ${holiday?homeIntro:''}
    ${collectionSection('picks',en,id)}
    ${collectionSection('bags',en,id)}
    ${serviceGuide(c,en,id)}
@@ -108,8 +111,13 @@
  api.mount=function(){
   const el=document.getElementById('homeBuyerContent');
   const language=root.SiteLanguage?.language||document.documentElement.lang;
-  if(!el||el.dataset.homeLanguage===language)return;
-  el.innerHTML=render(language);
+  const now=Date.now(),phase=saleDisplayPhase(now);
+  if(!el||(el.dataset.homeLanguage===language&&el.dataset.displayPhase===phase))return;
+  const intro=document.querySelector('#webHomePage .web-page-intro');
+  if(intro)el.before(intro);
+  el.innerHTML=render(language,'',now);
+  if(intro&&phase==='holiday')el.querySelector('.home-buyer-categories').after(intro);
+  el.dataset.displayPhase=phase;
   el.dataset.homeLanguage=language;
  };
  function update(){
@@ -118,8 +126,6 @@
   document.getElementById('homeBuyerContent')?.dispatchEvent(new Event('home-content-updated'));
  }
  document.addEventListener('site-language-change',update);
- document.addEventListener('sale-phase-change',()=>{
-  if(saleSchedule.phase()==='ended')document.querySelectorAll('.home-sale-banner').forEach(link=>link.remove());
- });
+ document.addEventListener('sale-phase-change',update);
  root.addEventListener('storage',event=>{if(event.key==='jpWebsiteLanguageV1')update()});
 })(typeof window==='object'?window:globalThis);
