@@ -39,6 +39,29 @@
  function language(value){return value==='en'?'en':'ru'}
  function url(path='/',lang='ru'){return origin+path+(lang==='en'?'?lang=en':'')}
  function page(kind='home',slug){if(kind==='model'){const catalog=typeof module==='object'?require('./catalog-seo.js'):root.CatalogSEO,model=catalog?.models.find(m=>m.slug===slug);return model?{path:'/models/'+slug,modelSlug:slug,brand:model.brand,heading:{ru:model.name,en:model.name},title:{ru:model.name+' — каталог | JULI.PROZ',en:model.name+' — Collection | JULI.PROZ'},description:model.intro,intro:model.intro}:null}if(kind!=='brand')return pages[kind]||null;const brand=brands.find(b=>b.slug===slug);return brand?{path:'/brands/'+slug,brand:brand.name,heading:brand.heading,title:{ru:brand.heading.ru+' | JULI.PROZ',en:brand.heading.en+' | JULI.PROZ'},description:{ru:brand.name+' в JULI.PROZ: актуальные вещи, размеры, цены и наличие. Поиск нужной модели под заказ и согласование доставки по всему миру.',en:'Explore '+brand.name+' at JULI.PROZ: current pieces, sizes, prices and availability. Ask our team to source a specific model and arrange worldwide delivery.'},intro:{ru:'Смотрите актуальную подборку '+brand.name+'. Если нужной модели, размера или цвета нет в каталоге, отправьте менеджеру название и референс — обсудим поиск и выкуп. Сроки, стоимость и возможность доставки в вашу страну согласуем до оплаты.',en:'Explore our current '+brand.name+' selection. If your model, size or colour is not listed, send the name and reference to our team to discuss sourcing. Timing, cost and delivery options for your country are agreed before payment.'},...(brandMetadata[slug]||{})}:null}
+ // Seasonal presentation is independent of the checkout's promotional schedule.
+ const holidayStart=Date.parse('2026-12-11T00:00:00+08:00');
+ const holidayEnd=Date.parse('2027-01-08T00:00:00+08:00');
+ function saleDisplayPhase(now=Date.now()){
+  const phase=getSaleSchedule().phase(now);
+  return phase==='ended'&&now>=holidayStart&&now<holidayEnd?'holiday':phase;
+ }
+ function nextSaleDisplayChange(now=Date.now()){
+  return [getSaleSchedule().nextChange(now),holidayStart,holidayEnd]
+   .filter(time=>time!==null&&time>now).sort((a,b)=>a-b)[0]??null;
+ }
+ function holidayBanner(lang,heading=false){
+  const en=lang==='en';
+  const selection=typeof module==='object'?require('./sale-collections.js'):root.SaleCollections;
+  const href=selection.url(lang).replaceAll('&','&amp;');
+  const titleTag=heading?'h1':'span';
+  return `<a class="holiday-banner" href="${href}" data-no-translate>
+   <div class="holiday-card">
+    <${titleTag} class="holiday-title"><i>${en?'New Year':'Новогодний'}</i><strong>SALE</strong></${titleTag}>
+    <img class="holiday-tree" src="/images/home-categories/holiday-ribbon-tree.webp" width="525" height="620" alt="" decoding="async" fetchpriority="high">
+    <span class="holiday-action">${en?'Shop the sale':'Смотреть вещи'}</span>
+   </div></a>`;
+ }
  function saleTimer(lang){
   return `<span class="sale-countdown" role="timer" aria-label="${lang==='en'?'Time remaining':'До конца распродажи'}" hidden></span>`;
  }
@@ -57,6 +80,7 @@
    </div></div></details>`;
  }
  function salePage(lang,phase=getSaleSchedule().phase()){
+  if(phase==='holiday')return holidayBanner(lang,true);
   const clock=phase==='upcoming'
    ? `<span class="sale-countdown sale-countdown-paused" role="timer" aria-label="${lang==='en'?'Sale duration':'Длительность распродажи'}">${lang==='en'?'24 hours':'24 часа'}</span>`
    : saleTimer(lang);
@@ -66,5 +90,5 @@
   const brands=phase==='ended'?'':`<a class="sale-brand-filter" href="/catalog?sale=1${lang==='en'?'&amp;lang=en':''}#brands">${lang==='en'?'Filter by brand':'Выбрать бренды'}</a>`;
   return `<div class="sale-page-intro"><h1>SALE</h1>${details}</div>${brands}`;
  }
- const api={origin,brands,pages,page,language,url,salePage,saleTimer,get saleSchedule(){return getSaleSchedule()}};root.SeoContent=api;if(typeof module==='object')module.exports=api;
+ const api={origin,brands,pages,page,language,url,salePage,saleTimer,holidayBanner,saleDisplayPhase,nextSaleDisplayChange,get saleSchedule(){return getSaleSchedule()}};root.SeoContent=api;if(typeof module==='object')module.exports=api;
 })(typeof window==='object'?window:globalThis);

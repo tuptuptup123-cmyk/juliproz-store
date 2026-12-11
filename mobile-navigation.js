@@ -9,7 +9,7 @@
   let timer,previousPhase;
   function syncSale(){
    clearTimeout(timer);
-   const now=Date.now(),phase=schedule.phase(now),showSale=phase!=='ended';
+   const now=Date.now(),phase=window.SeoContent.saleDisplayPhase(now),showSale=schedule.phase(now)!=='ended';
    const losingFocus=document.activeElement===(showSale?about:sale);
    sale.hidden=!showSale;
    about.hidden=showSale;
@@ -25,7 +25,7 @@
     timer=setTimeout(syncSale,(schedule.endsAt-now)%1000||1000);
     return;
    }
-   const next=schedule.nextChange(now);
+   const next=window.SeoContent.nextSaleDisplayChange(now);
    if(next!==null)timer=setTimeout(syncSale,Math.min(next-now,2147483647));
   }
   syncSale();

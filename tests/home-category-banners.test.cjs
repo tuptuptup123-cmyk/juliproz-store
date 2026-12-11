@@ -27,3 +27,19 @@ test('linked catalog filters select the right public products before hydration',
   assert.deepEqual([...list.matchAll(/\/product\/(\d+)/g)].map(m=>Number(m[1])),ids);
  }
 });
+
+test('holiday banner opens existing markdowns in each language and does not restart checkout offers',()=>{
+ const seo=require('../seo-content.js'),pricing=require('../product-pricing.js');
+ const now=Date.parse('2026-12-12T12:00:00+08:00');
+ for(const lang of ['ru','en']){
+  const url=require('../sale-collections.js').url(lang).replaceAll('&','&amp;');
+  const banner=seo.holidayBanner(lang);
+  assert.ok(banner.includes('href="'+url+'"'));
+  assert.ok(home.render(lang,'server-',now).startsWith(banner));
+  assert.ok(site.render(template,'sale',null,lang,[],{},now).includes(seo.holidayBanner(lang,true)));
+  assert.equal(pricing.saleSchedule.phase(now),'ended');
+  const after=seo.nextSaleDisplayChange(now);
+  assert.equal(seo.saleDisplayPhase(after),'ended');
+  assert.ok(!home.render(lang,'server-',after).includes('holiday-banner'));
+ }
+});

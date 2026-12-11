@@ -10,7 +10,8 @@ test('homepage service content is indexable in both languages with matching cont
   assert.ok(body.includes(seo.page('home').heading[lang]));
   assert.equal((body.match(/<details/g)||[]).length,3);
   assert.doesNotMatch(body,/homeHowItWorks|home-buyer-steps|msfi\.education/);
-  assert.ok(body.includes(require('../home-buyer.js').render(lang,'server-')));
+  const intro=body.match(/<h1>[^<]+<\/h1><p>[^<]+<\/p><a class="primary home-shop-link"[^>]*>[^<]*<\/a>/)[0];
+  assert.ok(body.includes(require('../home-buyer.js').render(lang,'server-',Date.now(),intro)));
   assert.match(body,lang==='en'?/https:\/\/wa.me\/message\//:/https:\/\/t.me\/juliproz/);
   if(lang==='en')assert.doesNotMatch(body,/[А-Яа-яЁё]/);
   assert.doesNotMatch(body,/FAQPage|AggregateRating/);

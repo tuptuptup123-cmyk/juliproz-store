@@ -333,3 +333,95 @@ a.home-sale-banner, .seo-landing a.home-sale-banner {
 }
 
 .sale-brand-filter{display:block;width:fit-content;margin:12px auto;padding:10px;color:inherit;text-underline-offset:3px}
+
+/* New Year window, shared by the first HTML response and the interactive storefront. */
+.holiday-banner, .holiday-banner + .home-buyer-categories {
+  --holiday-red: #811916;
+  --holiday-cream: #f4eddf;
+  --holiday-blue: #90aec4;
+}
+a.holiday-banner, .seo-landing a.holiday-banner {
+  display: block;
+  padding: clamp(9px,1.6vw,23px);
+  margin-bottom: clamp(12px,2vw,26px);
+  background: repeating-linear-gradient(90deg,var(--holiday-blue) 0 clamp(17px,2.6vw,40px),var(--holiday-cream) 0 clamp(34px,5.2vw,80px));
+  color: var(--holiday-cream);
+  text-decoration: none;
+}
+.holiday-card {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0,1.15fr) minmax(0,.85fr);
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  justify-items: center;
+  min-height: clamp(265px,35vw,485px);
+  box-sizing: border-box;
+  padding: clamp(18px,2.8vw,40px);
+  background: var(--holiday-red);
+  text-align: center;
+}
+.holiday-card::before, .holiday-card::after {
+  content: "✦";
+  position: absolute;
+  top: 17%; left: 57%;
+  font: 400 clamp(12px,2vw,32px)/1 Georgia,serif;
+  pointer-events: none;
+}
+.holiday-card::after { top: 77%; left: 4%; font-size: clamp(12px,1.6vw,24px); }
+.holiday-card .holiday-title, #webSalePage .holiday-title, .seo-landing .holiday-title {
+  grid-column: 1; grid-row: 1;
+  display: grid;
+  align-self: end;
+  justify-items: start;
+  margin: 0;
+  font-family: "Playfair Display",Georgia,serif;
+  color: var(--holiday-cream);
+  line-height: 1;
+}
+.holiday-title i { font: italic 400 clamp(32px,5.9vw,88px)/1.15 Georgia,serif; }
+.holiday-title strong { font: 400 clamp(78px,14.5vw,214px)/.94 "Playfair Display",Georgia,serif; letter-spacing: -.045em; }
+.holiday-tree {
+  grid-column: 2; grid-row: 1 / 3;
+  display: block; width: 100%; height: clamp(240px,32vw,445px);
+  object-fit: contain;
+  filter: drop-shadow(0 5px 4px #39080555);
+}
+.holiday-action {
+  display: inline-flex; align-items: center; justify-content: center;
+  grid-column: 1; grid-row: 2;
+  min-height: 44px; padding: 7px clamp(20px,3vw,45px);
+  margin: clamp(16px,2vw,26px) 0 clamp(8px,1.5vw,22px);
+  background: var(--holiday-cream); color: #301812;
+  font: 400 clamp(17px,1.8vw,26px)/1.2 "Playfair Display",Georgia,serif;
+}
+.holiday-banner:focus-visible { outline: 3px solid #811916; outline-offset: 3px; }
+@media(hover:hover) { .holiday-banner:hover .holiday-action { text-decoration: underline; text-underline-offset: .18em; } }
+.holiday-banner + .home-buyer-categories .home-category-card:nth-child(-n+2) {
+  border: 1px solid var(--holiday-blue);
+  background: var(--holiday-cream); border-radius: 8px;
+}
+.holiday-banner + .home-buyer-categories .home-category-card:nth-child(-n+2)::after { background: none; }
+.holiday-banner + .home-buyer-categories .home-category-card:nth-child(-n+2) span {
+  left: 5%; bottom: 16%; max-width: 46%; color: var(--holiday-red);
+  font: italic 400 clamp(22px,2.8vw,44px)/1.03 Georgia,serif;
+}
+.holiday-banner + .home-buyer-categories .home-category-card:nth-child(-n+2) span::after {
+  content: "→"; display: block; margin-top: .1em; color: #466b83; font: 400 .85em/1 Georgia,serif;
+}
+body:has(#webHomePage:not(.hidden) .holiday-banner) .brand.is-home-page,
+body:has(#webHomePage:not(.hidden) .holiday-banner),
+body:has(#serverLanding .holiday-banner) { background-color: #f4eddf; }
+#homeBuyerContent:has(> .holiday-banner) { margin-top: 0; }
+#homeBuyerContent > .web-page-intro { margin-bottom: clamp(36px,5vw,70px); }
+@media(max-width:600px) {
+  .holiday-card { grid-template-columns: minmax(0,1fr); grid-template-rows: auto auto auto; min-height: 0; padding: 13px 12px 14px; }
+  .holiday-card .holiday-title, #webSalePage .holiday-title, .seo-landing .holiday-title { justify-items: center; }
+  .holiday-title i { font-size: clamp(29px,8.4vw,47px); }
+  .holiday-title strong { font-size: clamp(72px,20vw,108px); }
+  .holiday-tree { grid-column: 1; grid-row: 2; height: clamp(142px,43vw,226px); margin-top: 6px; }
+  .holiday-action { grid-row: 3; margin: 9px 0 0; }
+  .holiday-card::before { top: 45%; left: 14%; }
+  .holiday-card::after { top: 70%; left: 84%; }
+}

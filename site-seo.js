@@ -58,7 +58,7 @@
  }
  function setHTML(el,key,html){if(el&&el.dataset.renderKey!==key){el.innerHTML=html;el.dataset.renderKey=key}}
  function updateSalePage(){
-  const phase=content.saleSchedule.phase(),lang=language();
+  const phase=content.saleDisplayPhase(),lang=language();
   setHTML(document.getElementById('webSalePage'),lang+'|'+phase,content.salePage(lang,phase));
  }
  // Native details supports touch and keyboard, including before the app starts.
