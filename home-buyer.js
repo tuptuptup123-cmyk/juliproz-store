@@ -38,7 +38,7 @@
  };
  const categories=[
   {image:'women-editorial',href:'/catalog?department=women'},
-  {image:'men',href:'/catalog?department=men'},
+  {image:'men-gucci-hood',href:'/catalog?department=men'},
   {image:'bags',href:'/catalog?category=bags'},
   {image:'watches',href:'/watches'}
  ];
