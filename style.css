@@ -1063,8 +1063,8 @@ body:has(#catalogAntiScam[open]) #analyticsConsent{visibility:hidden;pointer-eve
 
 /* Public storefront surfaces share three corner sizes across desktop and mobile. */
 html[data-storefront="website"] {
-  --jp-panel-radius: clamp(16px, 2vw, 24px);
-  --jp-control-radius: 14px;
+  --jp-panel-radius: clamp(24px, 3vw, 36px);
+  --jp-control-radius: 18px;
   --jp-chip-radius: 999px;
 }
 html[data-storefront="website"] :is(
