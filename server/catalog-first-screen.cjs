@@ -1,7 +1,7 @@
 'use strict';
 const {escape,productCopy,url}=require('./seo.cjs');
 const {photo}=require('./public-product-image.cjs');
-const pricing=require('../product-pricing.js');
+const pricing=require('../product-pricing.js'),selection=require('../sale-collections.js');
 const {catalogCoverURL}=require('../image-policy.js'),config=require('../config.js');
 
 // Scoped first-paint rules keep product links usable while the complete storefront is loading.
@@ -26,7 +26,7 @@ function render(rows,lang,now){
    ?(lang==='en'?'Price on request':'Цена по запросу')
    :pricing.campaignMarkup(p,format,escape,{now,lang})??pricing.markup(pricing.offer(p,30,now),format,escape,{showPercentage:false});
   const image=src?`<img src="${escape(catalogCoverURL(src,config.url,true))}" alt="" width="320" height="320" decoding="async"${index===0?' fetchpriority="high"':''}>`:'J.P';
-  return `<a href="${escape(url('/product/'+p.id,lang))}" data-catalog-first="${escape(p.id)}"><span class="cover">${image}</span><strong>${escape(p.brand)}</strong><span class="name">${escape(productCopy(p,'name',lang))}</span><span class="amount">${price}</span></a>`;
+  return `<a href="${escape(url('/product/'+p.id,lang))}" data-catalog-first="${escape(p.id)}"><span class="cover">${selection.badge(p,now)}${image}</span><strong>${escape(p.brand)}</strong><span class="name">${escape(productCopy(p,'name',lang))}</span><span class="amount">${price}</span></a>`;
  });
  return `<div class="catalog-start">${links.join('')}</div>`;
 }

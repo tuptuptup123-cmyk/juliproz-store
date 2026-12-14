@@ -72,7 +72,12 @@
   }
   function saleListing(p,now=Date.now()){
     if(saleSchedule.phase(now)!=='ended')return qualifies(p);
-    return p?.available!==false&&Boolean(discount(p));
+    // Fixed-price selection, independent of the previous promotion's cart tiers.
+    if(p?.campaign_sale!==true||p.available!==true||p.reserved||p.on_commission||p.fulfillment_status!=='in_stock')return false;
+    if(!['EUR','€'].includes(p.currency||'EUR')||!(unitAmount(p)>0))return false;
+    if(p.stock_quantities==null)return true;
+    const sizes=typeof module==='object'?require('./product-sizes.js'):root.ProductSizes;
+    return sizes.stockUnits(p)>0;
   }
   function cartRate(units,storyRequested){
     if(!units)return 0;

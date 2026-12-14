@@ -9,7 +9,7 @@
   let timer,previousPhase;
   function syncSale(){
    clearTimeout(timer);
-   const now=Date.now(),phase=window.SeoContent.saleDisplayPhase(now),showSale=schedule.phase(now)!=='ended';
+   const now=Date.now(),phase=window.SeoContent.saleDisplayPhase(now),showSale=phase!=='ended';
    const losingFocus=document.activeElement===(showSale?about:sale);
    sale.hidden=!showSale;
    about.hidden=showSale;

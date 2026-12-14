@@ -91,7 +91,7 @@
   const en=language==='en',c=copy[en?'en':'ru'],id=escape(prefix),contact=en?'https://wa.me/message/LX6SBE3QCQXKG1':'https://t.me/juliproz';
   const phase=saleDisplayPhase(now);
   const holiday=phase==='holiday';
-  const promotion=holiday?holidayBanner(language):phase==='ended'?'':`<a class="home-sale-banner" href="/sale${en?'?lang=en':''}" ${prefix==='server-'?'':'data-web-section="sale" '}data-no-translate><span class="home-sale-word">SALE</span><span class="home-sale-action">${en?'View sale':'Открыть'}</span>${saleTimer(language)}</a>`;
+  const promotion=holiday?holidayBanner(language):phase==='ended'?'':`<a class="home-sale-banner" href="/sale${en?'?lang=en':''}" ${prefix==='server-'?'':'data-web-section="sale" '}data-no-translate><span class="home-sale-word">SALE</span><span class="home-sale-action">${en?'View sale':'Открыть'}</span>${phase==='selection'?'':saleTimer(language)}</a>`;
   return (holiday?'':homeIntro)+promotion+`<nav class="home-buyer-categories" aria-label="${c.categoriesLabel}">${categories.map(({image,href},index)=>{
    const url=en?href+(href.includes('?')?'&':'?')+'lang=en':href;
    return `<a class="home-category-card" href="${escape(url)}"><img src="/images/home-categories/${image}.webp" width="1200" height="384" alt="" ${index===0?'loading="eager" fetchpriority="high"':'loading="lazy"'} decoding="async"><span>${c.categories[index]}</span></a>`;
