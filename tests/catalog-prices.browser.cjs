@@ -147,9 +147,9 @@ const fixtures=[
    assert.equal(floating.height,68);assert.equal(floating.radius,'24px');assert.equal(floating.background,'rgb(255, 255, 255)');
    assert.ok(floating.left>=8&&floating.right<=width-8,'Floating panel keeps side insets with the scrollable navigation');
    assert.equal(await page.locator('.bottom-nav :is([data-tab],#moreNavigation).active:visible').count(),1,'Exactly one visible destination marker');
-   const oval=await page.locator('.bottom-nav :is([data-tab],#moreNavigation).active:visible').evaluate(e=>({width:getComputedStyle(e,'::before').width,height:getComputedStyle(e,'::before').height,background:getComputedStyle(e,'::before').backgroundColor}));
+   const oval=await page.locator('.bottom-nav :is([data-tab],#moreNavigation).active:visible').evaluate(e=>({column:e.getBoundingClientRect().width,width:getComputedStyle(e,'::before').width,height:getComputedStyle(e,'::before').height,background:getComputedStyle(e,'::before').backgroundColor}));
    assert.equal(oval.height,'29px');assert.equal(oval.background,'rgb(234, 234, 234)');
-   if(width<900){assert.ok(parseFloat(oval.width)>=32&&parseFloat(oval.width)<=nav[0].width,'Mobile selection marker fits its navigation column');}
+   if(width<900){assert.ok(parseFloat(oval.width)>=32&&parseFloat(oval.width)<=oval.column,'Mobile selection marker fits its navigation column');}
    else assert.equal(oval.width,'48px');
    assert.ok(nav.every(n=>Math.abs(n.width-nav[0].width)<1),'Navigation columns are equal: '+JSON.stringify({width,nav}));
   }
