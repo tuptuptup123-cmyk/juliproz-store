@@ -147,9 +147,9 @@ const fixtures=[
    assert.equal(floating.height,68);assert.equal(floating.radius,'24px');assert.equal(floating.background,'rgb(255, 255, 255)');
    assert.ok(floating.left>=8&&floating.right<=width-8,'Floating panel keeps side insets with the scrollable navigation');
    assert.equal(await page.locator('.bottom-nav :is([data-tab],#moreNavigation).active:visible').count(),1,'Exactly one visible destination marker');
-   const oval=await page.locator('.bottom-nav :is([data-tab],#moreNavigation).active:visible').evaluate(e=>({width:getComputedStyle(e,'::before').width,height:getComputedStyle(e,'::before').height,background:getComputedStyle(e,'::before').backgroundColor}));
+   const oval=await page.locator('.bottom-nav :is([data-tab],#moreNavigation).active:visible').evaluate(e=>({column:e.getBoundingClientRect().width,width:getComputedStyle(e,'::before').width,height:getComputedStyle(e,'::before').height,background:getComputedStyle(e,'::before').backgroundColor}));
    assert.equal(oval.height,'29px');assert.equal(oval.background,'rgb(234, 234, 234)');
-   if(width<900){assert.ok(parseFloat(oval.width)>=32&&parseFloat(oval.width)<=nav[0].width,'Mobile selection marker fits its navigation column');}
+   if(width<900){assert.ok(parseFloat(oval.width)>=32&&parseFloat(oval.width)<=oval.column,'Mobile selection marker fits its navigation column');}
    else assert.equal(oval.width,'48px');
    assert.ok(nav.every(n=>Math.abs(n.width-nav[0].width)<1),'Navigation columns are equal: '+JSON.stringify({width,nav}));
   }
@@ -219,9 +219,10 @@ const fixtures=[
  }
  for(const width of [390,529]){
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
-  // These price-rounding fixtures use ordinary markdowns after the timed SALE.
-  await page.clock.setFixedTime(new Date('2026-12-02T12:00:00Z'));
-  await page.route('**/rest/v1/products?**',r=>r.fulfill({json:fixtures.map(p=>({...p,image_url:'https://juliproz-store.vercel.app/images/brand-paw.webp'}))}));
+  // Include a marked full-price item and marked markdowns. The commission item
+  // and ordinary discount must stay outside the fixed-price holiday selection.
+  await page.clock.setFixedTime(new Date('2026-12-14T12:00:00Z'));
+  await page.route('**/rest/v1/products?**',r=>r.fulfill({json:fixtures.map(p=>({...p,campaign_sale:[900001,900002,900003,900005,900009].includes(p.id),image_url:'https://juliproz-store.vercel.app/images/brand-paw.webp'}))}));
   await page.addInitScript(()=>localStorage.setItem('jpAnalyticsConsent','declined'));
   await page.route('https://juliproz-store.vercel.app/images/**',r=>{
    const file=path.join(root,new URL(r.request().url()).pathname);
@@ -231,6 +232,10 @@ const fixtures=[
   await page.locator('.product').first().waitFor();await page.locator('#openCatalogMenu').click();
   await page.locator('[data-sale]').click();await page.locator('#showMenuProducts').click();
   await page.locator('.product .sale-price').first().waitFor();
+  assert.deepEqual(await page.locator('.product').evaluateAll(cards=>cards.map(c=>Number(c.dataset.id)).sort()),[900002,900003,900005,900009]);
+  assert.equal(await page.locator('.product .festive-sale svg').count(),4);
+  assert.match(await page.locator('.product[data-id="900003"] .price-current').innerText(),/625/);
+  assert.match(await page.locator('.product[data-id="900009"] .price').innerText(),/200/);
   await page.locator('.product').first().scrollIntoViewIfNeeded();await page.evaluate(()=>document.fonts.ready);
   await page.locator('.product .photo img').first().evaluate(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true});setTimeout(resolve,10000)}));
   await page.screenshot({path:out+'/live-sale-catalog-'+width+'.png'});
