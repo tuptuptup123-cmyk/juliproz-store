@@ -8,11 +8,20 @@ test('Winter selection uses final prices for every quantity and every brand',()=
   assert.match(selection.badge(item,now),/<svg.*[\s\S]*SALE/);
   for(const tier of [0,10,30,40,50])assert.equal(pricing.offer(item,tier,now).price,item.price);
  }
- for(const change of [{available:false},{reserved:true},{on_commission:true},{stock_quantities:{'':0}},{fulfillment_status:'on_order'},{currency:'USD'},{price:null},{price:0},{campaign_sale:false,original_price:350}]){
+ for(const change of [{available:false},{reserved:true},{on_commission:true},{stock_quantities:{'':0}},{fulfillment_status:'on_order'},{currency:'USD'},{price:undefined},{price:''},{price:-1},{price:0},{price:'invalid'},{price:null,on_commission:true},{price:null,reserved:true},{price:null,campaign_sale:false},{campaign_sale:false,original_price:350}]){
   const item={...bag,...change};
   assert.equal(selection.matches(item,null,now),false);
   assert.equal(selection.badge(item,now),'');
  }
+});
+test('Selected in-stock items quoted by a manager have a badge and no computed price',()=>{
+ const quote={...bag,price:null,original_price:600};
+ assert.ok(selection.matches(quote,null,now));
+ assert.ok(selection.matches(quote,'accessories',now));
+ assert.match(selection.badge(quote,now),/<svg[\s\S]*SALE/);
+ assert.equal(pricing.unitAmount(quote),null);
+ assert.equal(pricing.discount(quote),null);
+ for(const rate of [0,30,40,50])assert.equal(pricing.offer(quote,rate,now).price,null);
 });
 test('Holiday decoration and fixed offer have independent lifetimes',()=>{
  for(const lang of ['ru','en']){

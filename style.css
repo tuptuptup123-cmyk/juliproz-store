@@ -1121,3 +1121,6 @@ html[data-storefront="website"] :is(.jewellery-services > div, .buyer-education-
 
 .menu-choice[data-menu-type]::before{border-radius:4px}
 .menu-choice[data-menu-type][aria-pressed=true]::before{content:'✓';display:grid;place-items:center;background:#111;color:#fff;border-color:#111;box-shadow:none;font:600 12px/1 sans-serif}
+
+/* Studio-white Dior views sit directly on the neutral shop backgrounds. */
+:is(.photo,.cover,.hero,.related-photo,.cart-photo,.photo-picker,.home-product-rail) img[src*="dior-d-major-s44x-"]{filter:none;mix-blend-mode:multiply}
