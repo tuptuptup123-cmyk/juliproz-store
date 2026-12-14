@@ -46,6 +46,10 @@
   const phase=getSaleSchedule().phase(now);
   return phase==='ended'&&now>=holidayStart&&now<holidayEnd?'holiday':phase;
  }
+ // Only the seasonal artwork expires. The selection remains accessible via /sale.
+ function saleSectionPhase(now=Date.now()){
+  return now>=holidayEnd?'selection':saleDisplayPhase(now);
+ }
  function nextSaleDisplayChange(now=Date.now()){
   return [getSaleSchedule().nextChange(now),holidayStart,holidayEnd]
    .filter(time=>time!==null&&time>now).sort((a,b)=>a-b)[0]??null;
@@ -59,7 +63,7 @@
    <div class="holiday-card">
     <${titleTag} class="holiday-title"><i>${en?'New Year':'Новогодний'}</i><strong>SALE</strong></${titleTag}>
     <img class="holiday-tree" src="/images/home-categories/holiday-ribbon-tree.webp" width="525" height="620" alt="" decoding="async" fetchpriority="high">
-    <span class="holiday-action">${en?'Shop the sale':'Смотреть вещи'}</span>
+    <span class="holiday-action">${heading?(en?'Filter items':'Подобрать по фильтрам'):(en?'Shop the sale':'Смотреть вещи')}</span>
    </div></a>`;
  }
  function saleTimer(lang){
@@ -79,7 +83,8 @@
     <div><dt>−50%</dt><dd>${en?'Share the sale in your Story, even for one item':'За сторис о распродаже — от одной вещи'}<span>${story} <a href="${origin}/">juliproz.com</a>. ${proof}</span></dd></div></dl>
    </div></div></details>`;
  }
- function salePage(lang,phase=getSaleSchedule().phase()){
+ function salePage(lang,phase=saleSectionPhase()){
+  if(phase==='selection')return `<div class="sale-page-intro"><h1>SALE</h1></div><a class="sale-brand-filter" href="/catalog?sale=1${lang==='en'?'&amp;lang=en':''}">${lang==='en'?'Filter items':'Подобрать по фильтрам'}</a>`;
   if(phase==='holiday')return holidayBanner(lang,true);
   const clock=phase==='upcoming'
    ? `<span class="sale-countdown sale-countdown-paused" role="timer" aria-label="${lang==='en'?'Sale duration':'Длительность распродажи'}">${lang==='en'?'24 hours':'24 часа'}</span>`
@@ -90,5 +95,5 @@
   const brands=phase==='ended'?'':`<a class="sale-brand-filter" href="/catalog?sale=1${lang==='en'?'&amp;lang=en':''}#brands">${lang==='en'?'Filter by brand':'Выбрать бренды'}</a>`;
   return `<div class="sale-page-intro"><h1>SALE</h1>${details}</div>${brands}`;
  }
- const api={origin,brands,pages,page,language,url,salePage,saleTimer,holidayBanner,saleDisplayPhase,nextSaleDisplayChange,get saleSchedule(){return getSaleSchedule()}};root.SeoContent=api;if(typeof module==='object')module.exports=api;
+ const api={origin,brands,pages,page,language,url,salePage,saleTimer,holidayBanner,saleDisplayPhase,saleSectionPhase,nextSaleDisplayChange,get saleSchedule(){return getSaleSchedule()}};root.SeoContent=api;if(typeof module==='object')module.exports=api;
 })(typeof window==='object'?window:globalThis);

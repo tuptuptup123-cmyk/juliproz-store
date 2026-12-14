@@ -150,3 +150,23 @@ body:has(dialog[open]) .quick-chat { display: none; }
 @media (max-width: 899px) {
   .bottom-nav.is-website-navigation [data-tab]::before { width: min(44px,100%); }
 }
+
+/* The badge sits on top of the cover, outside the image's framing and swipe logic. */
+:is(.photo,.home-product-photo,.related-photo,.cart-photo,.hero,.catalog-start .cover):has(>.festive-sale) { position:relative }
+.festive-sale {
+ display:inline-flex; align-items:center; justify-content:center; gap:3px;
+ padding:3px 9px 3px 4px; min-height:24px; box-sizing:border-box; width:fit-content;
+ background:#fffaf1; color:#8a151f; box-shadow:0 1px 5px #52151720,inset 0 0 0 1px #94112a17;
+ font:700 10px/1 Roboto,Arial,sans-serif; letter-spacing:.085em;
+ border-radius:999px; vertical-align:middle; white-space:nowrap; pointer-events:none;
+}
+.festive-sale:not(:has(svg)){padding-inline:9px}
+.festive-sale svg {display:block; width:24px; height:22px; margin:-5px 0 -2px; transform:rotate(-9deg)}
+:is(.photo,.home-product-photo,.related-photo,.cart-photo,.hero,.catalog-start .cover)>.festive-sale {
+ position:absolute; z-index:2; left:clamp(7px,1vw,12px); top:clamp(10px,1vw,14px);
+}
+.hero>.festive-sale {left:16px; top:16px; font-size:12px; min-height:30px; padding-right:12px}
+.hero>.festive-sale svg {width:31px;height:28px}
+.cart-photo>.festive-sale,.related-photo>.festive-sale {left:5px;top:7px;min-height:19px;font-size:8px;gap:1px;padding:2px 6px 2px 3px}
+:is(.cart-photo,.related-photo)>.festive-sale svg {width:18px;height:16px;margin:-3px 0 -1px}
+#webSalePage .holiday-banner { margin-bottom:20px }
