@@ -74,7 +74,8 @@
     if(saleSchedule.phase(now)!=='ended')return qualifies(p);
     // Fixed-price selection, independent of the previous promotion's cart tiers.
     if(p?.campaign_sale!==true||p.available!==true||p.reserved||p.on_commission||p.fulfillment_status!=='in_stock')return false;
-    if(!['EUR','€'].includes(p.currency||'EUR')||!(unitAmount(p)>0))return false;
+    // Explicit null is a manager quote. Never display zero or infer a missing price.
+    if(!['EUR','€'].includes(p.currency||'EUR')||(p.price!==null&&!(unitAmount(p)>0)))return false;
     if(p.stock_quantities==null)return true;
     const sizes=typeof module==='object'?require('./product-sizes.js'):root.ProductSizes;
     return sizes.stockUnits(p)>0;

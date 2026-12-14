@@ -28,7 +28,8 @@ function render(template,kind,slug,lang,rows=[],selection={},now=Date.now()){
   const title=[p.brand,seo.productCopy(p,'name',lang)].filter(Boolean).join(' — ');
   const campaignPrice=pricing.campaignMarkup(p,item=>pricing.unitAmount(item)+' €',e,{now,lang});
   const regular=pricing.unitAmount(pricing.offer(p,30,now));
-  const price=campaignPrice??(regular===null?'':e(regular)+' €');
+  const quote=p.price===null&&pricing.saleListing(p,now)?(en?'Price on request':'Цена по запросу'):'';
+  const price=campaignPrice??(regular===null?quote:e(regular)+' €');
   return `<li>${saleCollections.badge(p,now)}<a href="${seo.url('/product/'+p.id,lang)}">${e(title)}</a><p>${e(seo.translate(p.size||'',lang))}${price?' · '+price:''}</p></li>`;
  }).join('');
  const editorial=['services','sell'].includes(kind)?discovery.commercial(kind,lang):kind==='jewellery'?discovery.jewellery(lang,'server-'):kind==='watches'?discovery.watches(lang,'server-'):kind==='outlet'?discovery.outlet(lang,'server-',page.outletFind):kind==='brand'?discovery.brand(slug,lang,'server-'):'';
