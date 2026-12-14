@@ -342,7 +342,11 @@ a.home-sale-banner, .seo-landing a.home-sale-banner {
 }
 a.holiday-banner, .seo-landing a.holiday-banner {
   display: block;
-  padding: clamp(9px,1.6vw,23px);
+  --holiday-frame-width: clamp(9px, 1.6vw, 23px);
+  --holiday-radius: clamp(36px, 5vw, 64px);
+  padding: var(--holiday-frame-width);
+  border-radius: var(--holiday-radius);
+  overflow: hidden;
   margin-bottom: clamp(12px,2vw,26px);
   background: repeating-linear-gradient(90deg,var(--holiday-blue) 0 clamp(17px,2.6vw,40px),var(--holiday-cream) 0 clamp(34px,5.2vw,80px));
   color: var(--holiday-cream);
@@ -359,6 +363,7 @@ a.holiday-banner, .seo-landing a.holiday-banner {
   min-height: clamp(265px,35vw,485px);
   box-sizing: border-box;
   padding: clamp(18px,2.8vw,40px);
+  border-radius: calc(var(--holiday-radius) - var(--holiday-frame-width));
   background: var(--holiday-red);
   text-align: center;
 }
@@ -393,6 +398,7 @@ a.holiday-banner, .seo-landing a.holiday-banner {
   grid-column: 1; grid-row: 2;
   min-height: 44px; padding: 7px clamp(20px,3vw,45px);
   margin: clamp(16px,2vw,26px) 0 clamp(8px,1.5vw,22px);
+  border-radius: var(--jp-chip-radius, 999px);
   background: var(--holiday-cream); color: #301812;
   font: 400 clamp(17px,1.8vw,26px)/1.2 "Playfair Display",Georgia,serif;
 }
@@ -400,7 +406,7 @@ a.holiday-banner, .seo-landing a.holiday-banner {
 @media(hover:hover) { .holiday-banner:hover .holiday-action { text-decoration: underline; text-underline-offset: .18em; } }
 .holiday-banner + .home-buyer-categories .home-category-card:nth-child(-n+2) {
   border: 1px solid var(--holiday-blue);
-  background: var(--holiday-cream); border-radius: 8px;
+  background: var(--holiday-cream); border-radius: var(--jp-panel-radius, 24px);
 }
 .holiday-banner + .home-buyer-categories .home-category-card:nth-child(-n+2)::after { background: none; }
 .holiday-banner + .home-buyer-categories .home-category-card:nth-child(-n+2) span {
