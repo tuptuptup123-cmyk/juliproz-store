@@ -219,9 +219,10 @@ const fixtures=[
  }
  for(const width of [390,529]){
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
-  // These price-rounding fixtures use ordinary markdowns after the timed SALE.
-  await page.clock.setFixedTime(new Date('2026-12-02T12:00:00Z'));
-  await page.route('**/rest/v1/products?**',r=>r.fulfill({json:fixtures.map(p=>({...p,image_url:'https://juliproz-store.vercel.app/images/brand-paw.webp'}))}));
+  // Include a marked full-price item and marked markdowns. The commission item
+  // and ordinary discount must stay outside the fixed-price holiday selection.
+  await page.clock.setFixedTime(new Date('2026-12-14T12:00:00Z'));
+  await page.route('**/rest/v1/products?**',r=>r.fulfill({json:fixtures.map(p=>({...p,campaign_sale:[900001,900002,900003,900005,900009].includes(p.id),image_url:'https://juliproz-store.vercel.app/images/brand-paw.webp'}))}));
   await page.addInitScript(()=>localStorage.setItem('jpAnalyticsConsent','declined'));
   await page.route('https://juliproz-store.vercel.app/images/**',r=>{
    const file=path.join(root,new URL(r.request().url()).pathname);
@@ -231,6 +232,10 @@ const fixtures=[
   await page.locator('.product').first().waitFor();await page.locator('#openCatalogMenu').click();
   await page.locator('[data-sale]').click();await page.locator('#showMenuProducts').click();
   await page.locator('.product .sale-price').first().waitFor();
+  assert.deepEqual(await page.locator('.product').evaluateAll(cards=>cards.map(c=>Number(c.dataset.id)).sort()),[900002,900003,900005,900009]);
+  assert.equal(await page.locator('.product .festive-sale svg').count(),4);
+  assert.match(await page.locator('.product[data-id="900003"] .price-current').innerText(),/625/);
+  assert.match(await page.locator('.product[data-id="900009"] .price').innerText(),/200/);
   await page.locator('.product').first().scrollIntoViewIfNeeded();await page.evaluate(()=>document.fonts.ready);
   await page.locator('.product .photo img').first().evaluate(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true});setTimeout(resolve,10000)}));
   await page.screenshot({path:out+'/live-sale-catalog-'+width+'.png'});
