@@ -44,8 +44,11 @@
  const holidayEnd=Date.parse('2027-01-08T00:00:00+08:00');
  function saleDisplayPhase(now=Date.now()){
   const phase=getSaleSchedule().phase(now);
-  if(phase!=='ended'||now<holidayStart)return phase;
-  return now<holidayEnd?'holiday':'selection';
+  return phase==='ended'&&now>=holidayStart&&now<holidayEnd?'holiday':phase;
+ }
+ // Only the seasonal artwork expires. The selection remains accessible via /sale.
+ function saleSectionPhase(now=Date.now()){
+  return now>=holidayEnd?'selection':saleDisplayPhase(now);
  }
  function nextSaleDisplayChange(now=Date.now()){
   return [getSaleSchedule().nextChange(now),holidayStart,holidayEnd]
@@ -54,7 +57,7 @@
  function holidayBanner(lang,heading=false){
   const en=lang==='en';
   const selection=typeof module==='object'?require('./sale-collections.js'):root.SaleCollections;
-  const href=heading?selection.url(lang).replaceAll('&','&amp;'):'/sale'+(en?'?lang=en':'');
+  const href=selection.url(lang).replaceAll('&','&amp;');
   const titleTag=heading?'h1':'span';
   return `<a class="holiday-banner" href="${href}" data-no-translate>
    <div class="holiday-card">
@@ -80,7 +83,7 @@
     <div><dt>−50%</dt><dd>${en?'Share the sale in your Story, even for one item':'За сторис о распродаже — от одной вещи'}<span>${story} <a href="${origin}/">juliproz.com</a>. ${proof}</span></dd></div></dl>
    </div></div></details>`;
  }
- function salePage(lang,phase=saleDisplayPhase()){
+ function salePage(lang,phase=saleSectionPhase()){
   if(phase==='selection')return `<div class="sale-page-intro"><h1>SALE</h1></div><a class="sale-brand-filter" href="/catalog?sale=1${lang==='en'?'&amp;lang=en':''}">${lang==='en'?'Filter items':'Подобрать по фильтрам'}</a>`;
   if(phase==='holiday')return holidayBanner(lang,true);
   const clock=phase==='upcoming'
@@ -92,5 +95,5 @@
   const brands=phase==='ended'?'':`<a class="sale-brand-filter" href="/catalog?sale=1${lang==='en'?'&amp;lang=en':''}#brands">${lang==='en'?'Filter by brand':'Выбрать бренды'}</a>`;
   return `<div class="sale-page-intro"><h1>SALE</h1>${details}</div>${brands}`;
  }
- const api={origin,brands,pages,page,language,url,salePage,saleTimer,holidayBanner,saleDisplayPhase,nextSaleDisplayChange,get saleSchedule(){return getSaleSchedule()}};root.SeoContent=api;if(typeof module==='object')module.exports=api;
+ const api={origin,brands,pages,page,language,url,salePage,saleTimer,holidayBanner,saleDisplayPhase,saleSectionPhase,nextSaleDisplayChange,get saleSchedule(){return getSaleSchedule()}};root.SeoContent=api;if(typeof module==='object')module.exports=api;
 })(typeof window==='object'?window:globalThis);

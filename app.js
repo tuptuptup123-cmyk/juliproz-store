@@ -356,7 +356,7 @@ function render(){
   document.getElementById("servicesPage").classList.toggle("hidden",!inServices);
   document.getElementById("sellPage").classList.toggle("hidden",!inSell);
   document.getElementById("cartPage").classList.toggle("hidden",!inCart);
-  const showSaleGrid=inSale&&window.SeoContent?.saleDisplayPhase()!=='ended';
+  const showSaleGrid=inSale&&window.SeoContent?.saleSectionPhase()!=='ended';
   grid.classList.toggle("hidden",inCart||inSell||inServices||(inWebPage&&!showSaleGrid));
   document.querySelector(".catalog-toolbar")?.classList.toggle("hidden",!isCatalogTab()||Boolean(editorial));
   document.querySelector(".catalog-head")?.classList.toggle("hidden",inCart||inSell||inServices||inWebPage);
@@ -482,7 +482,7 @@ document.querySelectorAll('[data-hot-brand]').forEach(b=>b.onclick=()=>{
   if(state.tab!=='catalog')setTab('catalog');else render();
 });
 document.querySelectorAll('[data-sale]').forEach(b=>b.onclick=()=>{
-  if(state.tab==='home'&&!isTelegramStore()&&window.SeoContent?.saleDisplayPhase()!=='ended'){
+  if(state.tab==='home'&&!isTelegramStore()&&window.SeoContent?.saleSectionPhase()!=='ended'){
     setCatalogMenu(false);setTab('sale');window.scrollTo({top:0,behavior:'instant'});return;
   }
   state.sale=!state.sale;state.saleCollection=null;if(state.tab!=='catalog')setTab('catalog');else render()});
@@ -869,7 +869,7 @@ function syncOpenProductGallery(){
   if(JSON.stringify(previous)===JSON.stringify(photos))return;
   const gallery=document.querySelector('#productContent .product-gallery');if(!gallery)return;
   const shown=gallery.querySelector('.hero img')?.getAttribute('src'),active=photos.includes(shown)?shown:photos[0];
-  gallery.innerHTML=`<div class="hero">${campaignBadge(fresh)}${heroPhoto(active,fresh.name)}</div>${photos.length>1?`<div class="photo-picker" aria-label="Фотографии товара">${photos.map((url,i)=>`<button type="button" data-photo="${esc(url)}" aria-label="Фото ${i+1}">${detailThumbnail(url)}</button>`).join("")}</div>`:""}`;
+  gallery.innerHTML=`<div class="hero">${fresh.campaign_sale?campaignBadge(fresh):''}${heroPhoto(active,fresh.name)}</div>${photos.length>1?`<div class="photo-picker" aria-label="Фотографии товара">${photos.map((url,i)=>`<button type="button" data-photo="${esc(url)}" aria-label="Фото ${i+1}">${detailThumbnail(url)}</button>`).join("")}</div>`:""}`;
 }
 function colorSelectorMarkup(p){
   const group=colorGroupFor(p.id);if(!group)return '';
