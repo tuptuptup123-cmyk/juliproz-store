@@ -8,6 +8,7 @@ const {resize}=require('../server/catalog-cover.cjs');
 module.exports=async function prepareLocalCovers(root){
  const collection=require('../server/collection-photos.cjs');
  const extra=Array.from(collection.references.keys(),async asset=>{
+  if(manifest.includes(asset))return;
   try{
    const {full,cover}=await collection.getViews(asset);
    await fs.writeFile(path.join(root,asset),full);
