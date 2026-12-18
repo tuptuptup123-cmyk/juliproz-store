@@ -253,14 +253,40 @@ let renderedViewKey='',restoreCatalogueDepth=0;
 function catalogView(){
   return Object.fromEntries(['model','tab','sort','sale','saleCollection','product_condition','department','gender','fulfillment_status','category','brands','size','search'].map(key=>[key,state[key]]));
 }
-function renderCatalogueRows(rows,empty){
+// During background updates keep existing images, focus and swipe position.
+function patchCatalogue(rows,depth){
+  const limit=Math.min(rows.length,Math.max(depth,CATALOG_BATCH_SIZE));
+  if(!grid.children)return false;
+  const nodes=Array.from(grid.children);
+  if(catalogueMore&&nodes.at(-1)===catalogueMore)nodes.pop();
+  if(!nodes.length||nodes.length!==catalogueRendered||nodes.some((el,i)=>el.dataset.id!==String(catalogueRows[i].id)))return false;
+  const keep=new Map(nodes.map((el,i)=>[el.dataset.id,{el,row:catalogueRows[i]}]));
+  const wanted=new Set(rows.slice(0,limit).map(row=>String(row.id)));
+  for(const [id,{el}] of keep)if(!wanted.has(id))el.remove();
+  for(let i=0;i<limit;i++){
+    const row=rows[i],old=keep.get(String(row.id));
+    if(old&&JSON.stringify(old.row)===JSON.stringify(row)){
+      if(grid.children[i]!==old.el)grid.insertBefore(old.el,grid.children[i]||null);
+    }else{
+      old?.el.remove();
+      const next=grid.children[i],html=catalogueCard(row,i);
+      if(next)next.insertAdjacentHTML('beforebegin',html);
+      else grid.insertAdjacentHTML('beforeend',html);
+    }
+  }
+  return true;
+}
+function renderCatalogueRows(rows,empty,refresh=false){
   const key=JSON.stringify(catalogView());
   const depth=Math.max(restoreCatalogueDepth,key===renderedViewKey?catalogueRendered:0);
+  const patched=refresh&&key===renderedViewKey&&rows.length&&typeof IntersectionObserver==='function'&&patchCatalogue(rows,depth);
   renderedViewKey=key;
+  catalogueMore?.remove();
   catalogueObserver?.disconnect();catalogueMore=null;catalogueRows=rows;catalogueRendered=0;
   if(!rows.length){grid.innerHTML=empty;return}
   if(typeof IntersectionObserver!=='function'){grid.innerHTML=rows.map((p,i)=>catalogueCard(p,catalogueRendered+i)).join('');return}
-  grid.innerHTML='';appendCatalogueRows(depth);
+  if(patched)catalogueRendered=grid.children.length;
+  else{grid.innerHTML='';appendCatalogueRows(depth)}
   if(catalogueRendered>=rows.length)return;
   catalogueMore=document.createElement('button');catalogueMore.type='button';catalogueMore.className='catalogue-more';catalogueMore.textContent='Показать ещё';catalogueMore.onclick=appendCatalogueRows;grid.appendChild(catalogueMore);
   catalogueObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))appendCatalogueRows()},{rootMargin:'2000px 0px'});
@@ -341,7 +367,7 @@ document.getElementById('homeBuyerContent')?.addEventListener('click',event=>{
   if(link&&followInPlace(event)){event.preventDefault();openProduct(link.dataset.homeProduct)}
 });
 function isCatalogTab(){return ['catalog','hermes','chanel','watches','jewellery'].includes(state.tab)}
-function render(){
+function render(refresh=false){
   if((state.tab==='watches'&&state.category!=='Часы')||(state.tab==='jewellery'&&state.category!=='Украшения'))state.tab='catalog';
   const pageBrand={hermes:'Hermès',chanel:'Chanel'}[state.tab];
   if(pageBrand&&(state.brands.length!==1||state.brands[0]!==pageBrand))state.tab='catalog';
@@ -379,7 +405,7 @@ function render(){
     return;
   }
   if(showSaleGrid){
-    renderCatalogueRows(filtered(),'<div class="empty">'+(window.SiteLanguage?.language==='en'?'No sale items are available.':'Сейчас в SALE нет доступных вещей.')+'</div>');
+    renderCatalogueRows(filtered(),'<div class="empty">'+(window.SiteLanguage?.language==='en'?'No sale items are available.':'Сейчас в SALE нет доступных вещей.')+'</div>',refresh);
     return;
   }
   if(inSell||inServices||inWebPage)return;
@@ -394,7 +420,7 @@ function render(){
   }
   const list=filtered();
   count.textContent=state.tab==="favorites"?`Виш-лист · ${list.length}`:`В каталоге ${list.length} ${pluralRu(list.length,'товар','товара','товаров')}`;
-  renderCatalogueRows(list,(state.tab==="favorites"?emptyCollection('favorites'):'<div class="empty">Здесь пока ничего нет</div>'));
+  renderCatalogueRows(list,(state.tab==="favorites"?emptyCollection('favorites'):'<div class="empty">Здесь пока ничего нет</div>'),refresh);
 }
 let menuOpenGroup='category';
 let menuCloseTimer=null;
@@ -573,7 +599,7 @@ async function loadProducts(quiet=false){
   try{
     const rows=await fetchCatalogue();
     const changed=onlyDetailRows||JSON.stringify(products)!==JSON.stringify(rows);onlyDetailRows=false;products=rows;lastCatalogLoadedAt=Date.now();saveCatalogueCache(rows);
-    if(changed||!quiet)render();
+    if(changed||!quiet)render(quiet);
     if(state.tab==='home'&&document.getElementById('openCatalogMenu')?.getAttribute?.('aria-expanded')==='true')renderCatalogMenu();
     window.SiteSEO?.ready();
     if(changed)syncOpenProductGallery();
@@ -683,9 +709,12 @@ function toggleWishlist(id,fromCard=false){
     if(p)button.setAttribute('aria-pressed',String(isWishlisted(p)));
   }
   if(state.tab==='favorites')render();
-  else for(const button of grid.querySelectorAll?.('[data-heart]')||[]){
-    const p=catalogueRows.find(p=>String(p.id)===button.dataset.heart)||presentationProduct(button.dataset.heart);
+  else {
+   const byId=new Map(catalogueRows.map(p=>[String(p.id),p]));
+   for(const button of grid.querySelectorAll?.('[data-heart]')||[]){
+    const p=byId.get(button.dataset.heart)||presentationProduct(button.dataset.heart);
     if(p){const saved=isWishlisted(p);button.classList.toggle('is-favorite',saved);button.setAttribute('aria-pressed',String(saved))}
+   }
   }
   const heart=[...grid.querySelectorAll?.('[data-heart]')||[]].find(b=>b.dataset.heart===id);
   heart?.classList.add('motion-pop');
