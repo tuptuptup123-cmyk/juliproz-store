@@ -73,7 +73,10 @@
   function saleListing(p,now=Date.now()){
     if(saleSchedule.phase(now)!=='ended')return qualifies(p);
     // Fixed-price selection, independent of the previous promotion's cart tiers.
-    if(p?.campaign_sale!==true||p.available!==true||p.reserved||p.on_commission||p.fulfillment_status!=='in_stock')return false;
+    if(p?.campaign_sale!==true||p.available!==true||p.reserved||p.on_commission)return false;
+    // The Anthracite jacket is an approved fixed-price preorder. Keep its actual delivery status.
+    const preorderSale=p.fulfillment_status==='on_order'&&String(p.id)==='800'&&p.brand==='Hermès'&&unitAmount(p)===7000;
+    if(p.fulfillment_status!=='in_stock'&&!preorderSale)return false;
     // Explicit null is a manager quote. Never display zero or infer a missing price.
     if(!['EUR','€'].includes(p.currency||'EUR')||(p.price!==null&&!(unitAmount(p)>0)))return false;
     if(p.stock_quantities==null)return true;
