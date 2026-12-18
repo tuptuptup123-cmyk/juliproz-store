@@ -161,3 +161,21 @@ test('the selected Chanel 25 Mini keeps its fixed discount for every cart tier',
  for(const rate of [30,40,50])assert.equal(pricing.offer(bag,rate,pricing.saleSchedule.startsAt).price,5940);
  for(const change of [{id:476},{campaign_sale:false},{reserved:true},{on_commission:true}])assert.equal(pricing.qualifies({...bag,...change}),false);
 });
+
+test('only the approved Hermès Anthracite preorder enters the fixed-price SALE',()=>{
+ const now=pricing.saleSchedule.endsAt+1;
+ const item={id:800,brand:'Hermès',category:'Куртки',price:7000,original_price:8500,currency:'EUR',campaign_sale:true,available:true,fulfillment_status:'on_order',size:'48; 50; 52; 54',stock_quantities:{48:1,50:1,52:1,54:1}};
+ assert.equal(pricing.saleListing(item,now),true);
+ assert.equal(pricing.saleListing({...item,id:'800',price:'7000'},now),true);
+ assert.equal(pricing.qualifies(item),false);
+ assert.equal(pricing.saleListing(item,pricing.saleSchedule.startsAt),false);
+ for(const rate of [30,40,50]){
+  const offer=pricing.offer(item,rate,now);
+  assert.equal(offer.price,7000);
+  assert.equal(offer.original_price,8500);
+  assert.equal(offer.fulfillment_status,'on_order');
+ }
+ for(const change of [{id:803},{brand:'Dior'},{price:null},{price:8500},{currency:'USD'},{campaign_sale:false},{available:false},{reserved:true},{on_commission:true},{stock_quantities:{48:0}}]){
+  assert.equal(pricing.saleListing({...item,...change},now),false);
+ }
+});
