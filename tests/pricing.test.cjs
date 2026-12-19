@@ -179,3 +179,17 @@ test('only the approved Hermès Anthracite preorder enters the fixed-price SALE'
   assert.equal(pricing.saleListing({...item,...change},now),false);
  }
 });
+test('D-Major labels its standard price separately from historical markdowns',()=>{
+ const boots={id:1008,brand:'Dior',price:950,original_price:1000,currency:'EUR',campaign_sale:true,fulfillment_status:'in_stock'};
+ const now=pricing.saleSchedule.endsAt+1;
+ const render=(p,lang,rate)=>pricing.campaignMarkup(p,item=>'€ '+pricing.unitAmount(item),s=>s,{lang,rate,now});
+ for(const rate of [0,30]){
+  assert.match(render(boots,'ru',rate),/Вне SALE <del>€ 1000<\/del>/);
+  assert.match(render({...boots,id:'1008'},'en',rate),/Outside SALE <del>€ 1000<\/del>/);
+  assert.match(render(boots,'ru',rate),/price-current">€ 950</);
+  assert.equal(pricing.unitAmount(pricing.offer(boots,rate,now)),950);
+ }
+ for(const change of [{id:965},{price:975},{original_price:null},{currency:'USD'},{campaign_sale:false},{on_commission:true}]){
+  assert.equal(render({...boots,...change},'ru',30),null);
+ }
+});
