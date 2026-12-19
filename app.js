@@ -209,6 +209,16 @@ function sortProducts(rows){
   });
 }
 function campaignBadge(p){return window.SaleCollections?.badge(p)||''}
+const productSearchTexts=new WeakMap();
+function searchTextFor(p,normalize){
+  let text=productSearchTexts.get(p);
+  if(text===undefined){
+    const category=categoryOf(p);
+    text=normalize([p.brand,p.name,p.name_en,p.id,...Object.values(p.variant_ids||{}),p.size,p.color_search,category,window.SiteLanguage?.english(p.name),window.SiteLanguage?.english(category)].filter(v=>v!=null).join(' '));
+    productSearchTexts.set(p,text);
+  }
+  return text;
+}
 function filtered(){
   if(state.tab==='sale')return sortProducts(catalogueProducts().filter(p=>window.SaleCollections.campaignItem(p)));
   if(state.tab==="favorites")return sortProducts(catalogueProducts().filter(p=>isWishlisted(p)));
@@ -217,7 +227,7 @@ function filtered(){
   return sortProducts(catalogueProducts().filter(p=>{
     if(!matchesContext(p))return false;
     if(!terms.length)return true;
-    const text=normalize([p.brand,p.name,p.id,...Object.values(p.variant_ids||{}),p.size,p.color_search,categoryOf(p),window.SiteLanguage?.english(p.name),window.SiteLanguage?.english(categoryOf(p))].filter(v=>v!=null).join(' '));
+    const text=searchTextFor(p,normalize);
     return terms.every(term=>text.includes(term));
   }));
 }
@@ -426,13 +436,14 @@ let menuOpenGroup='category';
 let menuCloseTimer=null;
 const menuLabels={product_condition:'Раздел',category:'Категория',size:'Размер',brand:'Бренд',fulfillment_status:'Наличие'};
 function renderCatalogMenu(){
-  const modelMenu=document.getElementById('menuModelCollections');if(modelMenu)modelMenu.innerHTML=window.CatalogSEO?.modelLinks(null,window.SiteLanguage?.language||'ru',state.model)||'';
+
   document.querySelectorAll('[data-hot-brand]').forEach(b=>b.setAttribute('aria-pressed',String(optionSelected(state.brands,b.dataset.hotBrand))));
   document.querySelectorAll('[data-sale]').forEach(b=>b.setAttribute('aria-pressed',String(state.sale)));
   const labels=[window.CatalogSEO?.models.find(m=>m.slug===state.model)?.name,state.sale?'SALE':null,state.sale?window.SaleCollections?.groups[state.saleCollection]?.ru:null,...filterValue('product_condition').map(v=>filterOptionLabel('product_condition',v)),state.department?taxonomy.departmentTitle(state,window.SiteLanguage?.language):state.gender?({men:'Мужское',women:'Женское'}[state.gender]):null,...filterValue('category'),...state.brands,...filterValue('size'),...filterValue('fulfillment_status').map(v=>filterOptionLabel('fulfillment_status',v))].filter(Boolean);
   const badge=document.getElementById('menuBadge');badge.textContent=String(labels.length);badge.classList.toggle('hidden',!labels.length);
   const summary=document.getElementById('filterSummary');summary.textContent=labels.join(' · ');summary.classList.toggle('hidden',!labels.length);
   if(document.getElementById('catalogMenu').classList.contains('hidden'))return;
+  const modelMenu=document.getElementById('menuModelCollections');if(modelMenu)modelMenu.innerHTML=window.CatalogSEO?.modelLinks(null,window.SiteLanguage?.language||'ru',state.model)||'';
   document.getElementById('showMenuProducts').textContent=`Показать товары · ${filtered().length}`;
   document.getElementById('menuGroups').innerHTML=Object.entries(menuLabels).map(([type,label])=>{
     const expanded=menuOpenGroup===type;
@@ -599,7 +610,9 @@ async function loadProducts(quiet=false){
   try{
     const rows=await fetchCatalogue();
     const changed=onlyDetailRows||JSON.stringify(products)!==JSON.stringify(rows);onlyDetailRows=false;products=rows;lastCatalogLoadedAt=Date.now();saveCatalogueCache(rows);
-    if(changed||!quiet)render(quiet);
+    // A direct product visit already has its own view. Build the listing when opened.
+    const directDetail=openedServerProduct&&selectedProduct&&window.SiteSEO?.page?.kind==='product';
+    if((changed||!quiet)&&!directDetail)render(quiet);
     if(state.tab==='home'&&document.getElementById('openCatalogMenu')?.getAttribute?.('aria-expanded')==='true')renderCatalogMenu();
     window.SiteSEO?.ready();
     if(changed)syncOpenProductGallery();
