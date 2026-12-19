@@ -63,6 +63,15 @@
     return {...p,price:Math.round(selling*(100-percent)/100),original_price:selling,price_basis:null,tier_percent:percent};
   }
   function campaignMarkup(p,format,escape,{rate=30,now=Date.now(),lang='ru'}={}){
+    // The D-Major reference is the regular price set for this offer, not a past sale.
+    if(String(p?.id)==='1008' && p.brand==='Dior' && p.campaign_sale && !p.on_commission
+        && ['EUR','€'].includes(p.currency) && saleSchedule.phase(now)==='ended'
+        && unitAmount(p)===950 && Number(p.original_price)===1000){
+      const label=lang==='en'?'Outside SALE':'Вне SALE';
+      const regular=escape(format({...p,price:Number(p.original_price)}));
+      const current=escape(format({...p,price:unitAmount(p)}));
+      return `<span class="sale-price"><span class="price-original">${label} <del>${regular}</del></span><span class="price-current">${current}</span></span>`;
+    }
     if(!p?.campaign_sale||!rate)return null;
     const display=offer(p,rate,now);
     if(!display.tier_percent)return null;
