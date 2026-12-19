@@ -22,6 +22,7 @@
   if(!s)return raw;
   const exact=copy.ui[s]??copy.products[s]??categories[s]??labels[s];
   if(exact!==undefined)return raw.replace(raw.trim(),exact);
+  if(!/[А-Яа-яЁё]/.test(raw))return raw;
   if(raw.includes('\n'))return raw.split('\n').map(english).join('\n');
   let match;
   if((match=s.match(/^В каталоге (\d+) товар(?:а|ов)?$/)))return `${match[1]} ${match[1]==='1'?'piece':'pieces'} in the collection`;
@@ -102,9 +103,19 @@
   try{const query=new URLSearchParams(root.location.search).get('lang'),stored=localStorage.getItem(key),server=document.documentElement.dataset.seoLanguage;preferred=['ru','en'].includes(query)?query:['ru','en'].includes(server)?server:stored==='en'?'en':'ru'}catch{preferred=new URLSearchParams(root.location.search).get('lang')==='en'?'en':'ru'}
   sync();apply();
   observer=new MutationObserver(records=>{
-   observer.disconnect();const targets=new Set(records.map(r=>r.type==='childList'?r.target:r.target));
-   for(const target of targets)if(target.isConnected)visit(target);
-   watch();
+   observer.disconnect();
+   try{
+    const added=new Set();
+    for(const record of records){
+     if(!record.target.isConnected)continue;
+     if(record.type==='childList'){
+      if(record.target.matches?.('[data-manager-handle]'))element(record.target);
+      for(const node of record.addedNodes)added.add(node);
+     }else if(record.type==='attributes')element(record.target);
+     else visit(record.target);
+    }
+    for(const node of added)if(node.isConnected)visit(node);
+   }finally{watch()}
   });watch();
   document.addEventListener('click',event=>{const button=event.target.closest('[data-site-language]');if(button)set(button.dataset.siteLanguage)});
   document.addEventListener('load',event=>{if(event.target.id==='telegramSdk')sync()},true);

@@ -3,12 +3,22 @@
  'use strict';
  const words={'Сумка':'Bag','Кошелёк':'Wallet','Кошелек':'Wallet','Лоферы':'Loafers','Шлёпанцы':'Slides','Шлепанцы':'Slides','Туфли':'Shoes','Босоножки':'Sandals','Сапоги':'Boots','Платье':'Dress','Юбка':'Skirt','Пиджак':'Blazer','Пальто':'Coat','Клатч':'Clutch','Картхолдер':'Cardholder','Браслет':'Bracelet','Кольцо':'Ring','Серьги':'Earrings','Колье':'Necklace','Кулон':'Pendant','Рюкзак':'Backpack','Часы':'Watch','полный комплект':'full set','новые':'new','новая':'new','новый':'new','В наличии':'In stock','Под заказ':'Available to order','Состояние':'Condition'};
  const key=s=>String(s??'').replace(/\s+/g,' ').trim(),cyrillic=s=>/[А-Яа-яЁё]/.test(s);
+ const emptyDictionary={};
+ let lastDictionary,orderedEntries;
+ function entriesFor(dict){
+  if(lastDictionary!==dict){
+   orderedEntries=Object.entries({...words,...dict}).filter(([from])=>cyrillic(from)).sort((a,b)=>b[0].length-a[0].length);
+   lastDictionary=dict;
+  }
+  return orderedEntries;
+ }
  function english(value){
-  const raw=String(value??''),source=key(raw),dict=root.SiteTranslations?.products||{};
+  const raw=String(value??''),source=key(raw),dict=root.SiteTranslations?.products||emptyDictionary;
   if(Object.hasOwn(dict,source))return dict[source];
+  if(!cyrillic(raw))return raw;
   let result=raw;
-  for(const [from,to] of Object.entries({...words,...dict}).sort((a,b)=>b[0].length-a[0].length)){
-   if(!cyrillic(from)||!result.includes(from))continue;
+  for(const [from,to] of entriesFor(dict)){
+   if(!result.includes(from))continue;
    const escaped=from.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
    result=result.replace(new RegExp('(?<![А-Яа-яЁё])'+escaped+'(?![А-Яа-яЁё])','g'),()=>to);
   }
