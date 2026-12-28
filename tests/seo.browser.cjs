@@ -35,53 +35,22 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
   const violations=await page.evaluate(async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});return r.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}))});
   assert.deepEqual(violations,[],'Homepage accessibility '+language+' '+width);
  }
- await page.clock.install({time:new Date(require('../product-pricing.js').saleSchedule.startsAt-10*60*1000)});
+ await page.clock.install({time:new Date(require('../product-pricing.js').saleSchedule.selectionEndsAt+1000)});
  const homeRequests=[];page.on('request',r=>{if(/\/images\/home-(boutique|lifestyle)(?:-\d+\.webp|\.jpg)/.test(r.url()))homeRequests.push(r.url())});
  await page.goto(origin+'/catalog?lang=en');await page.locator('html:not([data-server-view])').waitFor();
  assert.equal(homeRequests.length,0,'Hidden homepage photos must not download in the catalogue');
  assert.equal(await page.locator('#homeBuyerContent img').count(),0,'Entering the catalogue does not mount hidden home photos');
  const sale=page.locator('.bottom-nav [data-tab=sale]'),about=page.locator('.bottom-nav [data-tab=about]');
  assert.equal(await page.locator('.bottom-nav a[href][data-tab]:visible').count(),7);
- assert.ok(await sale.isVisible());assert.ok(await about.isHidden());
- assert.equal(await page.locator('.bottom-nav [data-tab]:visible').nth(3).getAttribute('data-tab'),'sale');
- assert.equal(await sale.getAttribute('href'),'/sale?lang=en');
- await sale.click();await page.waitForURL(url=>url.pathname==='/sale');
- assert.equal(await sale.getAttribute('aria-current'),'page');
- const salePage=page.locator('#webSalePage'),clock=salePage.locator('[role=timer]');
- assert.equal(await salePage.locator('h1').innerText(),'SALE');
- assert.equal(await clock.innerText(),'24 hours');
- assert.ok(await clock.isVisible());
- await page.clock.fastForward('10:00');
- await clock.waitFor();
- function seconds(digits){return digits.split(':').reduce((value,part)=>value*60+Number(part),0)}
- const first=seconds(await clock.innerText());
- assert.ok(first<=86400&&first>86300);
- await page.clock.fastForward('01:00');
- const elapsed=first-seconds(await clock.innerText());
- assert.ok(elapsed>=59&&elapsed<=62,'Timer reflects elapsed time');
- await page.reload();await clock.waitFor();
- assert.ok(seconds(await clock.innerText())<=first-59,'Reload keeps the same deadline');
- await page.locator('.bottom-nav [data-tab=home]').click();
- const bannerClock=page.locator('#homeBuyerContent .home-sale-banner [role=timer]');
- await bannerClock.waitFor();
- assert.ok(seconds(await bannerClock.innerText())<=first-59);
- await page.locator('#homeBuyerContent .home-sale-word').click();
- await page.waitForURL(url=>url.pathname==='/sale'&&url.searchParams.get('lang')==='en');
- await salePage.waitFor();
- await page.locator('.brand-lockup .brand-signature').click();
- await page.waitForURL(url=>url.pathname==='/'&&url.searchParams.get('lang')==='en');
- await sale.click();await page.waitForURL(url=>url.pathname==='/sale');await salePage.waitFor();
- await page.locator('.brand-lockup').focus();await page.keyboard.press('Enter');
- await page.waitForURL(url=>url.pathname==='/');
+ assert.equal(await sale.count(),0);assert.ok(await about.isVisible());
+ for(const campaignPath of ['/sale?lang=en','/catalog?sale=1&collection=shoes&lang=en']){
+  await page.goto(origin+campaignPath);
+  await page.waitForURL(url=>url.pathname==='/catalog'&&url.search==='?lang=en');
+  await page.locator('#grid .product').first().waitFor();
+  assert.equal(await page.locator('.festive-sale, .card-sale-badge, [data-sale]').count(),0);
+ }
  await page.goto(origin+'/?tab=about&lang=en');await page.locator('#webAboutPage').waitFor();
- assert.ok(await about.isHidden(),'Information remains accessible by its direct link');
- await sale.focus();await page.clock.fastForward(24*60*60*1000);
- await about.waitFor();assert.ok(await sale.isHidden());
- assert.ok(await about.evaluate(el=>el===document.activeElement));
- await page.goto(origin+'/sale?lang=en');await salePage.waitFor();
- assert.match(await salePage.innerText(),/The sale has ended/);
- assert.equal(await clock.count(),0);
- assert.equal(await page.locator('.bottom-nav a[href][data-tab]:visible').count(),7);
+ assert.equal(await about.getAttribute('aria-current'),'page');
  await page.goto(origin+'/catalog?lang=en');await page.locator('html:not([data-server-view])').waitFor();
  assert.equal(await page.locator('.catalog-guide-menu [data-web-section=hermes]').getAttribute('href'),'/brands/hermes?lang=en');
  if(width>=900){await clickSiteTab(page,'services');const popupPromise=context.waitForEvent('page');await page.locator('#servicesPage .outlet-service-card').click({modifiers:['Control']});const popup=await popupPromise;await popup.waitForURL(url=>url.pathname==='/outlet');assert.equal(new URL(popup.url()).pathname,'/outlet');assert.equal(new URL(page.url()).pathname,'/services');await popup.close();}
