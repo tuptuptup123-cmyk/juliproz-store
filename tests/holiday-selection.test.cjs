@@ -23,14 +23,15 @@ test('Selected in-stock items quoted by a manager have a badge and no computed p
  assert.equal(pricing.discount(quote),null);
  for(const rate of [0,30,40,50])assert.equal(pricing.offer(quote,rate,now).price,null);
 });
-test('Holiday decoration and fixed offer have independent lifetimes',()=>{
+test('Ending the holiday sale retires its banner, badge and pricing display',()=>{
  for(const lang of ['ru','en']){
   const page=seo.salePage(lang,seo.saleDisplayPhase(now));
   assert.match(page,/holiday-banner/);
   assert.doesNotMatch(page,/countdown|30%|50%|[Сс]торис|Story/);
  }
  const later=Date.parse('2027-01-15T12:00:00Z');
- assert.match(selection.badge(bag,later),/SALE/);
- assert.doesNotMatch(selection.badge(bag,later),/<svg/);
+ assert.equal(seo.saleSectionPhase(later),'ended');
+ assert.equal(selection.badge(bag,later),'');
+ assert.equal(pricing.storefrontMarkup({...bag,original_price:500},p=>String(p.price),s=>s,{now:later}),'255');
  assert.equal(pricing.offer(bag,50,later).price,bag.price);
 });

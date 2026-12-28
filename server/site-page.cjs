@@ -76,7 +76,13 @@ function createHandler({request=fetch,readTemplate=()=>fs.readFile(path.join(__d
  if(!seo.page(kind,slug)||['page','slug','lang'].some(key=>input.searchParams.getAll(key).length>1)){res.statusCode=404;res.setHeader('X-Robots-Tag','noindex');return res.end('Not found')}
  try{
   const now=Date.now();
-  const selection={...saleCollections.fromSearch(input.search),...taxonomy.catalogFilters(input.search)};
+  if(now>=pricing.saleSchedule.selectionEndsAt&&(kind==='sale'||(kind==='catalog'&&input.searchParams.get('sale')==='1'))){
+   const params=new URLSearchParams(input.search);
+   for(const key of ['page','slug','sale','collection'])params.delete(key);
+   const query=params.toString();
+   res.statusCode=307;res.setHeader('Location','/catalog'+(query?'?'+query:''));return res.end();
+  }
+  const selection={...saleCollections.fromSearch(input.search,now),...taxonomy.catalogFilters(input.search)};
   const readStarted=performance.now();
   const snapshot=(kind==='sale'&&seo.saleSectionPhase(now)!=='ended')||['brand','model','catalog','watches','jewellery'].includes(kind)?await readListing(openingCatalog(kind,selection)||kind==='sale'?coverFields:fields):null;
   const readMs=performance.now()-readStarted;

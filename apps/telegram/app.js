@@ -116,8 +116,7 @@ function money(p){
 function priceMarkup(p,rate=30,now=Date.now()){
   if(!['EUR','€'].includes(p.currency||'EUR'))return 'Цена по запросу';
   const pricing=window.ProductPricing;
-  return pricing.campaignMarkup(p,money,esc,{rate,now,lang:window.SiteLanguage?.language})
-    ||pricing.markup(pricing.offer(p,rate,now),money,esc,{showPercentage:false})||'Цена по запросу';
+  return pricing.storefrontMarkup(p,money,esc,{rate,now,lang:window.SiteLanguage?.language})||'Цена по запросу';
 }
 function imageOf(p){return photosOf(p)[0]||""}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]))}
@@ -205,7 +204,7 @@ let catalogueRows=[],catalogueRendered=0,catalogueMore=null,catalogueObserver=nu
 function catalogueCard(p,index=0){
  const full=imageOf(p);
  const cover=typeof catalogCoverURL==='function'?catalogCoverURL(full,SUPABASE_URL):full;
- return `<article class="product" data-id="${esc(p.id)}"><div class="photo">${teamPickBadge(p)}${cover?`<img src="${esc(cover)}"${cover!==full?' data-full-cover="'+esc(full)+'"':''} alt="${esc(displayName(p))}" loading="${index<4?'eager':'lazy'}" ${index===0?'fetchpriority="high"':''} decoding="async">`:"JP"}<button class="heart ${isWishlisted(p)?"is-favorite":""}" aria-label="Виш-лист: ${esc(brandsOf(p).join(' × '))} ${esc(displayName(p))}" aria-pressed="${isWishlisted(p)}" data-heart="${esc(p.id)}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button></div><h3><button type="button" class="product-open" aria-label="Открыть ${esc(brandsOf(p).join(' × '))} ${esc(displayName(p))}">${esc(brandsOf(p).join(' × '))}</button>${window.ProductPricing.discount(p)?'<span class="card-sale-badge">SALE</span>':''}</h3><div class="card-name-row"><p>${esc(displayName(p))}${p.color_member_ids?` · ${p.color_member_ids.length} ${pluralRu(p.color_member_ids.length,'цвет','цвета','цветов')}`:""}</p></div><div class="card-size">${sizesOf(p).length?`${ProductSizes.variantLabel(p,sizesOf(p).length>1)}: ${esc(sizesOf(p).join(" · "))}`:"Размер уточняйте"}</div><div class="price">${priceMarkup(p)}</div><div class="card-footer"><div class="card-meta">${conditionBadge(p,true)}</div>${availabilityLabel(p)!=='В наличии'?'<div class="catalog-status '+(p.reserved?'is-reserved':onOrder(p)?'on-order':'')+'">'+availabilityLabel(p)+'</div>':''}<div class="card-delivery">Доставка ${deliveryLabel(p)}</div></div></article>`}
+ return `<article class="product" data-id="${esc(p.id)}"><div class="photo">${teamPickBadge(p)}${cover?`<img src="${esc(cover)}"${cover!==full?' data-full-cover="'+esc(full)+'"':''} alt="${esc(displayName(p))}" loading="${index<4?'eager':'lazy'}" ${index===0?'fetchpriority="high"':''} decoding="async">`:"JP"}<button class="heart ${isWishlisted(p)?"is-favorite":""}" aria-label="Виш-лист: ${esc(brandsOf(p).join(' × '))} ${esc(displayName(p))}" aria-pressed="${isWishlisted(p)}" data-heart="${esc(p.id)}"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg></button></div><h3><button type="button" class="product-open" aria-label="Открыть ${esc(brandsOf(p).join(' × '))} ${esc(displayName(p))}">${esc(brandsOf(p).join(' × '))}</button></h3><div class="card-name-row"><p>${esc(displayName(p))}${p.color_member_ids?` · ${p.color_member_ids.length} ${pluralRu(p.color_member_ids.length,'цвет','цвета','цветов')}`:""}</p></div><div class="card-size">${sizesOf(p).length?`${ProductSizes.variantLabel(p,sizesOf(p).length>1)}: ${esc(sizesOf(p).join(" · "))}`:"Размер уточняйте"}</div><div class="price">${priceMarkup(p)}</div><div class="card-footer"><div class="card-meta">${conditionBadge(p,true)}</div>${availabilityLabel(p)!=='В наличии'?'<div class="catalog-status '+(p.reserved?'is-reserved':onOrder(p)?'on-order':'')+'">'+availabilityLabel(p)+'</div>':''}<div class="card-delivery">Доставка ${deliveryLabel(p)}</div></div></article>`}
 function appendCatalogueRows(){
   if(catalogueRendered>=catalogueRows.length)return;
   const end=Math.min(catalogueRendered+CATALOG_BATCH_SIZE,catalogueRows.length);
@@ -365,7 +364,7 @@ document.addEventListener('keydown',e=>{
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus()}
   }
 });
-const CATALOG_CACHE_KEY='jpCatalogueV2';
+const CATALOG_CACHE_KEY='jpCatalogueV3';
 function readCatalogueCache(){
   try{const raw=sessionStorage.getItem(CATALOG_CACHE_KEY);if(!raw||raw.length>2000000)return null;const saved=JSON.parse(raw),age=Date.now()-saved.savedAt;
     if(!Number.isFinite(saved.savedAt)||age<0||age>120000||!Array.isArray(saved.products)||saved.products.length>10000||saved.products.some(p=>!p||typeof p!=='object'||p.available!==true||!/^\d+$|^[a-f0-9-]{36}$/i.test(String(p.id))))return null;

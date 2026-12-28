@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),test=require('node:test'),fs=require('node:fs'),vm=require('node:vm');
 function setup(cache,query='?tab=catalog',page=null){
- const nodes=new Map(),listeners=new Map(),saved=new Map();if(cache!=null)saved.set('jpCatalogueV2',cache);
+ const nodes=new Map(),listeners=new Map(),saved=new Map();if(cache!=null)saved.set('jpCatalogueV3',cache);
  const get=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:'',textContent:'',value:'',classList:{add(){},remove(){},toggle(){},contains(){return false}},addEventListener(){},setAttribute(){},focus(){}});return nodes.get(id)};
  let resolve;const pending=new Promise(r=>resolve=r);
  const window={STORE_CONFIG:{url:'https://test.invalid',key:'public'},addEventListener(){}};
@@ -15,11 +15,11 @@ function setup(cache,query='?tab=catalog',page=null){
 const product={id:10,name:'Cached product',brand:'Brand',available:true,price:80,original_price:100,category:'Обувь'};
 test('warm catalogue paints before network and a fresh response removes hidden products',async()=>{
  const app=setup(JSON.stringify({savedAt:Date.now(),products:[product]}));
- assert.match(app.get('grid').innerHTML,/Cached product/);assert.match(app.get('grid').innerHTML,/card-sale-badge/);assert.match(app.get('grid').innerHTML,/price-original/);assert.doesNotMatch(app.get('grid').innerHTML,/discount-badge/);
+ assert.match(app.get('grid').innerHTML,/Cached product/);assert.doesNotMatch(app.get('grid').innerHTML,/card-sale-badge|price-original/);assert.doesNotMatch(app.get('grid').innerHTML,/discount-badge/);
  assert.equal(app.run('catalogLoading'),true);
  app.finish([]);await new Promise(setImmediate);
  assert.equal(app.run('products.length'),0);assert.doesNotMatch(app.get('grid').innerHTML,/Cached product/);
- assert.equal(JSON.parse(app.saved.get('jpCatalogueV2')).products.length,0);
+ assert.equal(JSON.parse(app.saved.get('jpCatalogueV3')).products.length,0);
 });
 test('expired, malformed and hidden catalogue caches never appear',async()=>{
  for(const cache of ['{broken',JSON.stringify({savedAt:Date.now()-121000,products:[product]}),JSON.stringify({savedAt:Date.now(),products:[{...product,available:false}]})]){
@@ -55,16 +55,16 @@ test('late Telegram launch switches untouched Home to the catalogue and honours 
 });
 
 
-test('SALE paints the Balenciaga offer from cache and reconciles it with fresh products',async()=>{
+test('Opening retired SALE navigation uses the ordinary catalogue and reconciles fresh products',async()=>{
  const offer={...product,id:14,brand:'Balenciaga × Adidas',name:'Campaign item',fulfillment_status:'in_stock',price:110,original_price:220,campaign_sale:true};
  const app=setup(JSON.stringify({savedAt:Date.now(),products:[product,offer]}),'',{kind:'sale'});
- app.window.SeoContent.saleSchedule.phase=()=>'live';
+
  app.run('render()');
- assert.equal(app.run('state.tab'),'sale');
+ assert.equal(app.run('state.tab'),'catalog');
  assert.equal(app.run('catalogLoading'),true);
  assert.match(app.get('grid').innerHTML,/Campaign item/);
- assert.match(app.get('grid').innerHTML,/campaign-sale-badge/);
- assert.doesNotMatch(app.get('grid').innerHTML,/Cached product/);
+ assert.doesNotMatch(app.get('grid').innerHTML,/campaign-sale-badge|festive-sale/);
+ assert.match(app.get('grid').innerHTML,/Cached product/);
  app.finish([product]);await new Promise(setImmediate);
  assert.doesNotMatch(app.get('grid').innerHTML,/Campaign item/);
  app.run("setTab('catalog')");assert.match(app.get('grid').innerHTML,/Cached product/);

@@ -30,7 +30,7 @@ const fixtures=[
   const hearts=await page.locator('.product .heart').evaluateAll(es=>es.map(e=>({color:getComputedStyle(e).color,border:getComputedStyle(e).borderWidth,background:getComputedStyle(e).backgroundColor,width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height})));
   assert.ok(hearts.every(h=>h.color==='rgb(198, 107, 149)'&&h.border==='0px'&&h.background==='rgba(0, 0, 0, 0)'&&h.width>=44&&h.height>=44),'Pink-only hearts have no circle and retain touch targets');
   assert.equal(await page.locator('.product .card-name-row p').first().evaluate(e=>getComputedStyle(e).fontWeight),'300');
-  assert.equal(await page.locator('.product .price-current').first().evaluate(e=>getComputedStyle(e).fontWeight),'500');
+  assert.ok(await page.locator('.product .price').first().isVisible());
   assert.equal(await page.locator('.brand-signature').innerText(),'BY VASYA');
   assert.equal(await page.locator('#search').evaluate(e=>getComputedStyle(e).fontSize),'16px');
   assert.equal(await page.locator('#offerItem svg').count(),1);
@@ -48,20 +48,10 @@ const fixtures=[
   assert.equal(await page.locator('#catalogSortLabel').innerText(),'Сортировка');
   assert.match(await page.locator('#catalogSort').getAttribute('aria-label'),/Дешевле/);
   await page.locator('#catalogSort').click();await page.locator('[data-sort="newest"]').click();
-  assert.equal(await page.locator('.product h3 .card-sale-badge').count(),5);
-  assert.equal(await page.locator('.product .discount-badge').count(),0,'Public prices retain SALE and former price without percentage badges');
-  assert.equal(await page.locator('.card-name-row .card-sale-badge').count(),0);
-  const saleColors=await page.locator('.card-sale-badge').evaluateAll(es=>es.map(e=>({background:getComputedStyle(e).backgroundColor,color:getComputedStyle(e).color})));
-  assert.equal(await page.locator('.card-sale-badge').first().evaluate(e=>getComputedStyle(e).boxShadow),'none');
-  assert.ok(saleColors.every(c=>c.background==='rgb(238, 238, 238)'&&c.color==='rgb(51, 51, 51)'),'Ordinary discounts use a neutral badge');
-  assert.equal(await page.locator('.product .price-original').count(),5,'Former prices remain visible');
+  assert.equal(await page.locator('.product .card-sale-badge, .product .price-original, .product .discount-badge').count(),0);
   assert.equal(await page.locator('.product .catalog-status').filter({hasText:'В наличии'}).count(),0);assert.equal(await page.locator('.product .stock-label').count(),0);assert.equal(await page.locator('[data-id="900006"] .stock-label').count(),0);assert.equal(await page.locator('[data-id="900008"] .stock-label').count(),0);
   assert.equal(await page.locator('.product .catalog-status.is-reserved').count(),1);
   assert.equal(await page.locator('.product .catalog-status.on-order').innerText(),'Под заказ');
-  const saleOrder=await page.locator('.sale-price').evaluateAll(es=>es.map(e=>e.querySelector('.price-original').getBoundingClientRect().bottom<=e.querySelector('.price-current').getBoundingClientRect().y));
-  assert.ok(saleOrder.every(Boolean),'Small former price precedes large current price');
-  const brandBadges=await page.locator('.product h3:has(.card-sale-badge)').evaluateAll(es=>es.map(e=>({brand:e.querySelector('.product-open').getBoundingClientRect().right,badge:e.querySelector('.card-sale-badge').getBoundingClientRect().x})));
-  assert.ok(brandBadges.every(b=>Math.abs(b.badge-b.brand-6)<1),'SALE sits directly after the brand');
   assert.equal(await page.locator('[data-id="900001"] .condition-badge').first().innerText(),'PRE-OWNED');
   assert.equal(await page.locator('[data-id="900001"] .commission-badge').innerText(),'Комиссия');
   assert.equal(await page.locator('[data-id="900001"] .condition-wear').count(),0);
@@ -97,7 +87,7 @@ const fixtures=[
   await page.evaluate(()=>window.scrollTo(0,0));
   await page.waitForFunction(()=>!document.querySelector('.brand').classList.contains('menu-floating'));
   await page.locator('.product').first().scrollIntoViewIfNeeded();await page.screenshot({path:out+'/catalog-'+width+'.png'});
-  await page.locator('#openCatalogMenu').click();const hot=await page.locator('.hot-brands').boundingBox(),sale=await page.locator('[data-sale]').boundingBox();assert.ok(hot.y+hot.height<=sale.y,'Hot brands are above SALE');if(width===390||width===1280)await page.screenshot({path:out+'/hot-brands-'+width+'.png'});
+  await page.locator('#openCatalogMenu').click();assert.equal(await page.locator('[data-sale]').count(),0);if(width===390||width===1280)await page.screenshot({path:out+'/hot-brands-'+width+'.png'});
   const hotSelections=[['Hermès','900005'],['Chrome Hearts','900009']];
   const selectedIds=[];
   for(const [brand,id] of hotSelections){
@@ -114,7 +104,7 @@ const fixtures=[
   assert.match(await page.locator('.product-description').innerText(),/Состояние: Небольшие следы носки/);
   assert.equal(await page.locator('.detail .product-eyebrow span').count(),0,'Do not repeat positive in-stock status in detail');
   assert.equal(await page.locator('.detail .discount-badge').count(),0,'Detail hides percentage badges too');
-  assert.equal(await page.locator('.detail .price-original').count(),1,'Detail retains former price');
+  assert.equal(await page.locator('.detail .price-original').count(),0,'Detail shows the current price only');
   const detailBadge=await page.locator('.detail .condition-badge').first().evaluate(e=>({bg:getComputedStyle(e).backgroundColor,weight:getComputedStyle(e).fontWeight}));assert.deepEqual(detailBadge,{bg:'rgb(246, 246, 246)',weight:'500'});
   assert.equal(await page.locator('.purchase-action').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(17, 17, 17)');
   const managerCta=await page.locator('.product-sourcing .sourcing-link').evaluate(e=>({background:getComputedStyle(e).backgroundColor,color:getComputedStyle(e).color,height:e.getBoundingClientRect().height}));
@@ -219,9 +209,8 @@ const fixtures=[
  }
  for(const width of [390,529]){
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
-  // Include a marked full-price item and marked markdowns. The commission item
-  // and ordinary discount must stay outside the fixed-price holiday selection.
-  await page.clock.setFixedTime(new Date('2026-12-14T12:00:00Z'));
+  // Stale campaign flags must not bring the ended sale back onto the screen.
+  await page.clock.setFixedTime(new Date('2026-12-29T12:00:00Z'));
   await page.route('**/rest/v1/products?**',r=>r.fulfill({json:fixtures.map(p=>({...p,campaign_sale:[900001,900002,900003,900005,900009].includes(p.id),image_url:'https://juliproz-store.vercel.app/images/brand-paw.webp'}))}));
   await page.addInitScript(()=>localStorage.setItem('jpAnalyticsConsent','declined'));
   await page.route('https://juliproz-store.vercel.app/images/**',r=>{
@@ -230,17 +219,10 @@ const fixtures=[
   });
   await page.addInitScript(()=>localStorage.setItem('jpAntiScamSeenV1','1'));await page.goto('http://127.0.0.1:'+server.address().port+'/?tab=catalog',{waitUntil:'domcontentloaded'});
   await page.locator('.product').first().waitFor();await page.locator('#openCatalogMenu').click();
-  await page.locator('[data-sale]').click();await page.locator('#showMenuProducts').click();
-  await page.locator('.product .sale-price').first().waitFor();
-  assert.deepEqual(await page.locator('.product').evaluateAll(cards=>cards.map(c=>Number(c.dataset.id)).sort()),[900002,900003,900005,900009]);
-  assert.equal(await page.locator('.product .festive-sale svg').count(),4);
-  assert.match(await page.locator('.product[data-id="900003"] .price-current').innerText(),/625/);
-  assert.match(await page.locator('.product[data-id="900009"] .price').innerText(),/200/);
-  await page.locator('.product').first().scrollIntoViewIfNeeded();await page.evaluate(()=>document.fonts.ready);
-  await page.locator('.product .photo img').first().evaluate(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true});setTimeout(resolve,10000)}));
-  await page.screenshot({path:out+'/live-sale-catalog-'+width+'.png'});
-  const roundedCard=page.locator('.product').filter({hasText:'Штаны Ball'});
-  if(await roundedCard.count()){await roundedCard.first().scrollIntoViewIfNeeded();await page.screenshot({path:out+'/live-sale-catalog-rounding-'+width+'.png'});}
+  assert.equal(await page.locator('[data-sale], [data-tab="sale"]').count(),0);
+  await page.locator('#showMenuProducts').click();
+  assert.equal(await page.locator('.festive-sale, .card-sale-badge, .price-original').count(),0);
+  assert.match(await page.locator('.product[data-id="900003"] .price').innerText(),/625/);
   await page.close();
  }
  }finally{await browser.close();server.close()}

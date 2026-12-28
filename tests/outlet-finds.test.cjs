@@ -19,7 +19,8 @@ test('Outlet comparison and product links are rendered in RU/EN before JavaScrip
   assert.ok(article.includes('href="/product/442'+(lang==='en'?'?lang=en':'')+'"'));
   if(lang==='en')assert.doesNotMatch(article,/[А-Яа-яЁё]/);
   assert.doesNotMatch(article,/data-outlet-wishlist|class="seo-product-list"/);
-  assert.match(article,/sale=1&amp;collection=shoes/);
+  assert.doesNotMatch(article,/sale=1|Explore SALE|Смотреть SALE/);
+  assert.ok(article.includes('href="/catalog'+(lang==='en'?'?lang=en':'')+'"'));
  }
 });
 test('Outlet fetches only its public featured item and retains the service page when the item cannot be read',async()=>{

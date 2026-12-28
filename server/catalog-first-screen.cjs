@@ -24,7 +24,7 @@ function render(rows,lang,now){
   const amount=pricing.unitAmount(p);
   const price=amount===null||!['EUR','€'].includes(p.currency||'EUR')
    ?(lang==='en'?'Price on request':'Цена по запросу')
-   :pricing.campaignMarkup(p,format,escape,{now,lang})??pricing.markup(pricing.offer(p,30,now),format,escape,{showPercentage:false});
+   :pricing.storefrontMarkup(p,format,escape,{now,lang});
   const image=src?`<img src="${escape(catalogCoverURL(src,config.url,true))}" alt="" width="320" height="320" decoding="async"${index===0?' fetchpriority="high"':''}>`:'J.P';
   return `<a href="${escape(url('/product/'+p.id,lang))}" data-catalog-first="${escape(p.id)}"><span class="cover">${selection.badge(p,now)}${image}</span><strong>${escape(p.brand)}</strong><span class="name">${escape(productCopy(p,'name',lang))}</span><span class="amount">${price}</span></a>`;
  });
