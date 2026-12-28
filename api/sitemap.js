@@ -2,7 +2,7 @@ const config=require('../config.js'),seo=require('../seo-content.js'),catalogSEO
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');if(!['GET','HEAD'].includes(req.method)){res.statusCode=405;return res.end()}
  try{const rows=await require('../catalog-reader.js').read({url:config.url,key:config.key,fields:'id,created_at,seo_updated_at,available,brand,name,image_url,photos',fetch,signal:AbortSignal.timeout(12000)});
- const paths=['/terms.html','/privacy.html',...Object.values(seo.pages).map(p=>p.path),...seo.brands.map(b=>'/brands/'+b.slug),...catalogSEO.models.map(m=>'/models/'+m.slug),...rows.filter(p=>/^[1-9]\d{0,17}$/.test(String(p.id))).map(p=>'/product/'+p.id)];
+ const paths=['/terms.html','/privacy.html',...Object.values(seo.pages).filter(p=>p.path!=='/sale'||seo.saleSectionPhase()!=='ended').map(p=>p.path),...seo.brands.map(b=>'/brands/'+b.slug),...catalogSEO.models.map(m=>'/models/'+m.slug),...rows.filter(p=>/^[1-9]\d{0,17}$/.test(String(p.id))).map(p=>'/product/'+p.id)];
  // Fixed content release date plus actual public edits. Never stamp every crawl with today's date.
  const date=p=>[catalogSEO.lastmod(catalogSEO.contentDate),catalogSEO.lastmod(p?.seo_updated_at),catalogSEO.lastmod(p?.created_at)].filter(Boolean).sort().at(-1);
  const dates=new Map(rows.map(p=>['/product/'+p.id,date(p)]));

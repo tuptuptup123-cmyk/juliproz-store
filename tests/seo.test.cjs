@@ -67,6 +67,7 @@ test('Outlet and brand guides are readable without JavaScript and expose only th
 
 test('SALE selection includes discounted subcategories and aliases, excluding full-price and unavailable pieces',()=>{
  const sale=require('../sale-collections.js');
+ const duringSale=Date.parse('2026-12-19T12:00Z');
  const saleRows=[
   {id:101,campaign_sale:true,fulfillment_status:'in_stock',brand:'Gucci',name:'Куртка',category:'Куртки',price:500,original_price:1000,available:true},
   {id:102,campaign_sale:true,fulfillment_status:'in_stock',brand:'Gucci',name:'Обувь',category:'Обувь',price:300,original_price:600,available:true},
@@ -76,11 +77,11 @@ test('SALE selection includes discounted subcategories and aliases, excluding fu
   {id:106,brand:'Gucci',name:'Цена по запросу',category:'Куртки',price:null,original_price:1000,available:true}
  ];
  for(const [collection,id] of [['clothing',101],['shoes',102],['accessories',103]]){
-  assert.deepEqual(saleRows.filter(p=>sale.matches(p,collection)).map(p=>p.id),[id]);
-  const html=site.render(template,'catalog',null,'en',saleRows,sale.fromSearch('?sale=1&collection='+collection)),body=html.match(/<article id="serverLanding"[\s\S]*?<\/article>/)[0];
+  assert.deepEqual(saleRows.filter(p=>sale.matches(p,collection,duringSale)).map(p=>p.id),[id]);
+  const html=site.render(template,'catalog',null,'en',saleRows,sale.fromSearch('?sale=1&collection='+collection,duringSale),duringSale),body=html.match(/<article id="serverLanding"[\s\S]*?<\/article>/)[0];
   assert.doesNotMatch(body,/<h1>|Discounted pieces from our collection/);assert.deepEqual([...body.matchAll(/href="https:\/\/www.juliproz.com\/product\/(\d+)/g)].map(m=>Number(m[1])),[id]);
  }
- assert.deepEqual(sale.fromSearch('?sale=1&collection=__proto__'),{sale:true,saleCollection:null});
+ assert.deepEqual(sale.fromSearch('?sale=1&collection=__proto__',duringSale),{sale:true,saleCollection:null});
  assert.deepEqual(sale.fromSearch('?collection=clothing'),{sale:false,saleCollection:null});
  assert.equal(sale.url('en','shoes'),'/catalog?sale=1&collection=shoes&lang=en');
 });
@@ -126,7 +127,11 @@ test('Balenciaga campaign lists public offers in both languages until the deadli
   const data=[discounted,{...rows[1],category:'Обувь',name:'Кеды',fulfillment_status:'in_stock',price:100,original_price:200,campaign_sale:true},{...rows[1],id:44,brand:'Prada',price:140,original_price:200}];
   const handler=site.createHandler({request:async()=>Response.json(data),readTemplate:async()=>template});
   const res=response();await handler({method:'GET',url:rewrite.destination+'&lang='+lang},res);
-  assert.equal(res.statusCode,200);
+  assert.equal(res.statusCode,307);
+  assert.equal(res.headers.Location,'/catalog?lang='+lang);
+  const oldFilter=response();
+  await handler({method:'GET',url:'/api/site-page?page=catalog&sale=1&collection=shoes&lang='+lang},oldFilter);
+  assert.equal(oldFilter.headers.Location,'/catalog?lang='+lang);
   for(const now of [saleSchedule.startsAt-1,saleSchedule.startsAt,saleSchedule.endsAt]){
    const html=site.render(template,'sale',null,lang,data,{},now);
    const article=html.match(/<article id="serverLanding"[\s\S]*?<\/article>/)[0];

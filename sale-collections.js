@@ -10,7 +10,7 @@
   accessories:{ru:'Аксессуары',en:'Accessories',categories:['Аксессуары','Головной убор','Очки','Перчатки','Сумки','Украшения','Часы']}
  };
  const valid=value=>Object.hasOwn(groups,value)?value:null;
- function fromSearch(search){const params=new URLSearchParams(search),sale=params.get('sale')==='1';return {sale,saleCollection:sale?valid(params.get('collection')):null}}
+ function fromSearch(search,now=Date.now()){const params=new URLSearchParams(search),sale=now<pricing.saleSchedule.selectionEndsAt&&params.get('sale')==='1';return {sale,saleCollection:sale?valid(params.get('collection')):null}}
  function matches(product,collection,now){return pricing.saleListing(product,now)&&(!valid(collection)||groups[collection].categories.includes(taxonomy.category(product.category)))}
  function url(lang='ru',collection=null){const params=new URLSearchParams({sale:'1'});if(valid(collection))params.set('collection',collection);if(lang==='en')params.set('lang','en');return '/catalog?'+params}
  function campaignItem(p){return p?.available===true&&pricing.saleListing(p)}

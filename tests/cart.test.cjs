@@ -8,7 +8,7 @@ vm.runInContext(fs.readFileSync(__dirname+'/../catalog-reader.js','utf8'),contex
  vm.runInContext(fs.readFileSync(__dirname+'/../app.js','utf8'),context);const run=s=>vm.runInContext(s,context);
 (async()=>{await new Promise(setImmediate);
 rows=[{id:1,brand:'Gucci',name:'Обувь',size:'40; 41',price:100,original_price:125,currency:'EUR',fulfillment_status:'on_order',stock_quantities:{'40':10,'41':10}},{id:2,brand:'Chanel',name:'Сумка',size:'',price:200,currency:'EUR',fulfillment_status:'on_order',stock_quantities:{'':10}}];context.fixture=rows;run('products=fixture;openProduct(1);addToCart()');assert.equal(run('cart.length'),0);
-run("selectedSize='40';addToCart();addToCart();selectedSize='41';addToCart();openProduct(2);addToCart()");assert.equal(run('cart.length'),3);assert.equal(run('cartCount()'),3);assert.doesNotMatch(get('cartContent').innerHTML,/discount-badge/);assert.match(get('cartContent').innerHTML,/price-original/);assert.equal(run('readCart().length'),3);assert.deepEqual(JSON.parse(run('JSON.stringify(cartTotals().totals)')),[{currency:'EUR',price:400}]);
+run("selectedSize='40';addToCart();addToCart();selectedSize='41';addToCart();openProduct(2);addToCart()");assert.equal(run('cart.length'),3);assert.equal(run('cartCount()'),3);assert.doesNotMatch(get('cartContent').innerHTML,/discount-badge/);assert.doesNotMatch(get('cartContent').innerHTML,/price-original/);assert.equal(run('readCart().length'),3);assert.deepEqual(JSON.parse(run('JSON.stringify(cartTotals().totals)')),[{currency:'EUR',price:400}]);
 await run('checkoutCart()');assert.equal(links.length,1);
 assert.equal(new URL(links[0]).searchParams.get('text'),managerDraft([[1,'40',1],[1,'41',1],[2,'',1]]));
 await run('checkoutCart()');assert.equal(links.length,1);assert.match(get('cartStatus').textContent,/Подождите/);
@@ -51,9 +51,11 @@ assert.equal(run('availabilityLabel(products[0])'),'Нет в наличии');a
 run("state.tab='catalog';state.fulfillment_status='in_stock';state.category=null;state.search='';state.product_condition=null");assert.equal(run('filtered().length'),0);
 run("products[0].stock_quantities={'One Size':1}");assert.equal(run('filtered().length'),1);run('products[0].reserved=true');assert.equal(run('filtered().length'),0);
 run("state.fulfillment_status=null;products[0].reserved=false;products[0].stock_quantities={'One Size':0};products[0].fulfillment_status='on_order';openProduct(78)");assert.equal(run('availabilityLabel(products[0])'),'Под заказ');assert.doesNotMatch(get('productContent').innerHTML,/data-action="add-cart"[^>]*disabled/);
+run("const realNow=Date.now;Date.now=()=>Date.parse('2026-12-19T12:00Z')");
 run("products=[{id:1,available:true,price:80,original_price:100,campaign_sale:true,fulfillment_status:'in_stock',product_condition:'pre_owned',brand:'Gucci',category:'Обувь'},{id:2,available:true,price:100,original_price:null,brand:'Chanel',category:'Сумки'},{id:3,available:true,price:100,original_price:80,brand:'Dior',category:'Сумки'}];state.sale=true;state.tab='catalog';state.fulfillment_status=null;state.product_condition=null;state.gender=null;state.category=null;state.brands=[];state.size=null;state.search=''");
 assert.deepEqual(JSON.parse(run('JSON.stringify(filtered().map(p=>p.id))')),[1]);assert.deepEqual(JSON.parse(run('JSON.stringify(valuesFor("brand"))')),['Все','Gucci']);
 run("state.product_condition='pre_owned'");assert.equal(run('filtered().length'),1);get('reset').onclick();assert.equal(run('state.sale'),false);assert.equal(run('filtered().length'),3);
+run('Date.now=realNow');
 // Sorting uses euro current prices, preserves catalogue order, and keeps missing prices last.
 run("products=[{id:1,price:100,currency:'EUR',created_at:'2026-01-01'},{id:2,price:55,currency:'EUR',original_price:110,created_at:'2026-03-01'},{id:3,price:null,currency:'EUR',created_at:'2026-02-01'},{id:4,price:0,currency:'EUR',original_price:10}];state.sort='price_asc'");
 assert.deepEqual(JSON.parse(run('JSON.stringify(filtered().map(p=>p.id))')),[4,2,1,3]);
@@ -70,8 +72,8 @@ assert.equal(run("wearLabel({product_condition:'new',wear_condition:'used'})"),'
 // Fractional legacy prices become whole EUR unit prices in the store; manager drafts preserve quantities without prices.
 rows=[{id:801,stock_quantities:{'':10},brand:'Gucci',name:'Обувь',size:'',price:624.9,original_price:899.7,currency:'EUR',available:true,fulfillment_status:'on_order'},{id:802,stock_quantities:{'':10},name:'Сумка',size:'',price:124.4,currency:'€',available:true,fulfillment_status:'on_order'},{id:803,name:'По запросу',size:'',price:null,currency:'EUR',available:true,fulfillment_status:'on_order'},{id:804,name:'Другая валюта',size:'',price:100.9,currency:'USD',available:true,fulfillment_status:'on_order'}];context.fixture=rows;
 run("cart=[];products=fixture;state.tab='catalog';state.sort='newest';state.favorites=new Set(['801']);render();openProduct(801);addToCart();cart[0].quantity=2;openProduct(802);addToCart();cart[1].quantity=3;openProduct(803);addToCart();openProduct(804);addToCart();saveCart();renderCart()");
-assert.match(get('grid').innerHTML,/€ 625/);assert.match(get('grid').innerHTML,/€ 900/);assert.doesNotMatch(get('grid').innerHTML,/624,9|899,7/);
-run("state.tab='favorites';render();openProduct(801)");assert.match(get('grid').innerHTML,/€ 625/);assert.match(get('productContent').innerHTML,/€ 625/);assert.match(get('productContent').innerHTML,/€ 900/);
+assert.match(get('grid').innerHTML,/€ 625/);assert.doesNotMatch(get('grid').innerHTML,/€ 900/);assert.doesNotMatch(get('grid').innerHTML,/624,9|899,7/);
+run("state.tab='favorites';render();openProduct(801)");assert.match(get('grid').innerHTML,/€ 625/);assert.match(get('productContent').innerHTML,/€ 625/);assert.doesNotMatch(get('productContent').innerHTML,/€ 900/);
 assert.equal(run('cart[0].product.price'),625);assert.equal(run('cart[0].product.original_price'),900);assert.equal(run('cartTotals().totals[0].price'),1622);assert.equal(run('cartTotals().unknown'),true);
 assert.equal(JSON.parse(saved.get('jpCart'))[0].product.price,625);assert.equal(run("money({price:624.5,currency:'EUR'})"),'€ 625');assert.equal(run("money({price:null,currency:'EUR'})"),'');assert.equal(run("money({price:-0.1,currency:'EUR'})"),'');
 const beforeRounded=links.length;await run('checkoutCart()');assert.equal(links.length,beforeRounded+1);

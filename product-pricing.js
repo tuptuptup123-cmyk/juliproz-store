@@ -9,6 +9,7 @@
   }
   function unitAmount(p){return amount(p?.price,p?.currency)}
  const saleSchedule={
+  selectionEndsAt:Date.parse('2026-12-28T13:00:00Z'),
   startsAt:Date.parse('2026-11-30T20:00:00+08:00'),
   endsAt:Date.parse('2026-12-01T20:00:00+08:00'),
   phase(now=Date.now()){
@@ -63,6 +64,7 @@
     return {...p,price:Math.round(selling*(100-percent)/100),original_price:selling,price_basis:null,tier_percent:percent};
   }
   function campaignMarkup(p,format,escape,{rate=30,now=Date.now(),lang='ru'}={}){
+    if(now>=saleSchedule.selectionEndsAt)return null;
     // The D-Major reference is the regular price set for this offer, not a past sale.
     if(String(p?.id)==='1008' && p.brand==='Dior' && p.campaign_sale && !p.on_commission
         && ['EUR','€'].includes(p.currency) && saleSchedule.phase(now)==='ended'
@@ -80,6 +82,7 @@
     return `<span class="sale-price"><del class="price-original">${original}</del><span class="price-current">${final}</span><small class="sale-included">${included}</small></span>`;
   }
   function saleListing(p,now=Date.now()){
+    if(now>=saleSchedule.selectionEndsAt)return false;
     if(saleSchedule.phase(now)!=='ended')return qualifies(p);
     // Fixed-price selection, independent of the previous promotion's cart tiers.
     if(p?.campaign_sale!==true||p.available!==true||p.reserved||p.on_commission)return false;
@@ -121,10 +124,15 @@
     if(!sale)return current;
     return `<span class="sale-price"><span class="price-current">${current}</span><del class="price-original" aria-label="Цена до скидки">${escape(format({...p,price:sale.original}))}</del>${showPercentage?`<span class="discount-badge">${sale.label}</span>`:''}</span>`;
   }
+  function storefrontMarkup(p,format,escape,{rate=30,now=Date.now(),lang='ru'}={}){
+    const display=offer(p,rate,now);
+    if(now>=saleSchedule.selectionEndsAt)return escape(format(display));
+    return campaignMarkup(p,format,escape,{rate,now,lang})??markup(display,format,escape,{showPercentage:false});
+  }
   function validate(original,current,currency='EUR'){
     if(original==null)return;
     if(current==null||!Number.isFinite(original)||!Number.isFinite(current)||current<0||original<=current||amount(original,currency)<=amount(current,currency))throw Error('Цена до скидки должна быть выше текущей цены после округления. Укажите обе цены или очистите поле «Цена до скидки».');
   }
-  root.ProductPricing={amount,unitAmount,euros,discount,markup,validate,saleSchedule,qualifies,fixedRate,fixedDeal,offer,cardOffer:offer,campaignMarkup,cartRate,saleListing};
+  root.ProductPricing={amount,unitAmount,euros,discount,markup,storefrontMarkup,validate,saleSchedule,qualifies,fixedRate,fixedDeal,offer,cardOffer:offer,campaignMarkup,cartRate,saleListing};
   if(typeof module==='object')module.exports=root.ProductPricing;
 })(typeof window==='object'?window:globalThis);

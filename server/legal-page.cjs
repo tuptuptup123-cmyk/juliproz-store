@@ -17,7 +17,7 @@ function render(template,kind,lang){
  template=template.replace('</main>',`<noscript><nav aria-label="Language"><a href="${page.path}">RU</a> · <a href="${page.path}?lang=en">EN</a></nav></noscript></main>`).replace('</head>',scripts+'</head>');
  const schema={'@context':'https://schema.org','@type':'WebPage',name:page.title[lang],description:page.description[lang],url:seo.url(page.path,lang),inLanguage:lang};
  const schemas=[schema];
- if(kind==='terms')schemas.push({...seo.organization(),hasShippingService:{'@type':'ShippingService','@id':seo.origin+'/terms.html#worldwide-delivery',url:seo.url('/terms.html',lang)+'#delivery',name:lang==='en'?'Worldwide delivery included in item price':'Доставка по всему миру включена в цену товара',description:lang==='en'?'Worldwide delivery is included in the item price.':'Доставка по всему миру включена в цену товара.',shippingConditions:{'@type':'ShippingConditions',shippingRate:{'@type':'MonetaryAmount',value:0,currency:'EUR'}}}});
+ if(kind==='terms')schemas.push({...seo.organization(),hasShippingService:{'@type':'ShippingService','@id':seo.origin+'/terms.html#worldwide-delivery',url:seo.url('/terms.html',lang)+'#delivery',name:lang==='en'?'Worldwide delivery':'Доставка по всему миру',description:lang==='en'?'Our team will confirm the shipping cost and delivery time before payment.':'Стоимость и сроки доставки менеджер подтвердит до оплаты.'}});
  return seo.decorate(template,page,lang,schemas).replace(/ data-server-view="[^"]+"/,'');
 }
 function createHandler({readTemplate=kind=>fs.readFile(path.join(__dirname,'..',kind+'.html'),'utf8')}={}){return async(req,res)=>{

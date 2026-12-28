@@ -179,20 +179,14 @@ const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://loc
   await context.route('**/api/catalog',r=>r.fulfill({json:products}));await context.route('**/rest/v1/products?**',r=>r.fulfill({json:products}));await context.route('**/api/analytics',r=>r.fulfill({status:204}));
   await context.addInitScript(()=>{localStorage.setItem('jpAnalyticsConsent','declined');localStorage.setItem('jpAntiScamSeenV1','1')});
   const page=await context.newPage();
-  for(const [collection,id] of [['clothing','99003'],['shoes','99002'],['accessories','99005']]){
-   await page.goto(origin+'/outlet?lang=en');await page.locator('#webOutletPage [data-sale-collection="'+collection+'"]').click();
-   await page.waitForURL(url=>url.pathname==='/catalog'&&url.searchParams.get('collection')===collection);await page.locator('#grid .product').first().waitFor();
-   assert.deepEqual(await page.locator('#grid .product').evaluateAll(cards=>cards.map(c=>c.dataset.id)),[id]);
-   assert.equal(await page.locator('#seoCatalogIntro').isVisible(),false);assert.match(await page.locator('#filterSummary').innerText(),/SALE/);
-   await page.reload();await page.locator('#grid .product').first().waitFor();assert.equal(await page.locator('#grid .product').count(),1);assert.equal(await page.locator('#grid .product').getAttribute('data-id'),id);
-   await page.locator('.masthead-inner [data-site-language=ru]').click();assert.equal(new URL(page.url()).searchParams.get('collection'),collection);assert.equal(await page.locator('#grid .product').getAttribute('data-id'),id);
-   await page.goBack();await page.locator('#webOutletPage h1').waitFor();assert.equal(new URL(page.url()).pathname,'/outlet');
-   await page.goForward();await page.locator('#grid .product').first().waitFor();assert.equal(await page.locator('#grid .product').getAttribute('data-id'),id);
-  }
-  await clickSiteTab(page,'services');await page.locator('#servicesPage .outlet-service-card').click();await page.locator('#webOutletPage .outlet-section-heading a').click();await page.locator('#grid .product').first().waitFor();assert.deepEqual((await page.locator('#grid .product').evaluateAll(cards=>cards.map(c=>c.dataset.id))).sort(),['99002','99003','99005']);
-  await page.locator('#reset').click();assert.equal(await page.locator('#grid .product').count(),products.length);assert.equal(new URL(page.url()).searchParams.has('sale'),false);assert.equal(new URL(page.url()).searchParams.has('collection'),false);
+  await page.goto(origin+'/outlet?lang=en');
+  await page.locator('#webOutletPage .outlet-section-heading a').click();
+  await page.locator('#grid .product').first().waitFor();
+  assert.equal(await page.locator('#grid .product').count(),products.length);
+  assert.equal(new URL(page.url()).searchParams.has('sale'),false);
+  assert.equal(await page.locator('[data-sale], [data-tab="sale"], .festive-sale').count(),0);
   await page.reload();await page.locator('#grid .product').first().waitFor();assert.equal(await page.locator('#grid .product').count(),products.length);
-  await context.close();console.log('PASS Outlet SALE categories, exact discount matching, reload, language, Back/Forward and reset '+width);
+  await context.close();console.log('PASS Outlet opens the ordinary catalogue after sale closure '+width);
  }
  const context=await browser.newContext({javaScriptEnabled:false}),page=await context.newPage();await page.goto(origin+'/brands/hermes?lang=en');assert.match(await page.locator('#serverLanding h1').innerText(),/Hermès/);assert.equal(await page.locator('#serverLanding a[href*="/product/"]').count(),1);await page.goto(origin+'/product/99001?lang=en');assert.match(await page.locator('#serverProduct h1').innerText(),/Oran sandals/);console.log('PASS source pages remain readable and linked without JavaScript');await context.close();
 }finally{await browser.close();server.close()}})().catch(e=>{console.error(e);server.close();process.exitCode=1});
